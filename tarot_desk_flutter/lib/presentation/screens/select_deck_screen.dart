@@ -643,59 +643,165 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     return cards;
   }
 
+  /// §49: hộp xem bộ bài chung giờ hiện LƯỚI CÁC LÁ (ảnh + tên)
+  /// thay cho danh sách tên chữ thuần trước đây — bấm một lá để
+  /// xem ảnh lớn + ý nghĩa đầy đủ. Trước đây hộp này chỉ vẽ
+  /// ListView tên lá (LocalizedCardName), không ảnh, không ý
+  /// nghĩa, nên người xem không biết bộ bài thật sự gồm những gì.
+  /// Nút "Sao chép về bộ bài của tôi" giữ nguyên (trả về true để
+  /// sao chép bộ bài về kho local như trước).
   Future<void> _showSharedDeckDialog(
       TarotDeckModel deck, List<TarotCardModel> cards) async {
     final settings = context.read<SettingsProvider>();
     final theme = settings.currentThemeData;
     final deckProvider = context.read<DeckProvider>();
+    final isDesktop = Responsive.isDesktop(context);
     final copy = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: theme.backgroundColor,
-        title: LocalizedDeckName(deck: deck),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                settings
-                    .tr('library.cardCount')
-                    .replaceAll('{count}', '${cards.length}'),
-                style: TextStyle(color: theme.secondaryTextColor),
-              ),
-              const SizedBox(height: 8),
-              Flexible(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: cards.length,
-                  itemBuilder: (context, index) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: LocalizedCardName(
-                      card: cards[index],
-                      style: TextStyle(color: theme.textColor),
-                    ),
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: isDesktop ? 24 : 16,
+          vertical: 24,
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: isDesktop ? 720 : 560,
+            maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+          ),
+          child: GlassPanel(
+            backgroundColor: theme.backgroundColor,
+            borderColor: theme.primaryColor,
+            borderRadius: BorderRadius.circular(20),
+            child: Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Expanded(
+                        child: LocalizedDeckName(
+                          deck: deck,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: theme.textColor,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.white70),
+                        onPressed: () => Navigator.pop(ctx, false),
+                      ),
+                    ],
                   ),
-                ),
+                  const SizedBox(height: 4),
+                  Text(
+                    settings
+                        .tr('library.cardCount')
+                        .replaceAll('{count}', '${cards.length}'),
+                    style: TextStyle(color: theme.secondaryTextColor),
+                  ),
+                  const SizedBox(height: 12),
+                  if (cards.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 24),
+                      child: Text(
+                        settings.tr('admin.previewEmpty'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: theme.secondaryTextColor,
+                          fontSize: 14,
+                          height: 1.6,
+                        ),
+                      ),
+                    )
+                  else
+                    Expanded(
+                      child: GridView.builder(
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: isDesktop
+                              ? 5
+                              : (Responsive.isTablet(context) ? 4 : 3),
+                          childAspectRatio: 0.62,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 10,
+                        ),
+                        itemCount: cards.length,
+                        itemBuilder: (context, index) {
+                          final card = cards[index];
+                          return GestureDetector(
+                            onTap: () => _showSharedCardDetail(card),
+                            child: GlassPanel(
+                              padding: EdgeInsets.zero,
+                              backgroundColor: theme.cardBackgroundColor,
+                              borderColor: theme.glassBorderColor,
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(12),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(
+                                      // Ảnh lá hiện trọn (contain) — ảnh gốc 7:12, cover cắt mất tên lá.
+                                      child: TarotCardImage(
+                                          card: card, fit: BoxFit.contain),
+                                    ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 4, horizontal: 2),
+                                      color: Colors.black87,
+                                      child: LocalizedCardName(
+                                        card: card,
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: theme.textColor,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(
+                          settings.tr('common.close'),
+                          style: TextStyle(color: theme.primaryColor),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: theme.primaryColor,
+                          foregroundColor: Colors.black,
+                        ),
+                        onPressed: () => Navigator.pop(ctx, true),
+                        child: Text(settings.tr('library.copyDeck')),
+                      ),
+                    ],
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(settings.tr('common.close')),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: theme.primaryColor,
-              foregroundColor: Colors.black,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(settings.tr('library.copyDeck')),
-          ),
-        ],
       ),
     );
     if (copy != true) return;
@@ -732,6 +838,115 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
         ),
       );
     }
+  }
+
+  /// §49: một lá trong hộp xem bộ bài chung, chỉ đọc — ảnh lớn +
+  /// tên + ý nghĩa đầy đủ. Không nút Sửa: bộ bài chung không phải
+  /// dữ liệu local của người xem, muốn sửa thì sao chép về kho
+  /// của mình rồi sửa bản sao.
+  void _showSharedCardDetail(TarotCardModel card) {
+    final settings = context.read<SettingsProvider>();
+    final theme = settings.currentThemeData;
+    final isDesktop = Responsive.isDesktop(context);
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: isDesktop ? 420 : 560),
+            child: GlassPanel(
+              backgroundColor: theme.backgroundColor,
+              borderColor: theme.primaryColor,
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.auto_stories, color: theme.primaryColor),
+                            const SizedBox(width: 8),
+                            Text(
+                              settings.tr('deckDetail.cardDetailTitle'),
+                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                          onPressed: () => Navigator.pop(dialogContext),
+                        ),
+                      ],
+                    ),
+                    const Divider(color: Colors.white24, height: 16),
+                    Container(
+                      width: isDesktop ? 96 : 110,
+                      height: isDesktop ? 160 : 180,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.primaryColor, width: 1.5),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 8, spreadRadius: 1)
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: TarotCardImage(card: card, fit: BoxFit.contain),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    card.name.isNotEmpty
+                        ? LocalizedCardName(
+                            card: card,
+                            style: TextStyle(color: theme.primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                          )
+                        : Text(
+                            settings.tr('deckDetail.unnamedCard'),
+                            style: TextStyle(color: theme.primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.of(dialogContext).size.height * 0.4),
+                      child: SingleChildScrollView(
+                        child: SelectionArea(
+                          child: card.meaning.isNotEmpty
+                              ? LocalizedCardMeaning(
+                                  card: card,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                                )
+                              : Text(
+                                  settings.tr('deckDetail.noMeaning'),
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: Text(
+                          settings.tr('common.close'),
+                          style: TextStyle(color: theme.primaryColor),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
