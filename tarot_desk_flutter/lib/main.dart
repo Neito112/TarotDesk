@@ -102,6 +102,26 @@ class TarotDeskApp extends StatelessWidget {
                 secondary: themeData.accentColor,
                 surface: themeData.cardBackgroundColor,
               ),
+              // Thông báo (SnackBar) của toàn app (§59): mặc định
+              // của Material 3 là nền sáng (inverseSurface) nên
+              // trên nền tối của app nó thành thanh trắng xấu —
+              // giờ mọi SnackBar đều dùng chung nền thẻ tối + chữ
+              // theo theme + viền vàng, đúng mẫu _showMessage
+              // của màn admin (§51). SnackBar nào tự đặt style
+              // riêng thì style đó thắng theme, không đổi.
+              snackBarTheme: SnackBarThemeData(
+                backgroundColor: themeData.cardBackgroundColor,
+                contentTextStyle: TextStyle(color: themeData.textColor),
+                actionTextColor: themeData.primaryColor,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: themeData.primaryColor.withOpacity(0.5),
+                    width: 1,
+                  ),
+                ),
+              ),
               fontFamily: 'Roboto',
             ),
           );
