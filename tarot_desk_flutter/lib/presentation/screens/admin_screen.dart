@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/responsive.dart';
 import '../../data/datasources/tarotdesk_api_service.dart';
+import '../../data/models/tarot_card.dart';
 import '../../logic/auth_provider.dart';
 import '../../logic/settings_provider.dart';
 import '../widgets/glass_panel.dart';
+import '../widgets/localized_card_text.dart';
 import '../widgets/localized_content_text.dart';
+import '../widgets/tarot_card_image.dart';
 
 /// Admin / server management screen.
 ///
@@ -17,7 +20,10 @@ import '../widgets/localized_content_text.dart';
 /// Two lists, both served by [TarotdeskApiService] against the Worker:
 /// 1. Pending deck submissions (approve / reject). Approving moves the
 ///    submission into the shared library directly on the Worker —
-///    there is no separate move step.
+///    there is no separate move step. Each pending row has a
+///    "Xem trước" (preview) button: the admin opens the submitted
+///    deck's cards (image + name + meaning) and reads them BEFORE
+///    deciding to approve or reject (§48) — never approve blind.
 /// 2. The shared library itself, with delete.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({Key? key}) : super(key: key);
@@ -501,6 +507,19 @@ class _AdminScreenState extends State<AdminScreen> {
           const SizedBox(height: 10),
           Row(
             children: [
+              // §48: xem trước bộ bài TRƯỚC khi duyệt — mở hộp xem
+              // các lá (ảnh + tên + ý nghĩa) để đọc nội dung rồi mới
+              // quyết định duyệt hay từ chối; không duyệt mù.
+              OutlinedButton.icon(
+                onPressed: busy ? null : () => _showDeckPreview(item, theme, settings),
+                icon: const Icon(Icons.visibility, size: 18),
+                label: Text(settings.tr('admin.preview')),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: theme.primaryColor,
+                  side: BorderSide(color: theme.primaryColor),
+                ),
+              ),
+              const SizedBox(width: 10),
               ElevatedButton(
                 onPressed: (busy || id.isEmpty) ? null : () => _approve(item),
                 style: ElevatedButton.styleFrom(
@@ -528,6 +547,318 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // --- §48: xem trước bộ bài chờ duyệt ---------------------------
+  //
+  // The pending entry already carries the full submitted deck
+  // (`deck` + `cards` from GET /admin/submissions via deckEntry),
+  // so the preview needs NO extra network call and NO local DB
+  // write — it just renders what the server already sent.
+  //
+  // Cards arrive as raw maps ({name, meaning, image_path}); they
+  // have no local sqflite id and no deck_id, so they are NOT parsed
+  // with TarotCardModel.fromMap (its `deck_id as int` would throw
+  // on a missing deck_id). They are built by hand with deckId 0
+  // and safe string defaults instead.
+
+  /// The submitted deck's cards as [TarotCardModel]s for display.
+  List<TarotCardModel> _previewCards(Map<String, dynamic> item) {
+    final raw = item['cards'];
+    if (raw is! List) return const <TarotCardModel>[];
+    final cards = <TarotCardModel>[];
+    for (final entry in raw) {
+      if (entry is! Map) continue;
+      final name = entry['name'];
+      final meaning = entry['meaning'];
+      final imagePath = entry['image_path'];
+      cards.add(TarotCardModel(
+        deckId: 0,
+        name: name is String ? name : '',
+        meaning: meaning is String ? meaning : '',
+        imagePath: imagePath is String ? imagePath : '',
+      ));
+    }
+    return cards;
+  }
+
+  /// Opens the deck preview: the submitted deck's cards in a grid
+  /// (image + name). Tapping a card opens its detail (large image
+  /// + full meaning, read-only). The admin reads the content here
+  /// and goes back to the row to approve or reject — the preview
+  /// itself never approves or rejects.
+  void _showDeckPreview(
+    Map<String, dynamic> item,
+    dynamic theme,
+    SettingsProvider settings,
+  ) {
+    final cards = _previewCards(item);
+    final title = _entryTitle(item);
+    final author = _entryAuthor(item);
+    final isDesktop = Responsive.isDesktop(context);
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 24,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: isDesktop ? 720 : 560,
+              maxHeight: MediaQuery.of(dialogContext).size.height * 0.85,
+            ),
+            child: GlassPanel(
+              backgroundColor: theme.backgroundColor,
+              borderColor: theme.primaryColor,
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Icon(Icons.visibility, color: theme.primaryColor),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: LocalizedDeckName.fromName(
+                                  name: title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: theme.textColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                          onPressed: () => Navigator.pop(dialogContext),
+                        ),
+                      ],
+                    ),
+                    if (author.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        settings.tr('admin.byAuthor').replaceAll('{author}', author),
+                        style: TextStyle(
+                          color: theme.secondaryTextColor,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    Text(
+                      settings.tr('admin.previewCards').replaceAll('{count}', cards.length.toString()),
+                      style: TextStyle(
+                        color: theme.secondaryTextColor,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (cards.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          settings.tr('admin.previewEmpty'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: theme.secondaryTextColor,
+                            fontSize: 14,
+                            height: 1.6,
+                          ),
+                        ),
+                      )
+                    else
+                      Expanded(
+                        child: GridView.builder(
+                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: isDesktop ? 5 : (Responsive.isTablet(context) ? 4 : 3),
+                            childAspectRatio: 0.62,
+                            crossAxisSpacing: 10,
+                            mainAxisSpacing: 10,
+                          ),
+                          itemCount: cards.length,
+                          itemBuilder: (context, index) {
+                            final card = cards[index];
+                            return GestureDetector(
+                              onTap: () => _showPreviewCardDetail(card, theme, settings),
+                              child: GlassPanel(
+                                padding: EdgeInsets.zero,
+                                backgroundColor: theme.cardBackgroundColor,
+                                borderColor: theme.glassBorderColor,
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        // Ảnh lá hiện trọn (contain) — ảnh gốc 7:12, cover cắt mất tên lá.
+                                        child: TarotCardImage(card: card, fit: BoxFit.contain),
+                                      ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                                        color: Colors.black87,
+                                        child: LocalizedCardName(
+                                          card: card,
+                                          textAlign: TextAlign.center,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: theme.textColor,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: Text(
+                          settings.tr('common.close'),
+                          style: TextStyle(color: theme.primaryColor),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// One card from the preview, read-only: large image + name +
+  /// full meaning. No edit button — the submitted deck is not the
+  /// admin's local data and is never edited from here.
+  void _showPreviewCardDetail(
+    TarotCardModel card,
+    dynamic theme,
+    SettingsProvider settings,
+  ) {
+    final isDesktop = Responsive.isDesktop(context);
+    showDialog(
+      context: context,
+      builder: (dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 16, vertical: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: isDesktop ? 420 : 560),
+            child: GlassPanel(
+              backgroundColor: theme.backgroundColor,
+              borderColor: theme.primaryColor,
+              borderRadius: BorderRadius.circular(20),
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.auto_stories, color: theme.primaryColor),
+                            const SizedBox(width: 8),
+                            Text(
+                              settings.tr('deckDetail.cardDetailTitle'),
+                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.close, color: Colors.white70),
+                          onPressed: () => Navigator.pop(dialogContext),
+                        ),
+                      ],
+                    ),
+                    const Divider(color: Colors.white24, height: 16),
+                    Container(
+                      width: isDesktop ? 96 : 110,
+                      height: isDesktop ? 160 : 180,
+                      decoration: BoxDecoration(
+                        color: Colors.black,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: theme.primaryColor, width: 1.5),
+                        boxShadow: [
+                          BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 8, spreadRadius: 1)
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: TarotCardImage(card: card, fit: BoxFit.contain),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    card.name.isNotEmpty
+                        ? LocalizedCardName(
+                            card: card,
+                            style: TextStyle(color: theme.primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                          )
+                        : Text(
+                            settings.tr('deckDetail.unnamedCard'),
+                            style: TextStyle(color: theme.primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                    const SizedBox(height: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.of(dialogContext).size.height * 0.4),
+                      child: SingleChildScrollView(
+                        child: SelectionArea(
+                          child: card.meaning.isNotEmpty
+                              ? LocalizedCardMeaning(
+                                  card: card,
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                                )
+                              : Text(
+                                  settings.tr('deckDetail.noMeaning'),
+                                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                                ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: Text(
+                          settings.tr('common.close'),
+                          style: TextStyle(color: theme.primaryColor),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 
