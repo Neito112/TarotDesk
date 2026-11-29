@@ -629,14 +629,14 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         // Xấp bài = VÙNG CHẠM VÔ HÌNH (§46): xấp bài đã vẽ sẵn
         // trong ảnh cảnh (bàn + khăn + decor + xấp trong một ảnh).
         // CardStackWidget giờ chỉ là một GestureDetector trong suốt
-        // + nhãn "Xấp bài" — vị trí + kích cỡ hộp chạm tính ở đây
-        // từ deckRectForScene + phép cover (xem _paintingCoverTransform),
-        // khớp đúng xấp vẽ trong cảnh đang chọn. Chạm vào xấp vẽ
-        // thì mở khay chọn bài để rút. KHÔNG còn khung xấp vẽ bằng
-        // code, KHÔNG còn ảnh mặt lưng riêng. Khi co kéo màn hình,
-        // bàn to ra/nhỏ lại thì vùng chạm cũng to ra/nhỏ lại theo
-        // đúng tỉ lệ đó, vị trí tương quan với bàn không đổi — như
-        // dán cứng lên mặt bàn. Nhãn "Xấp bài" nằm ngay dưới xấp vẽ.
+        // — vị trí + kích cỡ hộp chạm tính ở đây từ deckRectForScene
+        // + phép cover (xem _paintingCoverTransform), khớp đúng xấp
+        // vẽ trong cảnh đang chọn. Chạm vào xấp vẽ thì mở khay chọn
+        // bài để rút. KHÔNG còn khung xấp vẽ bằng code, KHÔNG còn
+        // ảnh mặt lưng riêng, KHÔNG còn nhãn "Xấp bài" (§57). Khi
+        // co kéo màn hình, bàn to ra/nhỏ lại thì vùng chạm cũng to
+        // ra/nhỏ lại theo đúng tỉ lệ đó, vị trí tương quan với bàn
+        // không đổi — như dán cứng lên mặt bàn.
         Positioned.fill(
           child: LayoutBuilder(
             builder: (context, constraints) {
@@ -1992,7 +1992,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
 /// từ đúng ảnh cảnh đã duyệt (1920x1280) rồi đổi sang phân số
 /// tranh — xem DECK_RECTS.md. Chạm vào vùng này = rút bài.
 /// Mép dưới của hộp teal cắt ngắn 10px so với đáy xấp thật để
-/// nhãn "Xấp bài" nằm dưới hộp không đè lên đầu cụm thạch anh.
+/// hộp không đè lên đầu cụm thạch anh.
 Rect deckRectForScene(String clothStyle) {
   switch (clothStyle) {
     case 'Nhung Xanh Rừng':
@@ -2022,10 +2022,10 @@ class _TrayFlight {
 /// Xấp bài đã vẽ sẵn trong ảnh cảnh (bàn + khăn + decor + xấp
 /// trong một ảnh) nên widget này KHÔNG vẽ gì cả: nó chỉ là một
 /// GestureDetector trong suốt đúng vị trí + kích cỡ của xấp vẽ
-/// trong cảnh đang chọn (xem deckRectForScene) + nhãn "Xấp bài"
-/// ngay dưới. Chạm vào xấp vẽ = rút bài (onTap mở khay chọn bài,
-/// giữ nguyên logic rút bài cũ). KHÔNG còn khung xấp vẽ bằng code,
-/// KHÔNG còn ảnh mặt lưng riêng.
+/// trong cảnh đang chọn (xem deckRectForScene). Chạm vào xấp vẽ
+/// = rút bài (onTap mở khay chọn bài, giữ nguyên logic rút bài
+/// cũ). KHÔNG còn khung xấp vẽ bằng code, KHÔNG còn ảnh mặt lưng
+/// riêng, KHÔNG còn nhãn "Xấp bài" (§57: chữ thừa trên mặt bàn).
 /// Dùng trong hai chỗ: _buildDesktopTable (đặt trên bàn, neo theo
 /// phép cover của tranh) và _buildEmptyTable (phone, đặt giữa màn
 /// hình — hộp chạm vẫn theo đúng tỉ lệ cảnh, chỉ không neo vị trí).
@@ -2044,7 +2044,6 @@ class CardStackWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsProvider>();
     // Cỡ hộp chạm mặc định = cỡ xấp bài cũ (rộng × 8/5): PC 96,
     // tablet 108, phone 84. Chỉ dùng khi không truyền tapSize.
     final size = tapSize ??
@@ -2053,30 +2052,16 @@ class CardStackWidget extends StatelessWidget {
             : Responsive.isTablet(context)
                 ? const Size(108, 172.8)
                 : const Size(84, 134.4));
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Hộp chạm trong suốt đúng vị trí + cỡ xấp vẽ trong cảnh.
-        // Không vẽ gì — xấp bài đã nằm trong ảnh cảnh phía dưới.
-        GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: size.width,
-            height: size.height,
-            color: Colors.transparent,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          settings.tr('reading.deckStack'),
-          style: TextStyle(
-            color: theme.primaryColor,
-            fontSize: Responsive.isDesktop(context) ? 11 : 12,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.8,
-          ),
-        ),
-      ],
+    // Chỉ còn hộp chạm trong suốt đúng vị trí + cỡ xấp vẽ trong
+    // cảnh. Không vẽ gì — xấp bài đã nằm trong ảnh cảnh phía dưới.
+    // Nhãn "Xấp bài" đã bỏ (§57): chữ thừa trên mặt bàn.
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: size.width,
+        height: size.height,
+        color: Colors.transparent,
+      ),
     );
   }
 }

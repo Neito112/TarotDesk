@@ -1128,6 +1128,9 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
 /// bản sao cùng tên thì chọn luôn bản đó, chưa có thì sao chép về
 /// kho local rồi chọn bản sao. Không có nút Xoá: bộ chung là dữ
 /// liệu server, chỉ admin xoá được ở màn duyệt.
+/// Nút tích trên bìa (§57): vòng tròn dấu tích ở góc phải bìa,
+/// bấm cũng chọn bộ này (giống dấu tích của thẻ bộ cơ bản) — để
+/// nút chọn luôn thấy được ngay trên bìa.
 class _SharedDeckCard extends StatelessWidget {
   final Map<String, dynamic> entry;
   final dynamic theme;
@@ -1191,26 +1194,73 @@ class _SharedDeckCard extends StatelessWidget {
         children: [
           GestureDetector(
             onTap: onOpen,
-            child: AspectRatio(
-              aspectRatio: 5 / 8,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  color: Colors.black,
-                  child: firstCard != null
-                      ? SizedBox.expand(
-                          child: TarotCardImage(
-                            card: firstCard,
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : Icon(
-                          Icons.auto_stories,
-                          color: theme.primaryColor,
-                          size: 28,
-                        ),
+            child: Stack(
+              children: [
+                AspectRatio(
+                  aspectRatio: 5 / 8,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Container(
+                      color: Colors.black,
+                      child: firstCard != null
+                          ? SizedBox.expand(
+                              child: TarotCardImage(
+                                card: firstCard,
+                                fit: BoxFit.contain,
+                              ),
+                            )
+                          : Icon(
+                              Icons.auto_stories,
+                              color: theme.primaryColor,
+                              size: 28,
+                            ),
+                    ),
+                  ),
                 ),
-              ),
+                // §57: nút tích chọn ngay trên bìa — bấm là dùng bộ
+                // này (giống dấu tích của thẻ bộ cơ bản khi đã chọn).
+                // Chưa chọn: vòng tròn viền vàng, bấm để chọn; đã
+                // chọn: vòng tròn vàng đặc (chỉ báo, như thẻ bộ cơ
+                // bản). Nút nằm trên bìa nên vẫn thấy được ngay cả
+                // khi hàng nút dưới bị khuất.
+                Positioned(
+                  top: 6,
+                  right: 6,
+                  child: GestureDetector(
+                    onTap: onSelect,
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? theme.primaryColor
+                            : Colors.black.withOpacity(0.55),
+                        shape: BoxShape.circle,
+                        border: isSelected
+                            ? null
+                            : Border.all(
+                                color: theme.primaryColor,
+                                width: 1.5,
+                              ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.45),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.check,
+                        color: isSelected
+                            ? Colors.black
+                            : theme.primaryColor,
+                        size: 18,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
