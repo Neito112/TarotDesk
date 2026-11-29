@@ -1575,3 +1575,13 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Lưu ý: chữ "· auto" sau tên Marseille là huy hiệu ngôn ngữ nguồn của `LocalizedDeckName` (tên bộ chưa có bản dịch lưu sẵn nên hiện tên gốc + " · auto") — vấn đề dữ liệu dịch, không thuộc §55.
 - Files changed: lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §55.
 - Committed directly to main, no branch/PR.
+
+## §56 — Nút Chọn trên thẻ bộ bài chung (2026-11-29)
+- User (2026-11-29 18:53): "thiếu cái chọn để làm bộ bài sử dụng à. tư duy kiểu gì thế" — thẻ bộ chung (§55) chỉ có nút Xem, không có nút Chọn để dùng bộ đó; muốn dùng Marseille phải mở hộp xem rồi bấm Sao chép — thừa một bước, không ai nghĩ ra. User đúng: §55 đã bỏ nút Chọn vì "bộ chung phải sao chép về kho trước rồi mới chọn được bản sao" — nhưng đó là chi tiết kỹ thuật, không phải lý do để giấu nút Chọn khỏi người dùng.
+- Sửa trong select_deck_screen.dart:
+  - `_SharedDeckCard` thêm nút Chọn (cùng hàng với nút Xem) + trạng thái "Đang chọn" y như `_DeckCard`: đang chọn thì hiện dấu check + `selectDeck.currentlySelected`, chưa chọn thì hiện hai nút — Chọn (nút chính) và Xem (nút viền). Không thêm key localization nào (dùng lại `selectDeck.select`, `selectDeck.currentlySelected`, `library.view`).
+  - `_selectSharedDeck(entry)` mới trong `_SharedDecksSectionState`: parse bộ + lá bằng `_parseSharedDeck`/`_parseSharedCards` có sẵn; nếu trong kho đã có bản sao cùng tên thì chọn luôn bản đó (không tạo trùng); chưa có thì sao chép về kho local rồi chọn bản sao. Chống bấm đúp (`_isSelecting`) để khỏi tạo trùng khi bấm nhanh hai lần. Báo thành công bằng SnackBar `library.copySuccess` (khi có sao chép thật); chọn bản sao đã có thì không hiện SnackBar — thẻ đổi sang "Đang chọn" là đủ.
+  - Logic sao chép + chọn tách thành `_copyAndSelectSharedDeck(deck, cards)` dùng chung cho nút Chọn (§56) và nút Sao chép trong hộp xem (§49) — hộp xem giữ nguyên hành vi.
+  - Trạng thái "Đang chọn" của thẻ chung so bằng tên: bộ local đang dùng có cùng tên với bộ chung (bản sao chép về kho giữ nguyên tên gốc).
+- Files changed: lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §56.
+- Committed directly to main, no branch/PR.
