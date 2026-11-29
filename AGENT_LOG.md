@@ -1595,3 +1595,12 @@ rule, no "no author name" rule, and no banned-word rule of its own.
   - new_reading_screen.dart — bỏ nhãn "XẤP BÀI" khỏi `CardStackWidget`: bỏ `Text(settings.tr('reading.deckStack'))` + `SizedBox` đệm, widget giờ chỉ còn hộp chạm trong suốt; hộp chạm + vị trí không đổi. Key `reading.deckStack` còn trong localization (không chỗ dùng, giữ lại, không xóa). Các comment nhắc nhãn đã sửa theo; số đo hộp chạm (deckRectForScene) giữ nguyên.
 - Files changed: lib/presentation/screens/select_deck_screen.dart, lib/presentation/screens/new_reading_screen.dart, lib/presentation/widgets/localized_content_text.dart, lib/presentation/widgets/localized_card_text.dart, AGENT_LOG.md §57.
 - Committed directly to main, no branch/PR.
+
+## §58 — Thẻ chung y hệt thẻ cơ bản: bỏ nút tích trên bìa, nút Chọn một mình toàn chiều rộng (2026-11-29)
+- User (2026-11-29 19:49, kèm ảnh chụp kho, mũi tên đỏ chỉ nút "Chọn" toàn chiều rộng của thẻ bộ cơ bản): "có thấy cái gì đây k, cái tôi cần là nó là nút như này, hệ thống có sẵn rồi mà lại cứ thích chế thêm" — nút tích trên bìa của §57 là chế thêm, thừa. Cái user cần là nút Chọn đúng mẫu có sẵn của thẻ bộ cơ bản. User đúng: `_DeckCard` đã có sẵn đúng mẫu đó.
+- Sửa (chỉ select_deck_screen.dart, `_SharedDeckCard`):
+  - Bỏ nút tích trên bìa của §57 (vòng tròn viền vàng bấm được). Bìa trở lại đúng mẫu `_DeckCard`: dấu tích chỉ hiện KHI ĐÃ CHỌN, là chỉ báo (không bấm được).
+  - Hàng nút dưới thẻ: bỏ nút "Xem" (OutlinedButton) khỏi hàng — khi chưa chọn chỉ còn MỘT nút "Chọn" toàn chiều rộng, đúng mẫu `_DeckCard` (nền primary, chữ đen, cao actionHeight). Khi đã chọn vẫn là hàng "✓ Đang chọn". Bấm vào bìa/tên vẫn mở hộp xem (§49) nên xem trước không mất đi đâu, chỉ không còn nút riêng trên thẻ.
+  - Logic chọn không đổi (`_selectSharedDeck`, sao chép nếu chưa có bản sao, chống bấm đúp). Không thêm/bớt key localization nào.
+- Files changed: lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §58.
+- Committed directly to main, no branch/PR.
