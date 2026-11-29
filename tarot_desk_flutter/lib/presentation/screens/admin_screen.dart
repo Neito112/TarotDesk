@@ -42,10 +42,33 @@ class _AdminScreenState extends State<AdminScreen> {
   // whole screen. Keyed by submission / shared-deck id.
   final Set<String> _busyIds = {};
 
+  // §50: session token the current futures were loaded with.
+  // On a page reload (F5) the admin screen's initState runs BEFORE
+  // the session is restored — main.dart fires restoreSession()
+  // unawaited, and the GET /me validation is a network call — so
+  // the first load throws "Not logged in" and the error sticks:
+  // the futures are created once in initState and never recreated
+  // when the session arrives. When the token changes, reload.
+  String? _loadedToken;
+
   @override
   void initState() {
     super.initState();
+    _loadedToken = context.read<AuthProvider>().sessionToken;
     _loadAll();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Fires when a watched provider changes (build already watches
+    // AuthProvider). The token check makes non-auth changes
+    // (e.g. language) a no-op.
+    final token = context.read<AuthProvider>().sessionToken;
+    if (token != _loadedToken) {
+      _loadedToken = token;
+      _loadAll();
+    }
   }
 
   String _sessionToken() {
@@ -107,10 +130,30 @@ class _AdminScreenState extends State<AdminScreen> {
     return '';
   }
 
+  // §51: thông báo đồng bộ với UI tổng thể — trước đây SnackBar
+  // mặc định (nền xám, chữ mặc định) lạc lõng với giao diện
+  // kính tối + viền vàng của app. Giờ dùng nền thẻ tối, chữ theo
+  // theme, bo góc + viền vàng, nổi (floating) với lề.
   void _showMessage(String message) {
     if (!mounted) return;
+    final theme = context.read<SettingsProvider>().currentThemeData;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
+      SnackBar(
+        content: Text(
+          message,
+          style: TextStyle(color: theme.textColor),
+        ),
+        backgroundColor: theme.cardBackgroundColor,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: theme.primaryColor.withOpacity(0.5),
+            width: 1,
+          ),
+        ),
+        margin: const EdgeInsets.all(16),
+      ),
     );
   }
 
@@ -459,7 +502,15 @@ class _AdminScreenState extends State<AdminScreen> {
           if (snapshot.hasError) {
             return _errorBox(theme, settings, snapshot.error!);
           }
-          final items = snapshot.data ?? const <Map<String, dynamic>>[];
+          final items = (snapshot.data ?? const <Map<String, dynamic>>[])
+              // §51: chỉ hiện các bộ đang CHỜ DUYỆT. Worker trả về
+              // TẤT CẢ submission (pending + approved + rejected,
+              // xếp pending lên đầu) — trước đây màn hình vẽ hết
+              // nên bộ vừa Từ chối (status 'rejected') vẫn hiện
+              // trong mục chờ duyệt, người dùng tưởng Từ chối
+              // không có tác dụng.
+              .where((item) => item['status'] == 'pending')
+              .toList();
           if (items.isEmpty) {
             return _emptyText(theme, settings.tr('server.noPending'));
           }
