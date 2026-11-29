@@ -1585,3 +1585,13 @@ rule, no "no author name" rule, and no banned-word rule of its own.
   - Trạng thái "Đang chọn" của thẻ chung so bằng tên: bộ local đang dùng có cùng tên với bộ chung (bản sao chép về kho giữ nguyên tên gốc).
 - Files changed: lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §56.
 - Committed directly to main, no branch/PR.
+- 
+## §57 — Nút tích trên bìa thẻ chung + bỏ "· auto" + bỏ nhãn "Xấp bài" (2026-11-29)
+- User (2026-11-29 19:24, kèm ảnh chụp kho): "vẫn chưa có nút chọn bộ bài, và thừa cái chữ auto bé tí kìa" — thẻ Marseille không thấy nút chọn nào; tên bộ còn dính "· auto" nhỏ xíu. Rồi (19:25, kèm ảnh màn đọc bài): "thừa chữ này" — chữ "XẤP BÀI" trên màn đọc bài cũng thừa.
+- Nút chọn "không thấy": code §56 đúng (file trên main đã kiểm tra: `_SharedDeckCard` có hàng nút Chọn + Xem; live main.dart.js đúng bản §56, 3.603.856 byte) và bố cục tính tay vừa khung — khả năng cao app trên máy user còn giữ bản cũ do service worker của Flutter web (bản mới chỉ lên sau khi đóng hẳn tab/app rồi mở lại, Ctrl+F5 cũng chưa chắc đủ nếu mở từ PWA). Không đoán mò thêm: §57 thêm nút tích NGAY TRÊN BÌA thẻ chung để nút chọn luôn thấy được — bấm vào dấu tích là chọn, giống dấu tích của thẻ bộ cơ bản.
+- Sửa:
+  - select_deck_screen.dart — `_SharedDeckCard`: bìa bọc thêm `Stack` + nút tích tròn 28×28 ở góc phải trên (y hệt dấu tích của `_DeckCard`): chưa chọn thì vòng tròn viền vàng, bấm để chọn; đã chọn thì vòng tròn vàng đặc + tích đen (chỉ báo). Hàng nút Chọn + Xem dưới thẻ giữ nguyên.
+  - localized_content_text.dart + localized_card_text.dart — huy hiệu ngôn ngữ " · <lang>" KHÔNG hiện nữa khi sourceLang là "auto": "auto" không phải ngôn ngữ thật nên " · auto" chỉ là chữ thừa. Gốc dữ liệu: tên Marseille ("Tarot de Marseille", danh từ riêng) chưa có hàng dịch tiếng Việt, máy dịch trả về sourceLang "auto" nên huy hiệu hiện ra. Sửa ở widget thì hết cho mọi tên bộ/tên lá/chữ đọc trong mọi ngôn ngữ; không đổi dữ liệu D1.
+  - new_reading_screen.dart — bỏ nhãn "XẤP BÀI" khỏi `CardStackWidget`: bỏ `Text(settings.tr('reading.deckStack'))` + `SizedBox` đệm, widget giờ chỉ còn hộp chạm trong suốt; hộp chạm + vị trí không đổi. Key `reading.deckStack` còn trong localization (không chỗ dùng, giữ lại, không xóa). Các comment nhắc nhãn đã sửa theo; số đo hộp chạm (deckRectForScene) giữ nguyên.
+- Files changed: lib/presentation/screens/select_deck_screen.dart, lib/presentation/screens/new_reading_screen.dart, lib/presentation/widgets/localized_content_text.dart, lib/presentation/widgets/localized_card_text.dart, AGENT_LOG.md §57.
+- Committed directly to main, no branch/PR.
