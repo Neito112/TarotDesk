@@ -1437,6 +1437,13 @@ class AppStrings {
       AppLanguage.ko: "리딩 결과가 기록에 저장되었습니다!",
       AppLanguage.ja: "リーディング結果を履歴に保存しました！",
     },
+    'reading.saveSharedDeck': {
+      AppLanguage.vi: "Lượt trải bài dùng bộ chung không lưu vào Lịch Sử được.",
+      AppLanguage.en: "Readings with a shared deck can't be saved to History.",
+      AppLanguage.zh: "使用共享牌组的占卜无法保存到历史记录。",
+      AppLanguage.ko: "공유 덱으로 진행한 리딩은 기록에 저장할 수 없습니다.",
+      AppLanguage.ja: "共有デッキでのリーディングは履歴に保存できません。",
+    },
     'reading.selectCard': {
       AppLanguage.vi: "Chọn lá bài",
       AppLanguage.en: "Choose a card",
