@@ -590,23 +590,6 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     }
   }
 
-  /// Deck name shown in the shared list: the nested deck's name,
-  /// falling back to the entry's own name.
-  String _sharedDeckName(Map<String, dynamic> entry) {
-    final deck = entry['deck'];
-    if (deck is Map) {
-      final name = deck['name'];
-      if (name is String && name.isNotEmpty) return name;
-    }
-    final name = entry['name'];
-    return name is String ? name : '';
-  }
-
-  int _sharedCardCount(Map<String, dynamic> entry) {
-    final cards = entry['cards'];
-    return cards is List ? cards.length : 0;
-  }
-
   TarotDeckModel _parseSharedDeck(Map<String, dynamic> entry) {
     final deckRaw = entry['deck'];
     if (deckRaw is! Map) {
@@ -974,11 +957,20 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
         // hiển thị Y NHƯ THẺ BỘ BÀI CŨ (lưới + ảnh bìa + ngày tạo +
         // "Đang chọn"), bấm vào mở chi tiết để sửa nội dung lá.
         // Ẩn nút gửi lên server + nút xoá (bộ chung có sẵn).
-        if (_basicDeck != null)
+        // §55: TẤT CẢ bộ chung trong MỘT lưới duy nhất — bộ cơ bản
+        // (local) + các bộ từ server xếp hàng cạnh nhau như các thẻ.
+        // Trước đây bộ cơ bản là thẻ lớn duy nhất còn các bộ server
+        // chỉ là dòng chữ (ListTile) ở dưới, nên bộ mới (vd.
+        // Marseille) trông như một dòng ghi chú thay vì một bộ bài.
+        // Bộ cơ bản hiện ngay từ local (không chờ mạng); các bộ
+        // server nối vào cùng lưới khi tải xong.
+        if (_basicDeck != null ||
+            (_decks != null && _decks!.isNotEmpty))
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount: 1,
+            itemCount:
+                (_basicDeck != null ? 1 : 0) + (_decks?.length ?? 0),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: Responsive.gridColumns(context),
               crossAxisSpacing: isDesktop ? 10 : 12,
@@ -986,20 +978,32 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
               childAspectRatio: isDesktop ? 0.47 : 0.44,
             ),
             itemBuilder: (context, index) {
-              final deck = _basicDeck!;
-              final isSelected =
-                  deckProvider.selectedDeck?.id == deck.id;
-              return _DeckCard(
-                deck: deck,
-                isSelected: isSelected,
+              // Ô đầu: bộ bài cơ bản (local) — thẻ cũ, bấm mở chi tiết.
+              if (_basicDeck != null && index == 0) {
+                final deck = _basicDeck!;
+                final isSelected =
+                    deckProvider.selectedDeck?.id == deck.id;
+                return _DeckCard(
+                  deck: deck,
+                  isSelected: isSelected,
+                  theme: theme,
+                  isDesktop: isDesktop,
+                  showManageActions: false,
+                  onSelect: () => deckProvider.selectDeck(deck),
+                  onDelete: () {},
+                  onOpen: () {
+                    tarotPush(context, '/deck/detail/${deck.id}');
+                  },
+                );
+              }
+              // Các ô sau: bộ chung từ server — thẻ xem trước (§49).
+              final serverIndex = _basicDeck != null ? index - 1 : index;
+              final info = _decks![serverIndex];
+              return _SharedDeckCard(
+                entry: info,
                 theme: theme,
                 isDesktop: isDesktop,
-                showManageActions: false,
-                onSelect: () => deckProvider.selectDeck(deck),
-                onDelete: () {},
-                onOpen: () {
-                  tarotPush(context, '/deck/detail/${deck.id}');
-                },
+                onOpen: () => _openSharedDeck(info),
               );
             },
           ),
@@ -1009,8 +1013,8 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
               padding: EdgeInsets.all(16),
               child: CircularProgressIndicator(),
             ),
-          )
-        else if (_error != null)
+          ),
+        if (_error != null)
           Row(
             children: [
               Expanded(
@@ -1028,43 +1032,162 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
                 child: Text(settings.tr('library.retry')),
               ),
             ],
-          )
-        else if ((_decks == null || _decks!.isEmpty) && _basicDeck == null)
+          ),
+        if (!_isLoading &&
+            _error == null &&
+            _basicDeck == null &&
+            (_decks == null || _decks!.isEmpty))
           Text(
             settings.tr('library.sharedEmpty'),
             style: TextStyle(
               color: theme.secondaryTextColor,
               fontSize: isDesktop ? 13 : 14,
             ),
-          )
-        else if (_decks != null && _decks!.isNotEmpty)
-          ListView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _decks!.length,
-            itemBuilder: (context, index) {
-              final info = _decks![index];
-              final cardCount = _sharedCardCount(info);
-              return ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: LocalizedDeckName.fromName(
-                  name: _sharedDeckName(info),
-                  style: TextStyle(color: theme.textColor),
-                ),
-                subtitle: Text(
-                  settings
-                      .tr('library.cardCount')
-                      .replaceAll('{count}', '$cardCount'),
-                  style: TextStyle(color: theme.secondaryTextColor),
-                ),
-                trailing: TextButton(
-                  onPressed: () => _openSharedDeck(info),
-                  child: Text(settings.tr('library.view')),
-                ),
-              );
-            },
           ),
       ],
+    );
+  }
+}
+
+/// Thẻ bộ bài chung từ server — hiển thị Y NHƯ thẻ bộ bài cơ bản
+/// (khung kính + ảnh bìa 5:8 + tên + số lá + nút thao tác), để các
+/// bộ chung xếp hàng cạnh nhau trong cùng một lưới (§55).
+/// Ảnh bìa lấy từ lá đầu tiên của bộ (dữ liệu server, không qua
+/// kho local — _DeckThumbnail chỉ đọc được kho local nên không
+/// dùng được cho bộ server). Bấm vào thẻ (hoặc nút Xem) → mở hộp
+/// xem bộ chung (§49: lưới lá + sao chép về kho của mình).
+/// Không có nút Chọn/Xoá: bộ chung phải sao chép về kho trước rồi
+/// mới chọn được bản sao đó.
+class _SharedDeckCard extends StatelessWidget {
+  final Map<String, dynamic> entry;
+  final dynamic theme;
+  final bool isDesktop;
+  final VoidCallback onOpen;
+
+  const _SharedDeckCard({
+    required this.entry,
+    required this.theme,
+    required this.isDesktop,
+    required this.onOpen,
+  });
+
+  String _name() {
+    final deck = entry['deck'];
+    if (deck is Map) {
+      final name = deck['name'];
+      if (name is String && name.isNotEmpty) return name;
+    }
+    final name = entry['name'];
+    return name is String ? name : '';
+  }
+
+  int _cardCount() {
+    final cards = entry['cards'];
+    return cards is List ? cards.length : 0;
+  }
+
+  /// Lá đầu tiên của bộ (để làm ảnh bìa). Chỉ parse lá đầu, không
+  /// parse cả bộ — hộp xem (§49) mới parse đủ khi mở.
+  TarotCardModel? _firstCard() {
+    final cards = entry['cards'];
+    if (cards is! List || cards.isEmpty) return null;
+    final first = cards.first;
+    if (first is! Map) return null;
+    final cardMap = Map<String, dynamic>.from(first);
+    cardMap.remove('id');
+    cardMap['deck_id'] = 0;
+    try {
+      return TarotCardModel.fromMap(cardMap);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final actionHeight = isDesktop ? 32.0 : 48.0;
+    final firstCard = _firstCard();
+    return GlassPanel(
+      backgroundColor: theme.cardBackgroundColor,
+      borderColor: theme.glassBorderColor,
+      padding: EdgeInsets.all(isDesktop ? 10 : 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GestureDetector(
+            onTap: onOpen,
+            child: AspectRatio(
+              aspectRatio: 5 / 8,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  color: Colors.black,
+                  child: firstCard != null
+                      ? SizedBox.expand(
+                          child: TarotCardImage(
+                            card: firstCard,
+                            fit: BoxFit.contain,
+                          ),
+                        )
+                      : Icon(
+                          Icons.auto_stories,
+                          color: theme.primaryColor,
+                          size: 28,
+                        ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: onOpen,
+            behavior: HitTestBehavior.opaque,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LocalizedDeckName.fromName(
+                  name: _name(),
+                  style: TextStyle(
+                    color: theme.textColor,
+                    fontWeight: FontWeight.w600,
+                    fontSize: isDesktop ? 13 : 15,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  settings
+                      .tr('library.cardCount')
+                      .replaceAll('{count}', '${_cardCount()}'),
+                  style: TextStyle(
+                    color: theme.secondaryTextColor,
+                    fontSize: isDesktop ? 11 : 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          SizedBox(
+            height: actionHeight,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.primaryColor,
+                foregroundColor: Colors.black,
+                minimumSize: Size.fromHeight(actionHeight),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                textStyle: TextStyle(
+                  fontSize: isDesktop ? 13 : 14,
+                ),
+              ),
+              onPressed: onOpen,
+              child: Text(settings.tr('library.view')),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
