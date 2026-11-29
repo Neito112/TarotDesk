@@ -1639,3 +1639,10 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Sửa: cắt toàn bộ khối `class _PendingDeckCard` ra khỏi thân `_AdminScreenState`, dán xuống cuối file sau dấu `}` đóng state class — thành class top-level. Không đổi gì khác.
 - Files changed: lib/presentation/screens/admin_screen.dart, AGENT_LOG.md §62.
 - Committed directly to main, no branch/PR.
+
+## §63 — Trải bài dùng bộ chung: nhận diện lá bằng khóa thay vì id (2026-11-29)
+- User (2026-11-29 22:01, kèm ảnh chụp khay "Chọn lá bài" với bộ Marseille): "lỗi sử dụng bộ bài mới. có vẻ như toàn bộ tính năng bạn đang chỉ khóa cứng vào bộ bài mặc định, chưa tính đến sử dụng các bộ bài khác hay sao ấy" — dùng bộ chung (Marseille) thì trải bài lỗi.
+- Nguyên nhân (đã xác minh trong new_reading_screen.dart): màn trải nhận diện lá bằng `TarotCardModel.id`, mà lá bộ chung (§59) không có id (null, parse tay không qua DB). So sánh `dc.id == card.id` thành null == null → đúng với MỌI lá: rút được đúng 1 lá, từ lá thứ hai `_drawCardModel` trả false, và cả khay chọn mờ hết (opacity 0.35, không bấm/kéo được) vì mọi lá đều "đã rút". Cùng lỗi ở map GlobalKey sân khấu/khay (`Map<int?, GlobalKey>`, mọi lá chung key null → trùng GlobalKey trong khay) và `_lastDrawnId` (int? = null, không phân biệt được lá vừa rút). Rà toàn repo: mọi so sánh lá bằng `.id` đều nằm trong file này (các màn khác chỉ dùng id của BỘ bài, không sao).
+- Sửa (chỉ new_reading_screen.dart): thêm `_cardKey` (lá local: `id:<id>`; lá bộ chung: `name:<tên>|<ảnh>` — duy nhất trong một bộ) + `_isSameCard` (so bằng _cardKey), thay ở mọi chỗ nhận diện lá: đã rút chưa (khay chọn + `_drawCardModel`), vừa rút (`_lastDrawnId` đổi sang String?), key sân khấu/khay (`ValueKey('stage-…')`, `ValueKey('draw-…')`, `ValueKey` lá, `_stageCardKeys`/`_trayItemKeys` đổi sang `Map<String, GlobalKey>`), flight về khay (`_prepareTrayFlight`, `isFlyingToTray`). Guard nạp bản dịch (`deck?.id != null`) và nút Lưu (§59) không đổi — vẫn đúng.
+- Files changed: lib/presentation/screens/new_reading_screen.dart, AGENT_LOG.md §63.
+- Committed directly to main, no branch/PR.
