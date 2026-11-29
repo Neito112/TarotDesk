@@ -75,7 +75,9 @@ mixin _LocalizedNameStateMixin<T extends StatefulWidget> on State<T> {
   /// [original] is shown while loading / on any failure. When
   /// [result] is present but untranslated and its source
   /// language differs from the target language the future was
-  /// created for, a dim " · <lang>" badge is appended.
+  /// created for, a dim " · <lang>" badge is appended. Source
+  /// language "auto" never gets a badge (§57): it is not a real
+  /// language, so " · auto" would be meaningless clutter.
   Widget buildNameText({
     required String original,
     required TranslationResult? result,
@@ -88,6 +90,7 @@ mixin _LocalizedNameStateMixin<T extends StatefulWidget> on State<T> {
     final showBadge = result != null &&
         !result.translated &&
         result.sourceLang.isNotEmpty &&
+        result.sourceLang != 'auto' &&
         result.sourceLang != _targetLang;
     if (!showBadge) {
       return Text(

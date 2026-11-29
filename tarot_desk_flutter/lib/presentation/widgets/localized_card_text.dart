@@ -30,7 +30,8 @@ import '../../logic/settings_provider.dart';
 /// [textOf] picks the localized string out of [localized].
 /// When [localized] is present but untranslated and its source
 /// language differs from the target, a dim " · <lang>" badge is
-/// appended to the text.
+/// appended to the text. Source language "auto" never gets a
+/// badge (§57): it is not a real language.
 Text _buildLocalizedText({
   required String original,
   required LocalizedCard? localized,
@@ -44,6 +45,7 @@ Text _buildLocalizedText({
   final showBadge = localized != null &&
       !localized.translated &&
       localized.sourceLang.isNotEmpty &&
+      localized.sourceLang != 'auto' &&
       localized.sourceLang != localized.targetLang;
   if (!showBadge) {
     return Text(
