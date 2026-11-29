@@ -626,24 +626,20 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     return cards;
   }
 
-  /// Tên bộ chung trong một entry server (dùng để so khớp với bộ
-  /// local đang chọn — bản sao chép về kho giữ nguyên tên gốc).
-  String _entryDeckName(Map<String, dynamic> entry) {
-    final deck = entry['deck'];
-    if (deck is Map) {
-      final name = deck['name'];
-      if (name is String && name.isNotEmpty) return name;
-    }
-    final name = entry['name'];
-    return name is String ? name : '';
+  /// Khóa server của một bộ chung (entry['id'] = submission id =
+  /// deck_key) — dùng để so khớp bộ chung đang chọn (§59).
+  String _entryDeckKey(Map<String, dynamic> entry) {
+    final id = entry['id'];
+    return id?.toString() ?? '';
   }
 
-  /// §56: chọn một bộ chung làm bộ đang dùng — bấm nút Chọn trên
-  /// thẻ là dùng được ngay, không phải mở hộp xem rồi bấm Sao chép.
-  /// Bộ chung chỉ là dữ liệu server nên không chọn trực tiếp được:
-  /// nếu trong kho đã có bản sao cùng tên thì chọn luôn bản đó;
-  /// chưa có thì sao chép về kho local (như nút Sao chép trong hộp
-  /// xem §49) rồi chọn bản sao. Chống bấm đúp để khỏi tạo trùng.
+  /// §59: chọn một bộ chung làm bộ đang dùng — dùng TRỰC TIẾP bộ
+  /// server, KHÔNG sao chép về kho local nữa (sao chép làm bộ chung
+  /// "chui xuống" mục Bộ bài của tôi — lỗi user báo 2026-11-29).
+  /// Chỉ bấm Sao chép trong hộp xem (§49) mới tạo bản sao trong kho.
+  /// Lựa chọn được lưu (deck_key + toàn bộ deck/cards) nên tải lại
+  /// vẫn giữ nguyên. Không báo gì khi chọn xong: thẻ tự đổi thành
+  /// "Đang chọn". Chống bấm đúp.
   bool _isSelecting = false;
 
   Future<void> _selectSharedDeck(Map<String, dynamic> entry) async {
@@ -654,21 +650,20 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     try {
       final deck = _parseSharedDeck(entry);
       final cards = _parseSharedCards(entry);
-      final existing = deckProvider.decks.where((d) => d.name == deck.name);
-      if (existing.isNotEmpty) {
-        deckProvider.selectDeck(existing.first);
-        return;
+      final deckKey = _entryDeckKey(entry);
+      if (deckKey.isEmpty) {
+        throw TarotdeskApiException('server', 'Shared deck has no id');
       }
-      final created = await _copyAndSelectSharedDeck(deck, cards);
-      if (!mounted || created == null) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(settings.tr('library.copySuccess'))),
+      await deckProvider.selectSharedDeck(
+        deckKey: deckKey,
+        deck: deck,
+        cards: cards,
       );
     } on TarotdeskApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${settings.tr('library.copyFailed')} ${e.message}'),
+          content: Text('${settings.tr('library.loadFailed')} ${e.message}'),
         ),
       );
     } finally {
@@ -677,8 +672,9 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
   }
 
   /// Sao chép một bộ chung về kho local rồi chọn bản sao làm bộ
-  /// đang dùng (dùng chung cho nút Chọn §56 và nút Sao chép trong
-  /// hộp xem §49). Trả về bản sao đã chọn, null nếu chưa tạo được.
+  /// đang dùng — CHỈ dùng cho nút Sao chép trong hộp xem (§49).
+  /// Nút Chọn trên thẻ (§59) dùng trực tiếp bộ server, không qua
+  /// đây nữa. Trả về bản sao đã chọn, null nếu chưa tạo được.
   Future<TarotDeckModel?> _copyAndSelectSharedDeck(
       TarotDeckModel deck, List<TarotCardModel> cards) async {
     final deckProvider = context.read<DeckProvider>();
@@ -1061,10 +1057,12 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
               // + nút Xem mở hộp xem trước (§49).
               final serverIndex = _basicDeck != null ? index - 1 : index;
               final info = _decks![serverIndex];
-              // Đang chọn = bộ local đang dùng có cùng tên với bộ
-              // chung này (bản sao chép về kho giữ nguyên tên gốc).
+              // Đang chọn = khóa server của bộ chung này khớp bộ
+              // chung đang dùng (§59: chọn trực tiếp nên so bằng
+              // khóa, không so bằng tên nữa — tên có thể trùng với
+              // bản sao cũ trong kho).
               final isSelected =
-                  deckProvider.selectedDeck?.name == _entryDeckName(info);
+                  deckProvider.selectedSharedKey == _entryDeckKey(info);
               return _SharedDeckCard(
                 entry: info,
                 theme: theme,

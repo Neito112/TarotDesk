@@ -400,6 +400,13 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                     SnackBar(content: Text(settings.tr('reading.savedToHistory'))),
                   );
                 }
+              } else {
+                // Bộ chung (server) không có id local nên lượt trải
+                // không lưu vào lịch sử được (§59) — báo rõ thay vì
+                // bấm lưu mà im lặng.
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(settings.tr('reading.saveSharedDeck'))),
+                );
               }
             },
           ),
