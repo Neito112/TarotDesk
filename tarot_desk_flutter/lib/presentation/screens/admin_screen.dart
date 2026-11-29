@@ -17,17 +17,21 @@ import '../widgets/tarot_card_image.dart';
 /// non-admin who lands here anyway only sees a "not authorized"
 /// message, never the management UI.
 ///
-/// Two lists, both served by [TarotdeskApiService] against the Worker:
-/// 1. Pending deck submissions (approve / reject). Approving moves the
-///    submission into the shared library directly on the Worker —
-///    there is no separate move step. Each pending row shows ONE
-///    representative card (the deck's first card, §52) at the row's
-///    head — tapping it opens the deck preview (cards with image +
-///    name + meaning) so the admin reads the content BEFORE deciding
-///    to approve or reject — never approve blind. (§48 added the
-///    preview behind a "Xem trước" button; §52 replaced the button
-///    with the tappable cover card.)
-/// 2. The shared library itself, with delete.
+/// One list, served by [TarotdeskApiService] against the Worker:
+/// pending deck submissions (approve / reject). Approving moves the
+/// submission into the shared library directly on the Worker —
+/// there is no separate move step. Each pending deck is shown as a
+/// card like the library cards (§60) — cover (the deck's first
+/// card, §52), name, card count + author, Approve / Reject —
+/// tapping the cover opens the deck preview (cards with image +
+/// name + meaning) so the admin reads the content BEFORE deciding
+/// to approve or reject — never approve blind. (§48 added the
+/// preview behind a "Xem trước" button; §52 replaced the button
+/// with the tappable cover card.)
+/// The shared library itself is NOT shown here (§60: redundant —
+/// the library screen already shows it); deleting an approved
+/// shared deck is done from the library (admin-only trash button
+/// on the shared deck card, §60).
 class AdminScreen extends StatefulWidget {
   const AdminScreen({Key? key}) : super(key: key);
 
@@ -39,7 +43,6 @@ class _AdminScreenState extends State<AdminScreen> {
   final TarotdeskApiService _api = TarotdeskApiService();
 
   Future<List<Map<String, dynamic>>>? _pendingFuture;
-  Future<List<Map<String, dynamic>>>? _sharedFuture;
 
   // Per-item busy state so one running action never disables the
   // whole screen. Keyed by submission / shared-deck id.
@@ -88,16 +91,11 @@ class _AdminScreenState extends State<AdminScreen> {
       // admin, but the calls below throw a readable unauthorized
       // error instead of crashing if it ever happens.
       _pendingFuture = _loadPending();
-      _sharedFuture = _loadShared();
     });
   }
 
   Future<List<Map<String, dynamic>>> _loadPending() async {
     return _api.listSubmissions(_sessionToken());
-  }
-
-  Future<List<Map<String, dynamic>>> _loadShared() async {
-    return _api.listSharedDecksAdmin(_sessionToken());
   }
 
   void _refreshAll() => _loadAll();
@@ -247,72 +245,6 @@ class _AdminScreenState extends State<AdminScreen> {
     }
   }
 
-  Future<void> _deleteShared(Map<String, dynamic> info) async {
-    final settings = context.read<SettingsProvider>();
-    final theme = settings.currentThemeData;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.black.withOpacity(0.94),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: theme.primaryColor.withOpacity(0.5),
-            width: 1,
-          ),
-        ),
-        title: Text(
-          settings.tr('admin.deleteTitle'),
-          style: TextStyle(color: theme.primaryColor),
-        ),
-        content: Text.rich(
-          TextSpan(
-            children: templateWithLocalizedName(
-              template: settings.tr('admin.deleteConfirm'),
-              placeholder: '{name}',
-              nameWidget: LocalizedDeckName.fromName(
-                name: _entryTitle(info),
-                style: const TextStyle(color: Colors.white, height: 1.6),
-              ),
-              style: const TextStyle(color: Colors.white, height: 1.6),
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(settings.tr('common.cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(
-              settings.tr('common.delete'),
-              style: TextStyle(color: Colors.red.shade300),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    final id = _entryId(info);
-    if (id.isEmpty || _busyIds.contains(id)) return;
-    setState(() => _busyIds.add(id));
-    try {
-      await _api.deleteSharedDeck(_sessionToken(), id);
-      if (!mounted) return;
-      _refreshAll();
-      _showMessage(settings.tr('admin.deleted'));
-    } on TarotdeskApiException catch (e) {
-      if (!mounted) return;
-      _showMessage(e.message);
-    } catch (e) {
-      if (!mounted) return;
-      _showMessage(e.toString());
-    } finally {
-      if (mounted) setState(() => _busyIds.remove(id));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
@@ -363,8 +295,6 @@ class _AdminScreenState extends State<AdminScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _buildPendingSection(context, theme, settings),
-        const SizedBox(height: 16),
-        _buildSharedSection(context, theme, settings),
         const SizedBox(height: 24),
       ],
     );
@@ -517,112 +447,181 @@ class _AdminScreenState extends State<AdminScreen> {
           if (items.isEmpty) {
             return _emptyText(theme, settings.tr('server.noPending'));
           }
-          return Column(
-            children: [
-              for (final item in items) _buildPendingRow(item, theme, settings),
-            ],
+          // §60: bộ chờ duyệt hiện như thẻ trong kho (lưới thẻ,
+          // không phải dòng chữ) — bìa + tên + số lá + tác giả +
+          // Duyệt / Từ chối.
+          return GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: items.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: Responsive.gridColumns(context),
+              crossAxisSpacing: Responsive.isDesktop(context) ? 10 : 12,
+              mainAxisSpacing: Responsive.isDesktop(context) ? 10 : 12,
+              childAspectRatio:
+                  Responsive.isDesktop(context) ? 0.47 : 0.44,
+            ),
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final id = _entryId(item);
+              final busy = _busyIds.contains(id);
+              return _PendingDeckCard(
+                cards: _previewCards(item),
+                name: _entryTitle(item),
+                author: _entryAuthor(item),
+                theme: theme,
+                isDesktop: Responsive.isDesktop(context),
+                busy: busy,
+                onApprove:
+                    (busy || id.isEmpty) ? null : () => _approve(item),
+                onReject: busy ? null : () => _reject(item),
+                onPreview:
+                    busy ? null : () => _showDeckPreview(item, theme, settings),
+              );
+            },
           );
         },
       ),
     );
   }
 
-  Widget _buildPendingRow(
-    Map<String, dynamic> item,
-    dynamic theme,
-    SettingsProvider settings,
-  ) {
-    final id = _entryId(item);
-    final busy = _busyIds.contains(id);
-    final author = _entryAuthor(item);
-    // §52: 1 lá đại diện (lá đầu tiên của bộ) ở đầu dòng — bấm vào
-    // mở hộp xem bộ bài; thay cho nút "Xem trước" (§48) vì user
-    // không thích bấm nút. Không có lá/ảnh thì hiện biểu tượng sách.
-    final cards = _previewCards(item);
+/// Thẻ một bộ chờ duyệt — hiển thị Y NHƯ thẻ bộ chung trong kho
+/// (§60): bìa 5:8 (lá đầu tiên), tên, số lá + tác giả, hàng nút
+/// Duyệt / Từ chối. Bấm bìa/tên mở hộp xem bộ bài (§48/§52).
+/// Tác giả hiện gọn trong cùng dòng phụ (đầy đủ trong hộp xem).
+class _PendingDeckCard extends StatelessWidget {
+  final List<TarotCardModel> cards;
+  final String name;
+  final String author;
+  final dynamic theme;
+  final bool isDesktop;
+  final bool busy;
+  final VoidCallback? onApprove;
+  final VoidCallback? onReject;
+  final VoidCallback? onPreview;
+
+  const _PendingDeckCard({
+    required this.cards,
+    required this.name,
+    required this.author,
+    required this.theme,
+    required this.isDesktop,
+    required this.busy,
+    required this.onApprove,
+    required this.onReject,
+    required this.onPreview,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final actionHeight = isDesktop ? 32.0 : 48.0;
     final cover = cards.isNotEmpty ? cards.first : null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final subtitle = author.isNotEmpty
+        ? '${settings.tr('library.cardCount').replaceAll('{count}', '${cards.length}')} · $author'
+        : settings
+            .tr('library.cardCount')
+            .replaceAll('{count}', '${cards.length}');
+    return GlassPanel(
+      backgroundColor: theme.cardBackgroundColor,
+      borderColor: theme.glassBorderColor,
+      padding: EdgeInsets.all(isDesktop ? 10 : 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           GestureDetector(
-            onTap:
-                busy ? null : () => _showDeckPreview(item, theme, settings),
-            child: Container(
-              width: 56,
-              height: 88,
-              decoration: BoxDecoration(
-                color: Colors.black,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(
-                  color: theme.primaryColor.withOpacity(0.5),
-                  width: 1,
-                ),
-              ),
+            onTap: onPreview,
+            child: AspectRatio(
+              aspectRatio: 5 / 8,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(7),
-                child: cover != null
-                    ? TarotCardImage(card: cover, fit: BoxFit.cover)
-                    : const Center(
-                        child: Icon(Icons.auto_stories,
-                            color: Colors.amberAccent, size: 28),
-                      ),
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  color: Colors.black,
+                  child: cover != null
+                      ? SizedBox.expand(
+                          child: TarotCardImage(
+                            card: cover,
+                            fit: BoxFit.contain,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.auto_stories,
+                          color: Colors.amberAccent,
+                          size: 28,
+                        ),
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: onPreview,
+            behavior: HitTestBehavior.opaque,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 LocalizedDeckName.fromName(
-                  name: _entryTitle(item),
+                  name: name,
                   style: TextStyle(
                     color: theme.textColor,
-                    fontSize: 15,
                     fontWeight: FontWeight.bold,
+                    fontSize: isDesktop ? 13 : 15,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: theme.secondaryTextColor,
+                    fontSize: isDesktop ? 11 : 12,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          SizedBox(
+            height: actionHeight,
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primaryColor,
+                      foregroundColor: Colors.black,
+                      minimumSize: Size.fromHeight(actionHeight),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: TextStyle(
+                        fontSize: isDesktop ? 13 : 14,
+                      ),
+                    ),
+                    onPressed: onApprove,
+                    child: busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(settings.tr('admin.approve')),
                   ),
                 ),
-                if (author.isNotEmpty) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    settings
-                        .tr('admin.byAuthor')
-                        .replaceAll('{author}', author),
-                    style: TextStyle(
-                      color: theme.secondaryTextColor,
-                      fontSize: 13,
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.primaryColor,
+                    side: BorderSide(color: theme.primaryColor),
+                    minimumSize: Size.fromHeight(actionHeight),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    textStyle: TextStyle(
+                      fontSize: isDesktop ? 13 : 14,
                     ),
                   ),
-                ],
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    ElevatedButton(
-                      onPressed:
-                          (busy || id.isEmpty) ? null : () => _approve(item),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.primaryColor,
-                        foregroundColor: theme.backgroundColor,
-                      ),
-                      child: busy
-                          ? const SizedBox(
-                              width: 16,
-                              height: 16,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Text(settings.tr('admin.approve')),
-                    ),
-                    const SizedBox(width: 10),
-                    OutlinedButton(
-                      onPressed: busy ? null : () => _reject(item),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: theme.primaryColor,
-                        side: BorderSide(color: theme.primaryColor),
-                      ),
-                      child: Text(settings.tr('admin.reject')),
-                    ),
-                  ],
+                  onPressed: onReject,
+                  child: Text(settings.tr('admin.reject')),
                 ),
               ],
             ),
@@ -631,6 +630,7 @@ class _AdminScreenState extends State<AdminScreen> {
       ),
     );
   }
+}
 
   // --- §48: xem trước bộ bài chờ duyệt ---------------------------
   //
@@ -944,71 +944,4 @@ class _AdminScreenState extends State<AdminScreen> {
     );
   }
 
-  // --- Section 2: shared library (server/decks/) --------------------
-
-  Widget _buildSharedSection(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings,
-  ) {
-    return _sectionPanel(
-      theme,
-      settings,
-      settings.tr('server.sharedTitle'),
-      FutureBuilder<List<Map<String, dynamic>>>(
-        future: _sharedFuture,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return _loadingIndicator(theme);
-          }
-          if (snapshot.hasError) {
-            return _errorBox(theme, settings, snapshot.error!);
-          }
-          final items = snapshot.data ?? const <Map<String, dynamic>>[];
-          if (items.isEmpty) {
-            return _emptyText(theme, settings.tr('server.noShared'));
-          }
-          return Column(
-            children: [
-              for (final info in items) _buildSharedRow(info, theme, settings),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildSharedRow(
-    Map<String, dynamic> info,
-    dynamic theme,
-    SettingsProvider settings,
-  ) {
-    final busy = _busyIds.contains(_entryId(info));
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Row(
-        children: [
-          Expanded(
-            child: LocalizedDeckName.fromName(
-              name: _entryTitle(info),
-              style: TextStyle(
-                color: theme.textColor,
-                fontSize: 15,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ),
-          IconButton(
-            icon: Icon(
-              Icons.delete_outline,
-              color: Colors.red.shade300,
-              size: 22,
-            ),
-            tooltip: settings.tr('common.delete'),
-            onPressed: busy ? null : () => _deleteShared(info),
-          ),
-        ],
-      ),
-    );
-  }
 }

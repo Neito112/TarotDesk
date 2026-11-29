@@ -633,6 +633,18 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     return id?.toString() ?? '';
   }
 
+  /// Tên bộ chung trong một entry server (để hiện trong hộp xác
+  /// nhận xóa, §60).
+  String _entryDeckName(Map<String, dynamic> entry) {
+    final deck = entry['deck'];
+    if (deck is Map) {
+      final name = deck['name'];
+      if (name is String && name.isNotEmpty) return name;
+    }
+    final name = entry['name'];
+    return name is String ? name : '';
+  }
+
   /// §59: chọn một bộ chung làm bộ đang dùng — dùng TRỰC TIẾP bộ
   /// server, KHÔNG sao chép về kho local nữa (sao chép làm bộ chung
   /// "chui xuống" mục Bộ bài của tôi — lỗi user báo 2026-11-29).
@@ -668,6 +680,98 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
       );
     } finally {
       _isSelecting = false;
+    }
+  }
+
+  /// §60: xóa một bộ chung khỏi kho chung — CHỈ admin (nút thùng
+  /// rác trên thẻ; màn duyệt §60 không còn mục Kho bài chung nữa).
+  /// Worker cũng chặn ở server (chỉ email admin). Hỏi xác nhận
+  /// trước; xóa xong tải lại danh sách; nếu bộ vừa xóa đang được
+  /// dùng thì về lại bộ cơ bản.
+  bool _isDeleting = false;
+
+  Future<void> _deleteSharedDeck(Map<String, dynamic> entry) async {
+    if (_isDeleting) return;
+    final settings = context.read<SettingsProvider>();
+    final theme = settings.currentThemeData;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.black.withOpacity(0.94),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: theme.primaryColor.withOpacity(0.5),
+            width: 1,
+          ),
+        ),
+        title: Text(
+          settings.tr('admin.deleteTitle'),
+          style: TextStyle(color: theme.primaryColor),
+        ),
+        content: Text.rich(
+          TextSpan(
+            children: templateWithLocalizedName(
+              template: settings.tr('admin.deleteConfirm'),
+              placeholder: '{name}',
+              nameWidget: LocalizedDeckName.fromName(
+                name: _entryDeckName(entry),
+                style: const TextStyle(color: Colors.white, height: 1.6),
+              ),
+              style: const TextStyle(color: Colors.white, height: 1.6),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(settings.tr('common.cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(
+              settings.tr('common.delete'),
+              style: TextStyle(color: Colors.red.shade300),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final id = _entryDeckKey(entry);
+    if (id.isEmpty) return;
+    final token = context.read<AuthProvider>().sessionToken;
+    if (token == null || token.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(settings.tr('library.loginRequired'))),
+      );
+      return;
+    }
+    _isDeleting = true;
+    try {
+      await TarotdeskApiService().deleteSharedDeck(token, id);
+      if (!mounted) return;
+      final deckProvider = context.read<DeckProvider>();
+      if (deckProvider.selectedSharedKey == id && _basicDeck != null) {
+        deckProvider.selectDeck(_basicDeck!);
+      }
+      await _load();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(settings.tr('admin.deleted'))),
+      );
+    } on TarotdeskApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
+    } finally {
+      _isDeleting = false;
     }
   }
 
@@ -1070,6 +1174,9 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
                 isSelected: isSelected,
                 onSelect: () => _selectSharedDeck(info),
                 onOpen: () => _openSharedDeck(info),
+                // §60: nút xóa bộ chung chỉ admin mới thấy.
+                isAdmin: context.watch<AuthProvider>().isAdmin,
+                onDelete: () => _deleteSharedDeck(info),
               );
             },
           ),
@@ -1137,6 +1244,10 @@ class _SharedDeckCard extends StatelessWidget {
   final VoidCallback onSelect;
   final VoidCallback onOpen;
 
+  /// §60: chỉ admin mới thấy nút xóa (Worker cũng chặn ở server).
+  final bool isAdmin;
+  final VoidCallback? onDelete;
+
   const _SharedDeckCard({
     required this.entry,
     required this.theme,
@@ -1144,6 +1255,8 @@ class _SharedDeckCard extends StatelessWidget {
     required this.isSelected,
     required this.onSelect,
     required this.onOpen,
+    this.isAdmin = false,
+    this.onDelete,
   });
 
   String _name() {
@@ -1240,6 +1353,36 @@ class _SharedDeckCard extends StatelessWidget {
                         Icons.check,
                         color: Colors.black,
                         size: 18,
+                      ),
+                    ),
+                  ),
+                // §60: nút xóa bộ chung, CHỈ admin mới thấy (góc
+                // trái bìa, đối xứng với dấu tích góc phải).
+                if (isAdmin && onDelete != null)
+                  Positioned(
+                    top: 6,
+                    left: 6,
+                    child: GestureDetector(
+                      onTap: onDelete,
+                      child: Container(
+                        width: 28,
+                        height: 28,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withOpacity(0.55),
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.45),
+                              blurRadius: 6,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Icon(
+                          Icons.delete_outline,
+                          color: Colors.red.shade300,
+                          size: 18,
+                        ),
                       ),
                     ),
                   ),

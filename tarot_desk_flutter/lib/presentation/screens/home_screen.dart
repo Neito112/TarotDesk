@@ -742,15 +742,13 @@ class _HomeScreenState extends State<HomeScreen> {
     final cardCount = deckProvider.currentDeckCards.length;
     return GestureDetector(
       onTap: () {
-        // "Bộ bài hiện tại": mở CHẾ ĐỘ XEM (chỉ xem, không sửa) —
-        // khác hẳn "Kho bộ bài" (quản lý: thêm/sửa). Chưa chọn bộ
-        // nào thì mở kho để chọn.
-        final deck = deckProvider.selectedDeck;
-        if (deck == null) {
-          tarotPush(context, '/library');
-          return;
-        }
-        tarotPush(context, '/deck/detail/${deck.id}/view');
+        // §61: "Bộ bài hiện tại": mở kho để ĐỔI bộ bài. Trước đây
+        // mở chi tiết bộ ở chế độ xem bằng route
+        // /deck/detail/${deck.id}/view — nhưng bộ chung (§59)
+        // không có id local nên route thành /deck/detail/null/view,
+        // router không khớp, bấm không có tác dụng gì. Mở kho thì
+        // đổi được cả bộ local lẫn bộ chung.
+        tarotPush(context, '/library');
       },
       child: GlassPanel(
         blurAmount: settings.userPrefs.enableGlassmorphism ? 12 : 0,
