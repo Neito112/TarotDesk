@@ -1562,3 +1562,16 @@ rule, no "no author name" rule, and no banned-word rule of its own.
   - Key localization `admin.preview` giờ không còn chỗ nào dùng (giữ lại, không xóa — xóa key phải sửa 5 ngôn ngữ, key thừa không gây lỗi).
 - Files changed: lib/presentation/screens/admin_screen.dart, AGENT_LOG.md §52. (Dữ liệu: rws-deck.json + D1 submissions ceb6632d… đã sửa URL ảnh, không thuộc commit này.)
 - Committed directly to main, no branch/PR.
+
+## §55 — Bộ bài chung xếp hàng cạnh nhau trong một lưới (2026-11-29)
+- User (2026-11-29 18:21, kèm ảnh chụp màn hình kho): mục "Bộ bài chung (2)" — bộ cơ bản hiện là thẻ lớn (ảnh The Fool, ngày tạo, "Đang chọn"), còn "Tarot de Marseille · auto / 78 lá" chỉ là một dòng chữ (tên + số lá + nút "Xem") nằm DƯỚI thẻ bộ cơ bản. User: "hiển thị kiểu đéo gì đây, nó phải xếp hàng bên cạnh bộ gốc chứ" — bộ Marseille phải là một thẻ xếp cạnh bộ cơ bản, không phải một dòng chữ ở dưới.
+- Nguyên nhân: `_SharedDecksSectionState.build` vẽ HAI khối riêng — bộ cơ bản (local) trong một `GridView` 1 ô, các bộ từ server trong một `ListView` các `ListTile` ở dưới. Hai khối riêng nên không bao giờ xếp cạnh nhau được.
+- Sửa trong select_deck_screen.dart:
+  - Gộp tất cả bộ chung (cơ bản + server) vào MỘT `GridView.builder` duy nhất: ô đầu là bộ cơ bản (`_DeckCard` cũ, không đổi), các ô sau là bộ server (`_SharedDeckCard` mới). Cùng số cột (`Responsive.gridColumns`) và cùng `childAspectRatio` nên các thẻ xếp hàng cạnh nhau, cao bằng nhau.
+  - `_SharedDeckCard` mới: hiển thị Y NHƯ thẻ bộ cơ bản (khung kính `GlassPanel` + ảnh bìa 5:8 + tên + số lá + nút thao tác). Ảnh bìa lấy từ lá đầu tiên của bộ, vẽ bằng `TarotCardImage(card:, fit: BoxFit.contain)` — `_DeckThumbnail` chỉ đọc được kho local nên không dùng được cho bộ server; chỉ parse lá đầu (hộp xem §49 mới parse đủ khi mở). Tên dùng `LocalizedDeckName.fromName`, phụ đề là số lá (`library.cardCount`). Nút "Xem" toàn chiều rộng (`library.view`); bấm vào thẻ hoặc nút → `_openSharedDeck` (hộp xem §49: lưới lá + sao chép). Không có nút Chọn/Xoá — bộ chung phải sao chép về kho trước rồi mới chọn được bản sao.
+  - Giữ hành vi tải: bộ cơ bản hiện ngay từ local (không chờ mạng); spinner/lỗi/rỗng tách riêng thành các `if` độc lập (không còn `else if` nối với lưới), để lưới vẫn hiện bộ cơ bản trong lúc server đang tải hoặc lỗi.
+  - Xoá 2 hàm chết `_sharedDeckName` / `_sharedCardCount` (chỉ dòng ListTile cũ dùng).
+  - Không thêm key localization nào (dùng lại `library.view`, `library.cardCount`).
+- Lưu ý: chữ "· auto" sau tên Marseille là huy hiệu ngôn ngữ nguồn của `LocalizedDeckName` (tên bộ chưa có bản dịch lưu sẵn nên hiện tên gốc + " · auto") — vấn đề dữ liệu dịch, không thuộc §55.
+- Files changed: lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §55.
+- Committed directly to main, no branch/PR.
