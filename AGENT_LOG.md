@@ -1521,3 +1521,16 @@ rule, no "no author name" rule, and no banned-word rule of its own.
   - localization.dart: thêm 3 key (5 ngôn ngữ): admin.preview ("Xem trước"), admin.previewCards ("{count} lá"), admin.previewEmpty. Dùng lại key có sẵn: common.close, deckDetail.cardDetailTitle/unnamedCard/noMeaning.
 - Files changed: lib/presentation/screens/admin_screen.dart, lib/core/localization.dart, AGENT_LOG.md §48.
 - Committed directly to main, no branch/PR.
+
+## §49 — Hộp xem bộ bài chung chỉ hiện tên lá, không ảnh/không ý nghĩa (2026-11-29)
+- User (2026-11-29 11:43, kèm 3 ảnh chụp): sau khi duyệt bộ ảo "Bộ Bài Ánh Trăng", mở hộp xem bộ bài chung thì chỉ thấy danh sách tên 22 lá (chữ thuần), không ảnh, không ý nghĩa; hỏi "do bạn hay do hệ thống". Đồng thời báo màn quản trị hiện "Not logged in" (không tải được dữ liệu máy chủ) và "thiếu nút xóa trên giao diện admin, phải xóa được bộ bài".
+- Xác minh nguyên nhân (không phải do bộ bài test — dữ liệu bộ bài có đủ ảnh + ý nghĩa):
+  - Hộp xem bộ bài chung (`_showSharedDeckDialog` trong select_deck_screen.dart) CHỈ vẽ ListView tên lá (LocalizedCardName) — thiết kế cũ của hệ thống, không vẽ ảnh, không vẽ ý nghĩa, không cho bấm vào xem chi tiết lá. Đây là lỗi/thiếu của hệ thống, không phải do dữ liệu bộ bài gửi lên.
+  - "22 lá thì ít": bộ test cố ý chỉ có 22 lá Ẩn Chính (so với bộ mặc định 78 lá) — đúng thiết kế test, không phải lỗi. Ảnh chụp thứ 2 ("Bộ Bài Ánh Trăng / 22 lá / Xem") là dòng bộ bài trong kho chung; ảnh 3 là hộp xem cũ (danh sách tên).
+  - "Not logged in" ở màn quản trị: app lúc đó không có session token hợp lệ (đang ở chế độ khách hoặc phiên đăng nhập đã hết/mất) — màn quản trị bắt buộc đăng nhập Google admin mới tải được dữ liệu. Không phải lỗi code. User cần đăng nhập lại bằng Google (orenji11299@gmail.com) thì màn quản trị tải lại bình thường. D1 lúc kiểm tra vẫn có 9 session admin.
+  - Nút xóa: ĐÃ CÓ SẴN và đã nối đủ đầu-cuối — mỗi dòng trong mục "Kho bài chung" của màn quản trị có nút thùng rác đỏ (`_buildSharedRow` → `_deleteShared` → xác nhận → POST /admin/delete-shared-deck → DELETE FROM shared_decks). User không thấy vì màn quản trị chưa tải được (Not logged in). Không thêm nút xóa mới; chỉ cần đăng nhập lại là thấy và dùng được. Bộ test "Bộ Bài Ánh Trăng" lúc này đã ở trạng thái approved và nằm trong shared_decks (id 2f666ee48c008dd692331094a0ba667e).
+- Sửa trong select_deck_screen.dart (chỉ file này; localization KHÔNG đổi — key admin.previewEmpty đã có từ §48):
+  - `_showSharedDeckDialog`: hộp xem bộ bài chung giờ hiện LƯỚI CÁC LÁ (ảnh + tên, desktop 5 cột / tablet 4 / phone 3, ảnh contain không cắt tên) thay cho danh sách tên chữ. Bấm một lá mở `_showSharedCardDetail`: ảnh lớn + tên + ý nghĩa đầy đủ, chỉ đọc (không nút Sửa — muốn sửa thì sao chép về kho của mình rồi sửa bản sao). Nút "Sao chép về bộ bài của tôi" giữ nguyên (trả về true để sao chép như trước). Bộ bài rỗng hiện admin.previewEmpty. Hộp cao tối đa 85% màn hình, lưới cuộn được.
+  - Dữ liệu đã có sẵn: `_openSharedDeck` đã parse sẵn deck + cards (TarotCardModel thật) trước khi mở hộp — không thêm network call.
+- Files changed: lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §49.
+- Committed directly to main, no branch/PR.
