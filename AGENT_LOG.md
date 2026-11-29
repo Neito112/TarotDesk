@@ -1632,3 +1632,10 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Sửa: thanh "Bộ bài hiện tại" giờ mở kho (`/library`) để đổi bộ bài — đổi được cả bộ local lẫn bộ chung, không còn route theo id nữa.
 - Files changed: lib/presentation/screens/home_screen.dart, AGENT_LOG.md §61.
 - Committed directly to main, no branch/PR.
+
+## §62 — Sửa lỗi build §60: _PendingDeckCard lồng trong _AdminScreenState (2026-11-29)
+- Workflow #209 (76f1049) và #210 (382ba83) đều FAIL ở bước `flutter build web` — §60+§61 chưa lên live (bản live vẫn là §59, không regression).
+- Nguyên nhân: `_PendingDeckCard` được chèn vào giữa `_AdminScreenState` (thay chỗ `_buildPendingRow`) — Dart không cho khai báo class lồng trong class. Các file còn lại không có vấn đề tương tự.
+- Sửa: cắt toàn bộ khối `class _PendingDeckCard` ra khỏi thân `_AdminScreenState`, dán xuống cuối file sau dấu `}` đóng state class — thành class top-level. Không đổi gì khác.
+- Files changed: lib/presentation/screens/admin_screen.dart, AGENT_LOG.md §62.
+- Committed directly to main, no branch/PR.
