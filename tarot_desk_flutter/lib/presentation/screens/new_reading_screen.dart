@@ -88,7 +88,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   int _selectedCardIndex = -1;
   bool _showSelectionPanel = false; // Trạng thái mở khay chọn bài từ xấp bài
   TarotSuit _selectedSuit = TarotSuit.major; // Nhóm bài được chọn mặc định ban đầu là Ẩn Chính
-  int? _lastDrawnId; // Lá vừa rút: bay từ xấp bài vào vị trí đọc trên màn hình (desktop) / bay lên (phone)
+  String? _lastDrawnId; // Lá vừa rút: bay từ xấp bài vào vị trí đọc trên màn hình (desktop) / bay lên (phone)
   bool _tableArtPrecached = false; // Tranh bàn (gỗ/khăn/decor) đã nạp trước chưa.
   // WIRING (V2 display path): id bộ bài đã nạp bản dịch vĩnh viễn
   // (để không nạp lại mỗi lần didChangeDependencies chạy).
@@ -127,14 +127,13 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   // Chỉ chạy trên desktop (sân khấu + khay cùng trong body PC);
   // phone giữ trượt xuống + mờ dần như cũ.
   final GlobalKey _flightLayerKey = GlobalKey();
-  // Key sân khấu theo id lá (không dùng một GlobalKey chung: trong
-  // lúc AnimatedSwitcher chuyển lá, lá cũ + lá mới cùng nằm trong
-  // cây — một key chung là trùng key, Flutter báo lỗi).
-  // Khóa là int? (không phải int) vì TarotCardModel.id là int?
-  // (null với lá chưa vào DB) — map khóa int là sai kiểu, build
-  // web gãy ("int? can't be assigned to int").
-  final Map<int?, GlobalKey> _stageCardKeys = {};
-  final Map<int?, GlobalKey> _trayItemKeys = {};
+  // Key sân khấu theo khóa lá (§63: _cardKey — không dùng id lá:
+  // lá bộ chung không có id (null) nên mọi lá chung một key null,
+  // trùng GlobalKey trong khay. Không dùng một GlobalKey chung:
+  // trong lúc AnimatedSwitcher chuyển lá, lá cũ + lá mới cùng
+  // nằm trong cây — một key chung là trùng key, Flutter báo lỗi).
+  final Map<String, GlobalKey> _stageCardKeys = {};
+  final Map<String, GlobalKey> _trayItemKeys = {};
   _TrayFlight? _trayFlight;
 
   /// Lá đang hiển thị trên sân khấu (null = chưa rút lá nào).
@@ -168,9 +167,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   /// đến). Trả về flight, hoặc null nếu đo không được → bên gọi
   /// giữ hiệu ứng cũ (trượt xuống + mờ dần).
   _TrayFlight? _prepareTrayFlight(TarotCardModel outgoing) {
-    final stageKey = _stageCardKeys[outgoing.id];
+    final stageKey = _stageCardKeys[_cardKey(outgoing)];
     final from = stageKey == null ? null : _rectInFlightLayer(stageKey);
-    final trayKey = _trayItemKeys[outgoing.id];
+    final trayKey = _trayItemKeys[_cardKey(outgoing)];
     final to = trayKey == null ? null : _rectInFlightLayer(trayKey);
     if (from == null || to == null) return null;
     return _TrayFlight(card: outgoing, from: from, to: to);
@@ -277,13 +276,26 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     });
   }
 
+  /// Khóa định danh một lá bài trong màn trải (§63): lá local có
+  /// id DB (duy nhất), lá bộ chung (§59) không có id (null) nên
+  /// dùng tên + ảnh — duy nhất trong một bộ. So sánh bằng id trực
+  /// tiếp (`dc.id == card.id`) làm mọi lá bộ chung đều "trùng"
+  /// nhau (null == null): chỉ rút được 1 lá rồi cả khay chọn mờ
+  /// hết, và mọi lá chung một GlobalKey (key null) trong khay.
+  String _cardKey(TarotCardModel card) =>
+      card.id != null ? 'id:${card.id}' : 'name:${card.name}|${card.imagePath}';
+
+  /// Hai lá có phải cùng một lá không (theo _cardKey).
+  bool _isSameCard(TarotCardModel a, TarotCardModel b) =>
+      _cardKey(a) == _cardKey(b);
+
   /// Rút một lá từ bộ bài: lá hiện lên sân khấu (lá đang đọc) và
   /// KHÔNG hiện trong khay (bảo toàn số lượng lá — một lá chỉ ở
   /// đúng một nơi). Lá đang trên sân khấu (nếu có) THU XUỐNG KHAY
   /// rồi lá mới bay từ xấp bài vào sân. Trả về false nếu lá đã rút rồi.
   bool _drawCardModel(TarotCardModel card) {
     final readingProvider = context.read<ReadingProvider>();
-    if (readingProvider.drawnCards.any((dc) => dc.id == card.id)) {
+    if (readingProvider.drawnCards.any((dc) => _isSameCard(dc, card))) {
       return false;
     }
     final outgoing = _currentStageCard();
@@ -292,12 +304,12 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     readingProvider.addCardToReading(card);
     setState(() {
       _trayFlight = flight;
-      _lastDrawnId = card.id;
+      _lastDrawnId = _cardKey(card);
       _selectedCardIndex = readingProvider.drawnCards.length - 1;
     });
     // Sau khi hoạt ảnh rút xong (~500ms), bỏ dấu "vừa rút" để lá
     // không chạy lại hoạt ảnh khi màn hình build lại (đổi khăn...).
-    final drawnId = card.id;
+    final drawnId = _cardKey(card);
     Future.delayed(const Duration(milliseconds: 500), () {
       if (mounted && _lastDrawnId == drawnId) {
         setState(() => _lastDrawnId = null);
@@ -714,12 +726,12 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                         // KHÔNG vẽ nó nữa (lớp bay vẽ nó rồi) —
                         // không hiện hai bản của cùng một lá.
                         final isIncoming = child.key ==
-                            ValueKey('stage-${activeCard.id}');
+                            ValueKey('stage-${_cardKey(activeCard)}');
                         if (!isIncoming &&
                             _trayFlight != null &&
                             child.key ==
                                 ValueKey(
-                                    'stage-${_trayFlight!.card.id}')) {
+                                    'stage-${_cardKey(_trayFlight!.card)}')) {
                           return const SizedBox.shrink();
                         }
                         // Lá vào (animation 0→1): trượt LÊN từ
@@ -732,7 +744,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                         // khay" chứ không phải biến mất; lá vào giữ
                         // nguyên cỡ.
                         final isJustDrawn = isIncoming &&
-                            activeCard.id == _lastDrawnId;
+                            _cardKey(activeCard) == _lastDrawnId;
                         final slide = isJustDrawn
                             ? Tween<Offset>(
                                 begin: Offset.zero, end: Offset.zero)
@@ -775,7 +787,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     const stageCardWidth = 190.0;
     final stageCardHeight = stageCardWidth * 8 / 5;
     return Center(
-      key: ValueKey('stage-${activeCard.id}'),
+      key: ValueKey('stage-${_cardKey(activeCard)}'),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -806,14 +818,14 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   Widget _buildDesktopStageCard(
       TarotCardModel activeCard, dynamic theme, double width) {
     final settings = context.watch<SettingsProvider>();
-    final isNew = activeCard.id == _lastDrawnId;
+    final isNew = _cardKey(activeCard) == _lastDrawnId;
     final tile = RepaintBoundary(
       child: SizedBox(
-        // Key riêng theo id lá để đo rect lá trên sân khấu (điểm
-        // đi của flight về khay). Dùng key theo id (không dùng
+        // Key riêng theo khóa lá để đo rect lá trên sân khấu (điểm
+        // đi của flight về khay). Dùng key theo khóa lá (không dùng
         // một key chung) vì lá cũ + lá mới cùng nằm trong cây
         // trong lúc AnimatedSwitcher chuyển lá.
-        key: _stageCardKeys.putIfAbsent(activeCard.id, () => GlobalKey()),
+        key: _stageCardKeys.putIfAbsent(_cardKey(activeCard), () => GlobalKey()),
         width: width,
         height: width * 8 / 5,
         child: _cardFrame(activeCard, theme, width),
@@ -826,7 +838,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       // Hoạt ảnh rút bài: MỘT tween — bay từ hướng xấp bài vào vị
       // trí đọc, nhỏ->lớn dần, đáp mềm bằng easeOutCubic.
       animated = TweenAnimationBuilder<double>(
-        key: ValueKey('draw-${activeCard.id}'),
+        key: ValueKey('draw-${_cardKey(activeCard)}'),
         tween: Tween<double>(begin: 0.0, end: 1.0),
         duration: const Duration(milliseconds: 500),
         curve: Curves.easeOutCubic,
@@ -1338,7 +1350,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       child: GestureDetector(
         onTap: _collectStageCard,
         child: TweenAnimationBuilder<double>(
-      key: ValueKey(activeCard.id),
+      key: ValueKey(_cardKey(activeCard)),
       tween: Tween<double>(begin: 0.0, end: 1.0),
       duration: const Duration(milliseconds: 450),
       curve: Curves.easeOutCubic,
@@ -1666,7 +1678,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         itemCount: cards.length,
         itemBuilder: (context, index) {
           final card = cards[index];
-          final isAlreadyDrawn = readingProvider.drawnCards.any((dc) => dc.id == card.id);
+          final isAlreadyDrawn = readingProvider.drawnCards.any((dc) => _isSameCard(dc, card));
 
           final cardItemWidget = Opacity(
             opacity: isAlreadyDrawn ? 0.35 : 1.0,
@@ -1822,9 +1834,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       TarotCardModel card, dynamic theme, double width) {
     // Mỗi lá trong khay có display list riêng: đổi lá chọn /
     // cuộn khay không vẽ lại các lá còn lại.
-    final isFlyingToTray = _trayFlight?.card.id == card.id;
+    final isFlyingToTray = _trayFlight != null && _isSameCard(_trayFlight!.card, card);
     return RepaintBoundary(
-      key: _trayItemKeys.putIfAbsent(card.id, () => GlobalKey()),
+      key: _trayItemKeys.putIfAbsent(_cardKey(card), () => GlobalKey()),
       child: Opacity(
         opacity: isFlyingToTray ? 0.0 : 1.0,
         child: AnimatedContainer(
