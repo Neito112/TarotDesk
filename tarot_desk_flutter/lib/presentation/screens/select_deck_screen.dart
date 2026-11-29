@@ -626,6 +626,86 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     return cards;
   }
 
+  /// Tên bộ chung trong một entry server (dùng để so khớp với bộ
+  /// local đang chọn — bản sao chép về kho giữ nguyên tên gốc).
+  String _entryDeckName(Map<String, dynamic> entry) {
+    final deck = entry['deck'];
+    if (deck is Map) {
+      final name = deck['name'];
+      if (name is String && name.isNotEmpty) return name;
+    }
+    final name = entry['name'];
+    return name is String ? name : '';
+  }
+
+  /// §56: chọn một bộ chung làm bộ đang dùng — bấm nút Chọn trên
+  /// thẻ là dùng được ngay, không phải mở hộp xem rồi bấm Sao chép.
+  /// Bộ chung chỉ là dữ liệu server nên không chọn trực tiếp được:
+  /// nếu trong kho đã có bản sao cùng tên thì chọn luôn bản đó;
+  /// chưa có thì sao chép về kho local (như nút Sao chép trong hộp
+  /// xem §49) rồi chọn bản sao. Chống bấm đúp để khỏi tạo trùng.
+  bool _isSelecting = false;
+
+  Future<void> _selectSharedDeck(Map<String, dynamic> entry) async {
+    if (_isSelecting) return;
+    final settings = context.read<SettingsProvider>();
+    final deckProvider = context.read<DeckProvider>();
+    _isSelecting = true;
+    try {
+      final deck = _parseSharedDeck(entry);
+      final cards = _parseSharedCards(entry);
+      final existing = deckProvider.decks.where((d) => d.name == deck.name);
+      if (existing.isNotEmpty) {
+        deckProvider.selectDeck(existing.first);
+        return;
+      }
+      final created = await _copyAndSelectSharedDeck(deck, cards);
+      if (!mounted || created == null) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(settings.tr('library.copySuccess'))),
+      );
+    } on TarotdeskApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('${settings.tr('library.copyFailed')} ${e.message}'),
+        ),
+      );
+    } finally {
+      _isSelecting = false;
+    }
+  }
+
+  /// Sao chép một bộ chung về kho local rồi chọn bản sao làm bộ
+  /// đang dùng (dùng chung cho nút Chọn §56 và nút Sao chép trong
+  /// hộp xem §49). Trả về bản sao đã chọn, null nếu chưa tạo được.
+  Future<TarotDeckModel?> _copyAndSelectSharedDeck(
+      TarotDeckModel deck, List<TarotCardModel> cards) async {
+    final deckProvider = context.read<DeckProvider>();
+    // Bộ bài mới hoàn toàn: id mới, lá bài gán lại deck_id khi insert
+    // (insertFullDeckWithCards tự gán deck_id thật cho từng lá).
+    final newDeck =
+        TarotDeckModel(name: deck.name, createdDate: DateTime.now());
+    final newCards = cards
+        .map((c) => TarotCardModel(
+              deckId: 0,
+              name: c.name,
+              meaning: c.meaning,
+              imagePath: c.imagePath,
+            ))
+        .toList();
+    await DatabaseHelper.instance.insertFullDeckWithCards(newDeck, newCards);
+    await deckProvider.fetchDecks();
+    if (!mounted) return null;
+    if (deckProvider.decks.isEmpty) return null;
+    final created = deckProvider.decks.firstWhere(
+      (d) => d.name == deck.name,
+      orElse: () => deckProvider.decks.first,
+    );
+    deckProvider.selectDeck(created);
+    return created;
+  }
+
   /// §49: hộp xem bộ bài chung giờ hiện LƯỚI CÁC LÁ (ảnh + tên)
   /// thay cho danh sách tên chữ thuần trước đây — bấm một lá để
   /// xem ảnh lớn + ý nghĩa đầy đủ. Trước đây hộp này chỉ vẽ
@@ -789,27 +869,8 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     );
     if (copy != true) return;
     try {
-      // Bộ bài mới hoàn toàn: id mới, lá bài gán lại deck_id khi insert
-      // (insertFullDeckWithCards tự gán deck_id thật cho từng lá).
-      final newDeck =
-          TarotDeckModel(name: deck.name, createdDate: DateTime.now());
-      final newCards = cards
-          .map((c) => TarotCardModel(
-                deckId: 0,
-                name: c.name,
-                meaning: c.meaning,
-                imagePath: c.imagePath,
-              ))
-          .toList();
-      await DatabaseHelper.instance.insertFullDeckWithCards(newDeck, newCards);
-      await deckProvider.fetchDecks();
-      if (!mounted) return;
-      if (deckProvider.decks.isEmpty) return;
-      final created = deckProvider.decks.firstWhere(
-        (d) => d.name == deck.name,
-        orElse: () => deckProvider.decks.first,
-      );
-      deckProvider.selectDeck(created);
+      final created = await _copyAndSelectSharedDeck(deck, cards);
+      if (!mounted || created == null) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(settings.tr('library.copySuccess'))),
       );
@@ -996,13 +1057,20 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
                   },
                 );
               }
-              // Các ô sau: bộ chung từ server — thẻ xem trước (§49).
+              // Các ô sau: bộ chung từ server — thẻ có nút Chọn (§56)
+              // + nút Xem mở hộp xem trước (§49).
               final serverIndex = _basicDeck != null ? index - 1 : index;
               final info = _decks![serverIndex];
+              // Đang chọn = bộ local đang dùng có cùng tên với bộ
+              // chung này (bản sao chép về kho giữ nguyên tên gốc).
+              final isSelected =
+                  deckProvider.selectedDeck?.name == _entryDeckName(info);
               return _SharedDeckCard(
                 entry: info,
                 theme: theme,
                 isDesktop: isDesktop,
+                isSelected: isSelected,
+                onSelect: () => _selectSharedDeck(info),
                 onOpen: () => _openSharedDeck(info),
               );
             },
@@ -1056,18 +1124,24 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
 /// kho local — _DeckThumbnail chỉ đọc được kho local nên không
 /// dùng được cho bộ server). Bấm vào thẻ (hoặc nút Xem) → mở hộp
 /// xem bộ chung (§49: lưới lá + sao chép về kho của mình).
-/// Không có nút Chọn/Xoá: bộ chung phải sao chép về kho trước rồi
-/// mới chọn được bản sao đó.
+/// Nút Chọn (§56): bấm là dùng được ngay — nếu trong kho đã có
+/// bản sao cùng tên thì chọn luôn bản đó, chưa có thì sao chép về
+/// kho local rồi chọn bản sao. Không có nút Xoá: bộ chung là dữ
+/// liệu server, chỉ admin xoá được ở màn duyệt.
 class _SharedDeckCard extends StatelessWidget {
   final Map<String, dynamic> entry;
   final dynamic theme;
   final bool isDesktop;
+  final bool isSelected;
+  final VoidCallback onSelect;
   final VoidCallback onOpen;
 
   const _SharedDeckCard({
     required this.entry,
     required this.theme,
     required this.isDesktop,
+    required this.isSelected,
+    required this.onSelect,
     required this.onOpen,
   });
 
@@ -1172,19 +1246,60 @@ class _SharedDeckCard extends StatelessWidget {
           const Spacer(),
           SizedBox(
             height: actionHeight,
-            child: ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: theme.primaryColor,
-                foregroundColor: Colors.black,
-                minimumSize: Size.fromHeight(actionHeight),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                textStyle: TextStyle(
-                  fontSize: isDesktop ? 13 : 14,
-                ),
-              ),
-              onPressed: onOpen,
-              child: Text(settings.tr('library.view')),
-            ),
+            child: isSelected
+                ? Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.check_circle,
+                        color: theme.primaryColor,
+                        size: isDesktop ? 20 : 24,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        settings.tr('selectDeck.currentlySelected'),
+                        style: TextStyle(
+                          color: theme.primaryColor,
+                          fontSize: isDesktop ? 13 : 14,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: theme.primaryColor,
+                            foregroundColor: Colors.black,
+                            minimumSize: Size.fromHeight(actionHeight),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            textStyle: TextStyle(
+                              fontSize: isDesktop ? 13 : 14,
+                            ),
+                          ),
+                          onPressed: onSelect,
+                          child: Text(settings.tr('selectDeck.select')),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: theme.primaryColor,
+                          side: BorderSide(color: theme.primaryColor),
+                          minimumSize: Size.fromHeight(actionHeight),
+                          padding:
+                              const EdgeInsets.symmetric(horizontal: 12),
+                          textStyle: TextStyle(
+                            fontSize: isDesktop ? 13 : 14,
+                          ),
+                        ),
+                        onPressed: onOpen,
+                        child: Text(settings.tr('library.view')),
+                      ),
+                    ],
+                  ),
           ),
         ],
       ),
