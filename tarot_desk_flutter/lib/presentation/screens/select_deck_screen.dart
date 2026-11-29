@@ -1124,13 +1124,13 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
 /// kho local — _DeckThumbnail chỉ đọc được kho local nên không
 /// dùng được cho bộ server). Bấm vào thẻ (hoặc nút Xem) → mở hộp
 /// xem bộ chung (§49: lưới lá + sao chép về kho của mình).
-/// Nút Chọn (§56): bấm là dùng được ngay — nếu trong kho đã có
-/// bản sao cùng tên thì chọn luôn bản đó, chưa có thì sao chép về
-/// kho local rồi chọn bản sao. Không có nút Xoá: bộ chung là dữ
-/// liệu server, chỉ admin xoá được ở màn duyệt.
-/// Nút tích trên bìa (§57): vòng tròn dấu tích ở góc phải bìa,
-/// bấm cũng chọn bộ này (giống dấu tích của thẻ bộ cơ bản) — để
-/// nút chọn luôn thấy được ngay trên bìa.
+/// Nút Chọn (§56, §58): một nút duy nhất toàn chiều rộng như thẻ
+/// bộ cơ bản — bấm là dùng được ngay (trong kho đã có bản sao cùng
+/// tên thì chọn luôn bản đó, chưa có thì sao chép về kho local rồi
+/// chọn bản sao). Bấm vào bìa/tên vẫn mở hộp xem (§49). Không có
+/// nút Xoá: bộ chung là dữ liệu server, chỉ admin xoá được ở màn
+/// duyệt. Nút tích trên bìa của §57 đã bỏ (§58): thẻ chung dùng
+/// đúng mẫu có sẵn của thẻ bộ cơ bản, không chế thêm.
 class _SharedDeckCard extends StatelessWidget {
   final Map<String, dynamic> entry;
   final dynamic theme;
@@ -1217,31 +1217,19 @@ class _SharedDeckCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                // §57: nút tích chọn ngay trên bìa — bấm là dùng bộ
-                // này (giống dấu tích của thẻ bộ cơ bản khi đã chọn).
-                // Chưa chọn: vòng tròn viền vàng, bấm để chọn; đã
-                // chọn: vòng tròn vàng đặc (chỉ báo, như thẻ bộ cơ
-                // bản). Nút nằm trên bìa nên vẫn thấy được ngay cả
-                // khi hàng nút dưới bị khuất.
-                Positioned(
-                  top: 6,
-                  right: 6,
-                  child: GestureDetector(
-                    onTap: onSelect,
+                // §58: dấu tích trên bìa chỉ khi đã chọn — y hệt
+                // thẻ bộ cơ bản (chỉ báo, không bấm được). Nút
+                // tích trên bìa của §57 đã bỏ theo ý user.
+                if (isSelected)
+                  Positioned(
+                    top: 6,
+                    right: 6,
                     child: Container(
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: isSelected
-                            ? theme.primaryColor
-                            : Colors.black.withOpacity(0.55),
+                        color: theme.primaryColor,
                         shape: BoxShape.circle,
-                        border: isSelected
-                            ? null
-                            : Border.all(
-                                color: theme.primaryColor,
-                                width: 1.5,
-                              ),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withOpacity(0.45),
@@ -1250,16 +1238,13 @@ class _SharedDeckCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: Icon(
+                      child: const Icon(
                         Icons.check,
-                        color: isSelected
-                            ? Colors.black
-                            : theme.primaryColor,
+                        color: Colors.black,
                         size: 18,
                       ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -1316,39 +1301,18 @@ class _SharedDeckCard extends StatelessWidget {
                       ),
                     ],
                   )
-                : Row(
-                    children: [
-                      Expanded(
-                        child: ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: theme.primaryColor,
-                            foregroundColor: Colors.black,
-                            minimumSize: Size.fromHeight(actionHeight),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            textStyle: TextStyle(
-                              fontSize: isDesktop ? 13 : 14,
-                            ),
-                          ),
-                          onPressed: onSelect,
-                          child: Text(settings.tr('selectDeck.select')),
-                        ),
+                : ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primaryColor,
+                      foregroundColor: Colors.black,
+                      minimumSize: Size.fromHeight(actionHeight),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: TextStyle(
+                        fontSize: isDesktop ? 13 : 14,
                       ),
-                      const SizedBox(width: 8),
-                      OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: theme.primaryColor,
-                          side: BorderSide(color: theme.primaryColor),
-                          minimumSize: Size.fromHeight(actionHeight),
-                          padding:
-                              const EdgeInsets.symmetric(horizontal: 12),
-                          textStyle: TextStyle(
-                            fontSize: isDesktop ? 13 : 14,
-                          ),
-                        ),
-                        onPressed: onOpen,
-                        child: Text(settings.tr('library.view')),
-                      ),
-                    ],
+                    ),
+                    onPressed: onSelect,
+                    child: Text(settings.tr('selectDeck.select')),
                   ),
           ),
         ],
