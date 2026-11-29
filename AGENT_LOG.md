@@ -1509,3 +1509,15 @@ rule, no "no author name" rule, and no banned-word rule of its own.
   - Column của _buildDesktopBody thêm crossAxisAlignment.stretch để panel/bàn luôn chiếm đủ chiều rộng khả dụng.
 - Files changed: lib/presentation/screens/new_reading_screen.dart, AGENT_LOG.md §47.
 - Committed directly to main, no branch/PR.
+
+## §48 — Admin không xem trước được bộ bài chờ duyệt (2026-11-29)
+- User (2026-11-29 11:29, sau khi test duyệt bộ bài ảo "Bộ Bài Ánh Trăng"): "tôi cần xem trước bộ bài trước khi duyệt" — màn quản trị chỉ hiện tên bộ bài + người gửi + nút Duyệt/Từ chối, KHÔNG có cách nào mở xem nội dung bộ bài (các lá, ảnh, ý nghĩa) trước khi quyết định. Admin phải duyệt mù.
+- Nguyên nhân: dữ liệu đã có sẵn — GET /admin/submissions trả về đủ `deck` + `cards` (qua deckEntry trong Worker) — nhưng `_buildPendingRow` chỉ vẽ tên + tác giả + 2 nút, không dùng tới `cards`.
+- Sửa trong admin_screen.dart (chỉ file này + localization.dart):
+  - Mỗi dòng chờ duyệt thêm nút "Xem trước" (OutlinedButton, icon mắt) đặt TRƯỚC Duyệt/Từ chối — thứ tự đọc: xem trước rồi mới quyết định.
+  - `_showDeckPreview`: hộp xem bộ bài — tên bộ, người gửi, số lá, lưới các lá (ảnh + tên, desktop 5 cột / tablet 4 / phone 3, ảnh contain không cắt tên). Bấm một lá mở `_showPreviewCardDetail`: ảnh lớn + tên + ý nghĩa đầy đủ (chỉ đọc, không nút Sửa). Hộp xem KHÔNG duyệt/từ chối — quay lại dòng chờ duyệt để quyết định.
+  - `_previewCards`: chuyển `item['cards']` (map thô {name, meaning, image_path}) thành TarotCardModel bằng tay (deckId 0, mặc định chuỗi rỗng) — KHÔNG dùng TarotCardModel.fromMap vì `deck_id as int` sẽ ném lỗi khi thiếu deck_id.
+  - Không thêm network call, không ghi local DB — xem trước chỉ vẽ lại dữ liệu server đã gửi. Lưới cuộn được trong hộp (Expanded, dialog cao tối đa 85% màn hình). Bộ bài rỗng hiện `admin.previewEmpty`.
+  - localization.dart: thêm 3 key (5 ngôn ngữ): admin.preview ("Xem trước"), admin.previewCards ("{count} lá"), admin.previewEmpty. Dùng lại key có sẵn: common.close, deckDetail.cardDetailTitle/unnamedCard/noMeaning.
+- Files changed: lib/presentation/screens/admin_screen.dart, lib/core/localization.dart, AGENT_LOG.md §48.
+- Committed directly to main, no branch/PR.
