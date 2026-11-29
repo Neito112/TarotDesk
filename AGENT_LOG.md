@@ -1604,3 +1604,15 @@ rule, no "no author name" rule, and no banned-word rule of its own.
   - Logic chọn không đổi (`_selectSharedDeck`, sao chép nếu chưa có bản sao, chống bấm đúp). Không thêm/bớt key localization nào.
 - Files changed: lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §58.
 - Committed directly to main, no branch/PR.
+
+## §59 — Chọn bộ chung dùng trực tiếp (không sao chép) + thông báo theo theme (2026-11-29)
+- User (2026-11-29 20:01, kèm ảnh chụp thông báo "Đã sao chép bộ bài về kho của bạn."): "hệ thống lại các thông báo này đi, hiện tại xấu quá. và đang có lỗi, khiến chọn bộ bài xong nó chui xuống khay bộ bài của tôi" — 2 việc: (1) thông báo (SnackBar) xấu, (2) chọn bộ chung làm nó xuất hiện trong "Bộ bài của tôi".
+- Nguyên nhân (đã xác minh): (1) app không đặt snackBarTheme nên SnackBar dùng mặc định Material 3 (nền sáng inverseSurface) — thành thanh trắng trên nền tối của app. Riêng màn admin đã có style riêng (§51) nên không bị. (2) `_selectSharedDeck` (§56) sao chép bộ chung về DB local rồi chọn bản sao — bản sao hiện trong "Bộ bài của tôi" là đúng theo code §56, nhưng sai theo ý user: chọn chỉ là dùng, sao chép phải là hành động riêng.
+- Sửa:
+  - deck_provider.dart: thêm `selectSharedDeck({deckKey, deck, cards})` — đặt bộ chung làm bộ đang dùng TRỰC TIẾP (model id null, lá lấy từ dữ liệu server), không insert DB; `selectDeck` (local) xóa lựa chọn chung; lựa chọn chung được lưu SharedPreferences (khóa `tarotdesk_selected_shared_deck`: deck_key + toàn bộ deck/cards) và `fetchDecks()` khôi phục lại trước khi về mặc định bộ local mới nhất — tải lại vẫn giữ nguyên bộ chung đang dùng.
+  - select_deck_screen.dart: `_selectSharedDeck` chỉ gọi `selectSharedDeck`, không sao chép, không báo gì (thẻ tự đổi thành "Đang chọn"); trạng thái Đang chọn của thẻ chung so bằng khóa server (`selectedSharedKey == entry['id']`) thay vì so tên; `_copyAndSelectSharedDeck` chỉ còn dùng cho nút Sao chép trong hộp xem (§49); xóa helper `_entryDeckName` (hết dùng).
+  - new_reading_screen.dart + localization.dart: bộ chung không có id local nên lượt trải không lưu vào lịch sử được (bảng TarotReadings cần deck_id local, lá chung cũng không có id local) — nút Lưu giờ báo rõ bằng thông báo mới `reading.saveSharedDeck` (5 ngôn ngữ, viết tay theo mẫu có sẵn) thay vì bấm mà im lặng.
+  - main.dart: thêm `snackBarTheme` vào ThemeData (nền thẻ tối + chữ theo theme + viền vàng + bo 12 + nổi) — mọi SnackBar thô trong app đều đẹp lên cùng lúc, đúng mẫu §51 của admin; SnackBar nào tự đặt style riêng thì style đó thắng theme.
+- Lưu ý: bản sao Marseille cũ (từ §56/§57) nếu có trong "Bộ bài của tôi" vẫn nằm đó — từ §59 không tạo bản sao mới nữa; user xóa tay nếu muốn. Dịch bản đã lưu cho bộ chung ở màn trải bị bỏ qua (guard `deck?.id != null`) — các lá dịch theo yêu cầu như trước, hộp xem §49 vẫn nạp trước bản dịch.
+- Files changed: lib/logic/deck_provider.dart, lib/presentation/screens/select_deck_screen.dart, lib/presentation/screens/new_reading_screen.dart, lib/core/localization.dart, lib/main.dart, AGENT_LOG.md §59.
+- Committed directly to main, no branch/PR.
