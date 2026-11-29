@@ -1552,3 +1552,13 @@ rule, no "no author name" rule, and no banned-word rule of its own.
   - `_showMessage`: SnackBar đồng bộ UI — nền `theme.cardBackgroundColor`, chữ `theme.textColor`, bo góc 12, viền vàng (`theme.primaryColor` mờ 50%), nổi (floating) với lề 16.
 - Files changed: lib/presentation/screens/admin_screen.dart, AGENT_LOG.md §50 + §51.
 - Committed directly to main, no branch/PR.
+
+## §52 — Ảnh bộ RWS không hiện (chỉ có biểu tượng sách); bỏ nút "Xem trước" (2026-11-29)
+- User (2026-11-29 12:41, kèm ảnh chụp hộp xem bộ RWS): tất cả 78 lá chỉ hiện biểu tượng sách vàng, không có ảnh thật. Đồng thời: "tôi k thích ấn nút xem trước, nó phải hiện 1 là đại diện hoặc vỏ hộp, ấn vào thì là xem preview của bộ".
+- Nguyên nhân ảnh không hiện (do DỮ LIỆU, không phải code xem trước): `image_path` của bộ RWS dùng URL `commons.wikimedia.org/wiki/Special:FilePath/...?width=500` — URL này trả về 2 lần chuyển hướng (302 → 301) mới tới ảnh thật; `Image.network` trên Flutter web không tải được qua chuỗi chuyển hướng đó nên rơi vào biểu tượng dự phòng. URL ảnh bản thân nó vẫn đúng (curl kiểm tra trả 200, image/jpeg, CORS `*`). Sửa: đổi 78 `image_path` sang URL ảnh thu nhỏ TRỰC TIẾP `thumb.wikimedia.org/.../500px-<tên file>.jpg` (tính từ MD5 tên file, không chuyển hướng) — đã kiểm tra mẫu 5 URL đều 200 + CORS `*`. Cập nhật cả file `rws-deck.json` và dòng submission đang chờ duyệt trong D1 (id ceb6632d…, vẫn status pending) — không cần gửi lại bộ.
+- Sửa trong admin_screen.dart (UX theo ý user):
+  - Mỗi dòng chờ duyệt giờ hiện 1 LÁ ĐẠI DIỆN (ảnh lá đầu tiên của bộ, khung 56×88, viền vàng) ở đầu dòng; bấm vào lá đó mở hộp xem bộ bài. Không có lá/ảnh thì hiện biểu tượng sách.
+  - BỎ nút "Xem trước" (§48) khỏi dòng chờ duyệt — user không thích bấm nút; lá đại diện thay vai trò đó. Nút Duyệt / Từ chối giữ nguyên. Hộp xem bộ bài (§48/§49) không đổi.
+  - Key localization `admin.preview` giờ không còn chỗ nào dùng (giữ lại, không xóa — xóa key phải sửa 5 ngôn ngữ, key thừa không gây lỗi).
+- Files changed: lib/presentation/screens/admin_screen.dart, AGENT_LOG.md §52. (Dữ liệu: rws-deck.json + D1 submissions ceb6632d… đã sửa URL ảnh, không thuộc commit này.)
+- Committed directly to main, no branch/PR.
