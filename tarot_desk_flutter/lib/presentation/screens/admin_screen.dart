@@ -485,153 +485,6 @@ class _AdminScreenState extends State<AdminScreen> {
     );
   }
 
-/// Thẻ một bộ chờ duyệt — hiển thị Y NHƯ thẻ bộ chung trong kho
-/// (§60): bìa 5:8 (lá đầu tiên), tên, số lá + tác giả, hàng nút
-/// Duyệt / Từ chối. Bấm bìa/tên mở hộp xem bộ bài (§48/§52).
-/// Tác giả hiện gọn trong cùng dòng phụ (đầy đủ trong hộp xem).
-class _PendingDeckCard extends StatelessWidget {
-  final List<TarotCardModel> cards;
-  final String name;
-  final String author;
-  final dynamic theme;
-  final bool isDesktop;
-  final bool busy;
-  final VoidCallback? onApprove;
-  final VoidCallback? onReject;
-  final VoidCallback? onPreview;
-
-  const _PendingDeckCard({
-    required this.cards,
-    required this.name,
-    required this.author,
-    required this.theme,
-    required this.isDesktop,
-    required this.busy,
-    required this.onApprove,
-    required this.onReject,
-    required this.onPreview,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final settings = context.watch<SettingsProvider>();
-    final actionHeight = isDesktop ? 32.0 : 48.0;
-    final cover = cards.isNotEmpty ? cards.first : null;
-    final subtitle = author.isNotEmpty
-        ? '${settings.tr('library.cardCount').replaceAll('{count}', '${cards.length}')} · $author'
-        : settings
-            .tr('library.cardCount')
-            .replaceAll('{count}', '${cards.length}');
-    return GlassPanel(
-      backgroundColor: theme.cardBackgroundColor,
-      borderColor: theme.glassBorderColor,
-      padding: EdgeInsets.all(isDesktop ? 10 : 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          GestureDetector(
-            onTap: onPreview,
-            child: AspectRatio(
-              aspectRatio: 5 / 8,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Container(
-                  color: Colors.black,
-                  child: cover != null
-                      ? SizedBox.expand(
-                          child: TarotCardImage(
-                            card: cover,
-                            fit: BoxFit.contain,
-                          ),
-                        )
-                      : const Icon(
-                          Icons.auto_stories,
-                          color: Colors.amberAccent,
-                          size: 28,
-                        ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 8),
-          GestureDetector(
-            onTap: onPreview,
-            behavior: HitTestBehavior.opaque,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LocalizedDeckName.fromName(
-                  name: name,
-                  style: TextStyle(
-                    color: theme.textColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: isDesktop ? 13 : 15,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    color: theme.secondaryTextColor,
-                    fontSize: isDesktop ? 11 : 12,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          SizedBox(
-            height: actionHeight,
-            child: Row(
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: theme.primaryColor,
-                      foregroundColor: Colors.black,
-                      minimumSize: Size.fromHeight(actionHeight),
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      textStyle: TextStyle(
-                        fontSize: isDesktop ? 13 : 14,
-                      ),
-                    ),
-                    onPressed: onApprove,
-                    child: busy
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(settings.tr('admin.approve')),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.primaryColor,
-                    side: BorderSide(color: theme.primaryColor),
-                    minimumSize: Size.fromHeight(actionHeight),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    textStyle: TextStyle(
-                      fontSize: isDesktop ? 13 : 14,
-                    ),
-                  ),
-                  onPressed: onReject,
-                  child: Text(settings.tr('admin.reject')),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
   // --- §48: xem trước bộ bài chờ duyệt ---------------------------
   //
   // The pending entry already carries the full submitted deck
@@ -944,4 +797,151 @@ class _PendingDeckCard extends StatelessWidget {
     );
   }
 
+}
+
+/// Thẻ một bộ chờ duyệt — hiển thị Y NHƯ thẻ bộ chung trong kho
+/// (§60): bìa 5:8 (lá đầu tiên), tên, số lá + tác giả, hàng nút
+/// Duyệt / Từ chối. Bấm bìa/tên mở hộp xem bộ bài (§48/§52).
+/// Tác giả hiện gọn trong cùng dòng phụ (đầy đủ trong hộp xem).
+class _PendingDeckCard extends StatelessWidget {
+  final List<TarotCardModel> cards;
+  final String name;
+  final String author;
+  final dynamic theme;
+  final bool isDesktop;
+  final bool busy;
+  final VoidCallback? onApprove;
+  final VoidCallback? onReject;
+  final VoidCallback? onPreview;
+
+  const _PendingDeckCard({
+    required this.cards,
+    required this.name,
+    required this.author,
+    required this.theme,
+    required this.isDesktop,
+    required this.busy,
+    required this.onApprove,
+    required this.onReject,
+    required this.onPreview,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final actionHeight = isDesktop ? 32.0 : 48.0;
+    final cover = cards.isNotEmpty ? cards.first : null;
+    final subtitle = author.isNotEmpty
+        ? '${settings.tr('library.cardCount').replaceAll('{count}', '${cards.length}')} · $author'
+        : settings
+            .tr('library.cardCount')
+            .replaceAll('{count}', '${cards.length}');
+    return GlassPanel(
+      backgroundColor: theme.cardBackgroundColor,
+      borderColor: theme.glassBorderColor,
+      padding: EdgeInsets.all(isDesktop ? 10 : 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          GestureDetector(
+            onTap: onPreview,
+            child: AspectRatio(
+              aspectRatio: 5 / 8,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  color: Colors.black,
+                  child: cover != null
+                      ? SizedBox.expand(
+                          child: TarotCardImage(
+                            card: cover,
+                            fit: BoxFit.contain,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.auto_stories,
+                          color: Colors.amberAccent,
+                          size: 28,
+                        ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          GestureDetector(
+            onTap: onPreview,
+            behavior: HitTestBehavior.opaque,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LocalizedDeckName.fromName(
+                  name: name,
+                  style: TextStyle(
+                    color: theme.textColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: isDesktop ? 13 : 15,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    color: theme.secondaryTextColor,
+                    fontSize: isDesktop ? 11 : 12,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          SizedBox(
+            height: actionHeight,
+            child: Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: theme.primaryColor,
+                      foregroundColor: Colors.black,
+                      minimumSize: Size.fromHeight(actionHeight),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      textStyle: TextStyle(
+                        fontSize: isDesktop ? 13 : 14,
+                      ),
+                    ),
+                    onPressed: onApprove,
+                    child: busy
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(settings.tr('admin.approve')),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: theme.primaryColor,
+                    side: BorderSide(color: theme.primaryColor),
+                    minimumSize: Size.fromHeight(actionHeight),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    textStyle: TextStyle(
+                      fontSize: isDesktop ? 13 : 14,
+                    ),
+                  ),
+                  onPressed: onReject,
+                  child: Text(settings.tr('admin.reject')),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
