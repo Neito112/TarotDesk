@@ -1616,3 +1616,19 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Lưu ý: bản sao Marseille cũ (từ §56/§57) nếu có trong "Bộ bài của tôi" vẫn nằm đó — từ §59 không tạo bản sao mới nữa; user xóa tay nếu muốn. Dịch bản đã lưu cho bộ chung ở màn trải bị bỏ qua (guard `deck?.id != null`) — các lá dịch theo yêu cầu như trước, hộp xem §49 vẫn nạp trước bản dịch.
 - Files changed: lib/logic/deck_provider.dart, lib/presentation/screens/select_deck_screen.dart, lib/presentation/screens/new_reading_screen.dart, lib/core/localization.dart, lib/main.dart, AGENT_LOG.md §59.
 - Committed directly to main, no branch/PR.
+
+## §60 — Màn duyệt chỉ còn bộ chờ duyệt (hiện như thẻ kho) + nút xóa bộ chung trong kho (2026-11-29)
+- User (2026-11-29 20:21, kèm ảnh chụp màn duyệt): "kho bài chung này bị thừa rồi. bảng này chỉ hiện bộ cần duyệt thôi. và preview bộ bài giống trong kho bài luôn đi" — mục "Kho bài chung" trong màn duyệt là thừa; màn này chỉ hiện bộ chờ duyệt; bộ chờ duyệt phải hiện như thẻ trong kho.
+- Sửa:
+  - admin_screen.dart: bỏ toàn bộ mục "Kho bài chung" (mục + `_loadShared` + `_deleteShared` + `_sharedFuture`); màn duyệt giờ chỉ còn mục "Bộ bài chờ duyệt". Nút xóa bộ chung đã duyệt chuyển sang kho bài (dưới đây) nên không mất chức năng.
+  - admin_screen.dart: bộ chờ duyệt hiện như thẻ trong kho — `_buildPendingRow` (dòng chữ + ảnh bìa nhỏ 56×88) thay bằng `_PendingDeckCard` trong lưới (cùng `Responsive.gridColumns`, khoảng cách và tỉ lệ như kho): bìa 5:8 lá đầu tiên (contain, nền đen), tên, dòng phụ "số lá · tác giả" (đầy đủ tác giả trong hộp xem), hàng nút Duyệt (nền primary, chữ đen) + Từ chối (viền vàng). Bấm bìa/tên vẫn mở hộp xem (§48/§52). Trạng thái bận + vô hiệu hóa nút giữ nguyên.
+  - select_deck_screen.dart: nút xóa bộ chung trong kho (yêu cầu từ 2026-11-29 11:52, còn nợ) — `_SharedDeckCard` thêm nút thùng rác đỏ góc trái bìa, CHỈ admin mới thấy (`AuthProvider.isAdmin`; Worker cũng chặn ở server). Bấm hỏi xác nhận (dùng đúng key `admin.deleteTitle`/`admin.deleteConfirm`), xóa qua POST /admin/delete-shared-deck, tải lại danh sách; nếu bộ vừa xóa đang được dùng thì về lại bộ cơ bản. Chống bấm đúp.
+- Files changed: lib/presentation/screens/admin_screen.dart, lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §60.
+- Committed directly to main, no branch/PR.
+
+## §61 — Thanh "Bộ bài hiện tại" ở màn chính bấm không được khi đổi bộ bài (2026-11-29)
+- User (2026-11-29 20:22, kèm ảnh chụp thanh "Bộ bài hiện tại: Tarot de Marseille"): "lỗi không thể ấn vào đây khi đổi bộ bài" — bấm thanh này không có tác dụng gì.
+- Nguyên nhân (đã xác minh): `_buildDeckCard` trong home_screen.dart mở route `/deck/detail/${deck.id}/view`; bộ chung (§59) không có id local nên route thành `/deck/detail/null/view`, router không khớp nên không điều hướng. Chỉ lộ ra sau §59 (trước đó bộ chung luôn có bản sao local nên có id).
+- Sửa: thanh "Bộ bài hiện tại" giờ mở kho (`/library`) để đổi bộ bài — đổi được cả bộ local lẫn bộ chung, không còn route theo id nữa.
+- Files changed: lib/presentation/screens/home_screen.dart, AGENT_LOG.md §61.
+- Committed directly to main, no branch/PR.
