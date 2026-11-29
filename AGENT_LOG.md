@@ -1534,3 +1534,21 @@ rule, no "no author name" rule, and no banned-word rule of its own.
   - Dữ liệu đã có sẵn: `_openSharedDeck` đã parse sẵn deck + cards (TarotCardModel thật) trước khi mở hộp — không thêm network call.
 - Files changed: lib/presentation/screens/select_deck_screen.dart, AGENT_LOG.md §49.
 - Committed directly to main, no branch/PR.
+
+## §50 — F5 trên màn quản trị: "Not logged in" dù đã đăng nhập (2026-11-29)
+- User (2026-11-29 11:50): "lỗi loggin kia xuất hiện sau khi ấn f5" — lỗi Not logged in ở màn quản trị xuất hiện sau khi bấm F5 (tải lại trang).
+- Nguyên nhân (race lúc khởi động, không phải mất phiên): main.dart gọi `unawaited(auth.restoreSession())` — khôi phục phiên chạy nền, app vẽ ngay. F5 khi đang ở màn quản trị: router dựng lại màn quản trị ngay, `initState` gọi `_loadAll()` → `_sessionToken()` đọc `AuthProvider.sessionToken` — lúc đó vẫn null vì `restoreSession()` chưa xong cuộc gọi mạng GET /me → ném "Not logged in" → cả hai Future lỗi. Khi `restoreSession()` xong (phiên hợp lệ, state loggedIn) và notify, màn hình vẽ lại nhưng `_pendingFuture`/`_sharedFuture` đã tạo (lỗi) từ initState, không bao giờ tạo lại — lỗi dính cứng cho tới khi user bấm "Thử lại". Phiên đăng nhập bản thân nó vẫn còn (lưu trong SharedPreferences, token còn hạn) — chỉ là màn hình tải dữ liệu quá sớm.
+- Sửa trong admin_screen.dart: theo dõi token mà các Future hiện tại được tải với (`_loadedToken`); thêm `didChangeDependencies()` — khi token thay đổi (null → khôi phục xong sau F5, hoặc đăng nhập/đăng xuất) thì tải lại dữ liệu. Lần đầu token == _loadedToken nên không tải thừa; thay đổi ngôn ngữ (SettingsProvider) cũng không tải lại nhờ kiểm tra token.
+- Files changed: lib/presentation/screens/admin_screen.dart, AGENT_LOG.md §50.
+- Committed directly to main, no branch/PR.
+
+## §51 — Từ chối xong bộ vẫn hiện; thông báo chưa đồng bộ UI (2026-11-29)
+- User (2026-11-29 11:53): "test từ chối thấy nó vẫn hiện, mà mấy cái thông báo chưa đồng bộ UI tổng thể kìa" — bấm Từ chối một bộ chờ duyệt xong bộ đó vẫn hiện trong mục chờ duyệt; các thông báo (SnackBar) trông lạc lõng với UI chung của app.
+- Nguyên nhân:
+  - Từ chối: Worker `POST /admin/reject` chạy đúng (đặt status='rejected'), nhưng `GET /admin/submissions` trả về TẤT CẢ submission (pending + approved + rejected, chỉ xếp pending lên đầu), và `_buildPendingSection` vẽ hết không lọc trạng thái — bộ vừa Từ chối chỉ trôi xuống dưới nhưng vẫn hiện trong mục "Bộ bài chờ duyệt", user tưởng Từ chối không có tác dụng.
+  - Thông báo: `_showMessage` dùng SnackBar mặc định (nền xám, chữ mặc định), không theo theme kính tối + viền vàng của app.
+- Sửa trong admin_screen.dart:
+  - `_buildPendingSection`: chỉ vẽ các mục có `status == 'pending'`; khi không còn bộ chờ duyệt thì hiện dòng "không có bộ chờ duyệt" như trước.
+  - `_showMessage`: SnackBar đồng bộ UI — nền `theme.cardBackgroundColor`, chữ `theme.textColor`, bo góc 12, viền vàng (`theme.primaryColor` mờ 50%), nổi (floating) với lề 16.
+- Files changed: lib/presentation/screens/admin_screen.dart, AGENT_LOG.md §50 + §51.
+- Committed directly to main, no branch/PR.
