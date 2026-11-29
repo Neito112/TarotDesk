@@ -20,10 +20,13 @@ import '../widgets/tarot_card_image.dart';
 /// Two lists, both served by [TarotdeskApiService] against the Worker:
 /// 1. Pending deck submissions (approve / reject). Approving moves the
 ///    submission into the shared library directly on the Worker —
-///    there is no separate move step. Each pending row has a
-///    "Xem trước" (preview) button: the admin opens the submitted
-///    deck's cards (image + name + meaning) and reads them BEFORE
-///    deciding to approve or reject (§48) — never approve blind.
+///    there is no separate move step. Each pending row shows ONE
+///    representative card (the deck's first card, §52) at the row's
+///    head — tapping it opens the deck preview (cards with image +
+///    name + meaning) so the admin reads the content BEFORE deciding
+///    to approve or reject — never approve blind. (§48 added the
+///    preview behind a "Xem trước" button; §52 replaced the button
+///    with the tappable cover card.)
 /// 2. The shared library itself, with delete.
 class AdminScreen extends StatefulWidget {
   const AdminScreen({Key? key}) : super(key: key);
@@ -532,69 +535,97 @@ class _AdminScreenState extends State<AdminScreen> {
     final id = _entryId(item);
     final busy = _busyIds.contains(id);
     final author = _entryAuthor(item);
+    // §52: 1 lá đại diện (lá đầu tiên của bộ) ở đầu dòng — bấm vào
+    // mở hộp xem bộ bài; thay cho nút "Xem trước" (§48) vì user
+    // không thích bấm nút. Không có lá/ảnh thì hiện biểu tượng sách.
+    final cards = _previewCards(item);
+    final cover = cards.isNotEmpty ? cards.first : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          LocalizedDeckName.fromName(
-            name: _entryTitle(item),
-            style: TextStyle(
-              color: theme.textColor,
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
+          GestureDetector(
+            onTap:
+                busy ? null : () => _showDeckPreview(item, theme, settings),
+            child: Container(
+              width: 56,
+              height: 88,
+              decoration: BoxDecoration(
+                color: Colors.black,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: theme.primaryColor.withOpacity(0.5),
+                  width: 1,
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(7),
+                child: cover != null
+                    ? TarotCardImage(card: cover, fit: BoxFit.cover)
+                    : const Center(
+                        child: Icon(Icons.auto_stories,
+                            color: Colors.amberAccent, size: 28),
+                      ),
+              ),
             ),
           ),
-          if (author.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text(
-              settings.tr('admin.byAuthor').replaceAll('{author}', author),
-              style: TextStyle(
-                color: theme.secondaryTextColor,
-                fontSize: 13,
-              ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LocalizedDeckName.fromName(
+                  name: _entryTitle(item),
+                  style: TextStyle(
+                    color: theme.textColor,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                if (author.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    settings
+                        .tr('admin.byAuthor')
+                        .replaceAll('{author}', author),
+                    style: TextStyle(
+                      color: theme.secondaryTextColor,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    ElevatedButton(
+                      onPressed:
+                          (busy || id.isEmpty) ? null : () => _approve(item),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: theme.primaryColor,
+                        foregroundColor: theme.backgroundColor,
+                      ),
+                      child: busy
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(settings.tr('admin.approve')),
+                    ),
+                    const SizedBox(width: 10),
+                    OutlinedButton(
+                      onPressed: busy ? null : () => _reject(item),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: theme.primaryColor,
+                        side: BorderSide(color: theme.primaryColor),
+                      ),
+                      child: Text(settings.tr('admin.reject')),
+                    ),
+                  ],
+                ),
+              ],
             ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              // §48: xem trước bộ bài TRƯỚC khi duyệt — mở hộp xem
-              // các lá (ảnh + tên + ý nghĩa) để đọc nội dung rồi mới
-              // quyết định duyệt hay từ chối; không duyệt mù.
-              OutlinedButton.icon(
-                onPressed: busy ? null : () => _showDeckPreview(item, theme, settings),
-                icon: const Icon(Icons.visibility, size: 18),
-                label: Text(settings.tr('admin.preview')),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.primaryColor,
-                  side: BorderSide(color: theme.primaryColor),
-                ),
-              ),
-              const SizedBox(width: 10),
-              ElevatedButton(
-                onPressed: (busy || id.isEmpty) ? null : () => _approve(item),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primaryColor,
-                  foregroundColor: theme.backgroundColor,
-                ),
-                child: busy
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(settings.tr('admin.approve')),
-              ),
-              const SizedBox(width: 10),
-              OutlinedButton(
-                onPressed: busy ? null : () => _reject(item),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: theme.primaryColor,
-                  side: BorderSide(color: theme.primaryColor),
-                ),
-                child: Text(settings.tr('admin.reject')),
-              ),
-            ],
           ),
         ],
       ),
