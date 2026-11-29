@@ -436,6 +436,27 @@ class AppStrings {
       AppLanguage.ko: "이 계정에는 서버 관리 권한이 없습니다.",
       AppLanguage.ja: "このアカウントにはサーバー管理権限がありません。",
     },
+    'admin.preview': {
+      AppLanguage.vi: "Xem trước",
+      AppLanguage.en: "Preview",
+      AppLanguage.zh: "预览",
+      AppLanguage.ko: "미리 보기",
+      AppLanguage.ja: "プレビュー",
+    },
+    'admin.previewCards': {
+      AppLanguage.vi: "{count} lá",
+      AppLanguage.en: "{count} cards",
+      AppLanguage.zh: "{count} 张牌",
+      AppLanguage.ko: "{count}장",
+      AppLanguage.ja: "{count}枚",
+    },
+    'admin.previewEmpty': {
+      AppLanguage.vi: "Bộ bài này chưa có lá nào.",
+      AppLanguage.en: "This deck has no cards.",
+      AppLanguage.zh: "此牌组没有卡牌。",
+      AppLanguage.ko: "이 덱에는 카드가 없습니다.",
+      AppLanguage.ja: "このデッキにはカードがありません。",
+    },
     'admin.refresh': {
       AppLanguage.vi: "Làm mới",
       AppLanguage.en: "Refresh",
