@@ -1,3 +1,7 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+
 import '../data/datasources/tarotdesk_api_service.dart';
 import '../data/models/tarot_card.dart';
 
@@ -819,6 +823,80 @@ class TranslationService {
     }
   }
 
+  /// Bundled base-deck translations (§65): the base deck's names +
+  /// meanings in all four target languages, shipped as an asset
+  /// (`assets/i18n/deck_base.json`, generated from the D1
+  /// `deck_translations` rows for deck_key 'base' — see
+  /// `export_base_pack.py`). Switching language on the base deck
+  /// reads this bundle first — instant and offline, like the UI
+  /// strings in localization.dart — and the server preload in
+  /// [preloadDeckTranslations] still runs afterwards to fill any
+  /// gaps (rows newer than the bundle). Shared / personal decks
+  /// are user data that arrives at runtime, so they keep the
+  /// server-only path. Regenerate the JSON whenever the base
+  /// translations in D1 change.
+  Map<String, dynamic>? _baseBundle;
+  bool _baseBundleLoaded = false;
+
+  Future<Map<String, dynamic>?> _loadBaseBundle() async {
+    if (_baseBundleLoaded) return _baseBundle;
+    _baseBundleLoaded = true;
+    try {
+      final raw = await rootBundle.loadString('assets/i18n/deck_base.json');
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) _baseBundle = decoded;
+    } catch (_) {
+      _baseBundle = null;
+    }
+    return _baseBundle;
+  }
+
+  /// Seed the in-memory cache from the bundled base-deck pack
+  /// (§65). The pack's rows are keyed by card position, exactly
+  /// like the server rows, so the same [seedText] path serves
+  /// both; the shared `loaded` counter is advanced by [seedText]
+  /// itself. Never throws: a missing / broken pack just seeds
+  /// nothing and the server preload covers it.
+  Future<void> _seedBaseBundle({
+    required List<TarotCardModel> cards,
+    String? deckName,
+    String? sourceLang,
+    required String target,
+    String? deckSource,
+    required void Function(String text, String translated, String cardSource)
+        seedText,
+  }) async {
+    final bundle = await _loadBaseBundle();
+    if (bundle == null) return;
+    final langs = bundle['langs'];
+    if (langs is! Map) return;
+    final rows = langs[target];
+    if (rows is! Map) return;
+    final nameRow = rows['-1'];
+    if (deckName != null &&
+        nameRow is Map &&
+        nameRow['name'] is String &&
+        (nameRow['name'] as String).isNotEmpty) {
+      seedText(
+        deckName,
+        nameRow['name'] as String,
+        deckSource ?? detectLanguage(deckName) ?? 'auto',
+      );
+    }
+    for (var i = 0; i < cards.length; i++) {
+      final row = rows['$i'];
+      if (row is! Map) continue;
+      final name = row['name'];
+      final meaning = row['meaning'];
+      if (name is! String || meaning is! String) continue;
+      final card = cards[i];
+      final cardSource =
+          deckSource ?? detectLanguage('${card.name} ${card.meaning}') ?? 'auto';
+      seedText(card.name, name, cardSource);
+      seedText(card.meaning, meaning, cardSource);
+    }
+  }
+
   /// Preload a deck's stored translations into the in-memory cache
   /// so [localizeCard] serves them with no `POST /translate` call
   /// at all. Call this when a deck is opened or when the language
@@ -847,12 +925,6 @@ class TranslationService {
     if (deckSource != null && deckSource.toLowerCase() == target) {
       return 0;
     }
-    final stored = await fetchDeckTranslations(
-      deckKey: deckKey,
-      sharedId: sharedId,
-      lang: target,
-    );
-    if (stored == null) return 0;
     var loaded = 0;
     void seed(String text, String translated, String source) {
       if (text.trim().isEmpty || translated.isEmpty) return;
@@ -880,6 +952,26 @@ class TranslationService {
         seed(text, translated, deckSource.toLowerCase());
       }
     }
+
+    // §65: base deck — seed from the bundled pack first (instant,
+    // offline). The server fetch below still runs to fill any gaps
+    // (rows newer than the bundle).
+    if (deckKey == kBaseDeckKey) {
+      await _seedBaseBundle(
+        cards: cards,
+        deckName: deckName,
+        sourceLang: sourceLang,
+        target: target,
+        deckSource: deckSource,
+        seedText: seedText,
+      );
+    }
+    final stored = await fetchDeckTranslations(
+      deckKey: deckKey,
+      sharedId: sharedId,
+      lang: target,
+    );
+    if (stored == null) return loaded;
 
     if (deckName != null && stored.deckName.isNotEmpty) {
       seedText(
