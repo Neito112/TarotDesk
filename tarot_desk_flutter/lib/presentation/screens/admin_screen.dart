@@ -47,6 +47,7 @@ class _AdminScreenState extends State<AdminScreen> {
   // Per-item busy state so one running action never disables the
   // whole screen. Keyed by submission / shared-deck id.
   final Set<String> _busyIds = {};
+  bool _isRefreshing = false;
 
   // §50: session token the current futures were loaded with.
   // On a page reload (F5) the admin screen's initState runs BEFORE
@@ -99,6 +100,20 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   void _refreshAll() => _loadAll();
+  Future<void> _onManualRefresh() async {
+    if (_isRefreshing) return;
+    final settings = context.read<SettingsProvider>();
+    setState(() => _isRefreshing = true);
+    _loadAll();
+    try {
+      await _pendingFuture;
+      if (!mounted) return;
+      _showMessage(settings.tr('admin.refreshed'));
+    } catch (_) {}
+    finally {
+      if (mounted) setState(() => _isRefreshing = false);
+    }
+  }
 
   /// Submission / shared-deck id as a string (the Worker ids may be
   /// strings or numbers; both are accepted here).
@@ -153,7 +168,7 @@ class _AdminScreenState extends State<AdminScreen> {
             width: 1,
           ),
         ),
-        margin: const EdgeInsets.all(16),
+        width: 480,
       ),
     );
   }
@@ -320,9 +335,9 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
         ),
         IconButton(
-          icon: Icon(Icons.refresh, color: theme.primaryColor, size: 22),
+          icon: _isRefreshing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.refresh, color: theme.primaryColor, size: 22),
           tooltip: settings.tr('admin.refresh'),
-          onPressed: _refreshAll,
+          onPressed: _isRefreshing ? null : _onManualRefresh,
         ),
       ],
     );
@@ -402,7 +417,7 @@ class _AdminScreenState extends State<AdminScreen> {
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
-            onPressed: _refreshAll,
+            onPressed: _isRefreshing ? null : _onManualRefresh,
             icon: const Icon(Icons.refresh, size: 18),
             label: Text(settings.tr('admin.retry')),
             style: OutlinedButton.styleFrom(
