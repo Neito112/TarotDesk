@@ -464,6 +464,13 @@ class AppStrings {
       AppLanguage.ko: "새로 고침",
       AppLanguage.ja: "更新",
     },
+    'admin.refreshed': {
+      AppLanguage.vi: "Đã làm mới danh sách chờ duyệt",
+      AppLanguage.en: "Pending list refreshed",
+      AppLanguage.zh: "待审核列表已刷新",
+      AppLanguage.ko: "대기 목록이 새로 고쳐졌습니다",
+      AppLanguage.ja: "承認待ちリストを更新しました",
+    },
     'admin.reject': {
       AppLanguage.vi: "Từ chối",
       AppLanguage.en: "Reject",
