@@ -667,14 +667,14 @@ class _AdminScreenState extends State<AdminScreen> {
                         ),
                       ),
                     const SizedBox(height: 12),
-                    Row(
+                    SizedBox(width: double.infinity, child: Row(
                       children: [
                         Expanded(
                           child: ElevatedButton(
                             style: ElevatedButton.styleFrom(
                               backgroundColor: theme.primaryColor,
                               foregroundColor: Colors.black,
-                              minimumSize: const Size.fromHeight(48),
+                              minimumSize: const Size(120, 48),
                               padding:
                                   const EdgeInsets.symmetric(horizontal: 8),
                             ),
@@ -690,7 +690,7 @@ class _AdminScreenState extends State<AdminScreen> {
                           style: OutlinedButton.styleFrom(
                             foregroundColor: theme.primaryColor,
                             side: BorderSide(color: theme.primaryColor),
-                            minimumSize: const Size.fromHeight(48),
+                            minimumSize: const Size(120, 48),
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 12),
                           ),
@@ -709,7 +709,7 @@ class _AdminScreenState extends State<AdminScreen> {
                           ),
                         ),
                       ],
-                    ),
+                    )),
                   ],
                 ),
               ),
@@ -932,6 +932,7 @@ class _PendingDeckCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SizedBox(
+            width: double.infinity,
             height: actionHeight,
             child: Row(
               children: [
@@ -940,7 +941,7 @@ class _PendingDeckCard extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: theme.primaryColor,
                       foregroundColor: Colors.black,
-                      minimumSize: Size.fromHeight(actionHeight),
+                      minimumSize: Size(100, actionHeight),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       textStyle: TextStyle(
                         fontSize: isDesktop ? 13 : 14,
@@ -961,7 +962,7 @@ class _PendingDeckCard extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: theme.primaryColor,
                     side: BorderSide(color: theme.primaryColor),
-                    minimumSize: Size.fromHeight(actionHeight),
+                    minimumSize: Size(100, actionHeight),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     textStyle: TextStyle(
                       fontSize: isDesktop ? 13 : 14,
