@@ -114,6 +114,7 @@ class TarotDeskApp extends StatelessWidget {
                 contentTextStyle: TextStyle(color: themeData.textColor),
                 actionTextColor: themeData.primaryColor,
                 behavior: SnackBarBehavior.floating,
+                  width: 480,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
