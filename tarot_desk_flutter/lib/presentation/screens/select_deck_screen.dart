@@ -128,7 +128,7 @@ class SelectDeckScreen extends StatelessWidget {
                               crossAxisCount: Responsive.gridColumns(context),
                               crossAxisSpacing: isDesktop ? 10 : 12,
                               mainAxisSpacing: isDesktop ? 10 : 12,
-                              childAspectRatio: isDesktop ? 0.47 : 0.44,
+                              childAspectRatio: isDesktop ? 0.53 : 0.44,
                             ),
                             itemBuilder: (context, index) {
                               final deck = myDecks[index];
@@ -533,6 +533,7 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
         _decks = decks;
         _isLoading = false;
       });
+      _precacheCovers(decks);
     } on TarotdeskApiException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -540,6 +541,21 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
         _isLoading = false;
       });
     }
+  }
+  void _precacheCovers(List<Map<String, dynamic>> decks) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      for (final entry in decks) {
+        final cards = entry['cards'];
+        if (cards is! List || cards.isEmpty) continue;
+        final first = cards.first;
+        if (first is! Map) continue;
+        final url = first['image_path'];
+        if (url is String && (url.startsWith('http://') || url.startsWith('https://'))) {
+          precacheImage(NetworkImage(url), context).catchError((_) {});
+        }
+      }
+    });
   }
 
   /// Bộ bài cơ bản (id=1) từ dữ liệu local — nó LÀ bộ bài chung
@@ -1136,7 +1152,7 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
               crossAxisCount: Responsive.gridColumns(context),
               crossAxisSpacing: isDesktop ? 10 : 12,
               mainAxisSpacing: isDesktop ? 10 : 12,
-              childAspectRatio: isDesktop ? 0.47 : 0.44,
+              childAspectRatio: isDesktop ? 0.53 : 0.44,
             ),
             itemBuilder: (context, index) {
               // Ô đầu: bộ bài cơ bản (local) — thẻ cũ, bấm mở chi tiết.
