@@ -7,7 +7,6 @@
 /// toàn, vì Dropdown trong Cài đặt sẽ crash nếu nhận value ngoài
 /// danh sách items. Các trường bool chấp nhận cả bool / số 1-0 /
 /// chuỗi khi đọc dữ liệu cũ.
-///
 /// Pop-up hướng dẫn (`showGuidePopup`): true = hiện bảng hướng dẫn
 /// khi vào màn chính sau đăng nhập / tải lại / vào bằng khách.
 /// Đã bỏ trường `customBackgroundImagePath`: nó được lưu nhưng không
@@ -35,7 +34,6 @@ class UserPreferencesModel {
     'Lá Khô'
   ];
   static const int maxDecorItems = 4;
-
   /// Phải khớp AppThemeData.availableThemes. Không import theme vào
   /// model để tầng data không phụ thuộc tầng UI.
   static const List<String> themeIds = [
@@ -44,11 +42,9 @@ class UserPreferencesModel {
     'golden_sun',
     'gothic_night'
   ];
-
   /// Mã ngôn ngữ giao diện hợp lệ (xem AppLanguage trong
   /// core/localization.dart). Giữ đồng bộ với [AppLanguage.values].
   static const List<String> languageCodes = ['vi', 'en', 'zh', 'ko', 'ja'];
-
   /// Mặc định khi chưa có dữ liệu lưu (key thiếu) — dùng chung cho
   /// cả fromMap và trường hợp người dùng bỏ chọn hết decor.
   static const List<String> defaultDecorItems = [
@@ -56,13 +52,11 @@ class UserPreferencesModel {
     'Quả Cầu',
     'Hương Trầm'
   ];
-
   String themeId;
   bool enableGlassmorphism;
   bool enableSmokeParticles;
   bool enableTwinklingText;
   bool showGuidePopup; // Hiện pop-up hướng dẫn khi vào màn chính
-
   // Cấu hình hiển thị và Bàn Trải Bài Tarot
   bool showTable; // Bật/tắt lớp mặt bàn
   bool showCloth; // Bật/tắt lớp khăn trải bàn
@@ -71,11 +65,11 @@ class UserPreferencesModel {
   String clothStyle; // Một trong [clothStyles]
   List<String> decorItems; // Tối đa [maxDecorItems] món trong [decorOptions]
   String spreadMode; // Kiểu trải bài trên bàn: 'single' (1 hàng) hoặc 'multi' (nhiều hàng)
-
   /// Mã ngôn ngữ giao diện, một trong [languageCodes].
   /// Dữ liệu cũ chưa có key này -> mặc định 'vi' (Tiếng Việt).
   String languageCode;
-
+  static final DateTime epoch = DateTime.fromMillisecondsSinceEpoch(0);
+  DateTime updatedAt;
   UserPreferencesModel({
     this.themeId = 'default_dark',
     this.enableGlassmorphism = true,
@@ -90,8 +84,8 @@ class UserPreferencesModel {
     this.decorItems = defaultDecorItems,
     this.spreadMode = 'multi',
     this.languageCode = 'vi',
-  });
-
+    DateTime? updatedAt,
+  }) : updatedAt = updatedAt ?? epoch;
   Map<String, dynamic> toMap() {
     return {
       'theme_id': themeId,
@@ -107,9 +101,9 @@ class UserPreferencesModel {
       'decor_items': decorItems.join(','),
       'spread_mode': spreadMode,
       'language_code': languageCode,
+      'updatedAt': updatedAt.toIso8601String(),
     };
   }
-
   /// Đọc bool từ dữ liệu cũ ở mọi dạng từng được lưu: bool, số
   /// 1/0 (dạng cũ của show_table/show_cloth/show_decor), chuỗi.
   static bool _boolFrom(dynamic value, bool fallback) {
@@ -122,7 +116,6 @@ class UserPreferencesModel {
     }
     return fallback;
   }
-
   /// Đọc một lựa chọn: chỉ nhận giá trị trong [allowed], còn lại
   /// (thiếu key, null, giá trị lạ từ bản cũ) về [fallback].
   static String _choiceFrom(
@@ -130,7 +123,6 @@ class UserPreferencesModel {
     final v = value as String?;
     return (v != null && allowed.contains(v)) ? v : fallback;
   }
-
   /// Đọc danh sách decor: key thiếu/null -> mặc định 3 món;
   /// chuỗi rỗng -> người dùng đã bỏ chọn hết, giữ rỗng;
   /// chỉ giữ món trong [decorOptions], bỏ trùng, tối đa 4 món.
@@ -147,7 +139,13 @@ class UserPreferencesModel {
     }
     return items;
   }
-
+  static DateTime _dateTimeFrom(dynamic value) {
+    if (value is String) {
+      final parsed = DateTime.tryParse(value);
+      if (parsed != null) return parsed;
+    }
+    return epoch;
+  }
   factory UserPreferencesModel.fromMap(Map<String, dynamic> map) {
     return UserPreferencesModel(
       themeId: _choiceFrom(map['theme_id'], themeIds, 'default_dark'),
@@ -171,7 +169,7 @@ class UserPreferencesModel {
       // Dữ liệu cũ chưa có key này -> mặc định 'vi' (Tiếng Việt).
       languageCode:
           _choiceFrom(map['language_code'], languageCodes, 'vi'),
+      updatedAt: _dateTimeFrom(map['updatedAt']),
     );
   }
 }
-
