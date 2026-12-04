@@ -38,8 +38,10 @@ class TarotDeskApp extends StatelessWidget {
         // with the active language for the sync's translation
         // warm-up.
         ChangeNotifierProvider(create: (_) => SettingsProvider()..initSettings()),
+        ChangeNotifierProvider(create: (_) => DeckProvider()),
         ChangeNotifierProvider(create: (context) {
           final settings = context.read<SettingsProvider>();
+          final deck = context.read<DeckProvider>();
           final auth = AuthProvider();
           // AUTOMATIC SYNC (no manual button): after a successful
           // Google login AND after a saved session is validated on
@@ -52,20 +54,22 @@ class TarotDeskApp extends StatelessWidget {
           // never breaks the login or the Home screen; the next
           // login / reload retries. Guests never trigger it
           // (AuthProvider only fires the hook on loggedIn).
+          Future<void> uploadUsageState() async {
+            final prefsMap = settings.userPrefs.toMap();
+            final selMap = await deck.currentSelectionMap();
+            final service = CloudSyncService(auth, targetLanguageCode: () => settings.language.code);
+            await service.uploadUsageState(preferences: prefsMap, selectedDeck: selMap);
+          }
+          settings.onPreferencesChanged = uploadUsageState;
+          deck.onSelectionChanged = uploadUsageState;
           auth.onLoggedIn = () async {
             try {
-              await CloudSyncService(
-                auth,
-                targetLanguageCode: () => settings.language.code,
-              ).syncAfterLogin();
-            } catch (_) {
-              // Best-effort: a failed auto-sync never breaks login.
-            }
+              await CloudSyncService(auth, targetLanguageCode: () => settings.language.code).syncAfterLogin(settings: settings, deck: deck);
+            } catch (_) {}
           };
           unawaited(auth.restoreSession());
           return auth;
         }),
-        ChangeNotifierProvider(create: (_) => DeckProvider()),
         ChangeNotifierProvider(create: (_) => ReadingProvider()),
         ProxyProvider2<AuthProvider, SettingsProvider, TranslationService>(
           update: (_, auth, settings, previous) => previous ?? TranslationService(
@@ -84,7 +88,6 @@ class TarotDeskApp extends StatelessWidget {
       child: Consumer<SettingsProvider>(
         builder: (context, settings, child) {
           final themeData = settings.currentThemeData;
-
           // Router đầy đủ (§19): delegate giữ stack trang theo URL,
           // parser chuyển URL <-> đường dẫn. ESC thoát từng lớp và
           // nút Back/Forward nằm trong delegate (tarot_router.dart).
@@ -114,7 +117,7 @@ class TarotDeskApp extends StatelessWidget {
                 contentTextStyle: TextStyle(color: themeData.textColor),
                 actionTextColor: themeData.primaryColor,
                 behavior: SnackBarBehavior.floating,
-                  width: 480,
+                width: 480,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
