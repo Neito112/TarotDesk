@@ -44,6 +44,19 @@ class TarotCardImage extends StatelessWidget {
         width: width,
         height: height,
         fit: fit,
+        loadingBuilder: (context, child, loadingProgress) {
+          if (loadingProgress == null) return child;
+          return Container(
+            color: Colors.black,
+            child: const Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            );
+        },
         errorBuilder: (_, __, ___) => _buildFallback(),
       );
     } else if (!kIsWeb && imagePath.isNotEmpty && File(imagePath).existsSync()) {
