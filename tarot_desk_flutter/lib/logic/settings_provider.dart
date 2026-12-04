@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../core/localization.dart';
 import '../core/theme/app_theme.dart';
@@ -19,6 +20,7 @@ class SettingsProvider extends ChangeNotifier {
   final PreferencesService _prefsService = PreferencesService();
   UserPreferencesModel _userPrefs = UserPreferencesModel();
   bool _isLoaded = false;
+  Future<void> Function()? onPreferencesChanged;
 
   UserPreferencesModel get userPrefs => _userPrefs;
   bool get isLoaded => _isLoaded;
@@ -37,95 +39,99 @@ class SettingsProvider extends ChangeNotifier {
     );
   }
 
-  /// Đổi ngôn ngữ giao diện: chỉ nhận mã trong
-  /// [UserPreferencesModel.languageCodes], lưu xuống
-  /// SharedPreferences rồi notify để mọi màn hình (context.watch)
-  /// vẽ lại bằng ngôn ngữ mới.
-  void setLanguage(AppLanguage lang) {
-    if (UserPreferencesModel.languageCodes.contains(lang.code)) {
-      _userPrefs.languageCode = lang.code;
-      _save();
-    }
-  }
-
-  /// Dịch một chuỗi giao diện theo ngôn ngữ hiện tại.
-  /// Thiếu key -> về Tiếng Việt, thiếu hẳn -> trả chính key đó,
-  /// không bao giờ crash (xem [AppStrings.of]).
-  String tr(String key) => AppStrings.of(language, key);
-
-  Future<void> initSettings() async {
+  /// Tải cài đặt đã lưu (nếu có) rồi báo cho UI vẽ lại.
+  /// Gọi một lần trong main() trước khi app chạy.
+  Future<void> loadPreferences() async {
     _userPrefs = await _prefsService.loadPreferences();
     _isLoaded = true;
     notifyListeners();
   }
 
-  void setTheme(String themeId) {
-    if (AppThemeData.availableThemes.containsKey(themeId)) {
-      _userPrefs.themeId = themeId;
-      _save();
-    }
+  void _save() {
+    _userPrefs.updatedAt = DateTime.now();
+    _prefsService.savePreferences(_userPrefs);
+    notifyListeners();
+    final cb = onPreferencesChanged;
+    if (cb != null) unawaited(cb().catchError((_) {}));
   }
 
-  void toggleGlassmorphism(bool value) {
+  void applyCloudPreferences(Map<String, dynamic> map) {
+    _userPrefs = UserPreferencesModel.fromMap(map);
+    _prefsService.savePreferences(_userPrefs);
+    notifyListeners();
+  }
+
+  void setTheme(String themeId) {
+    if (!UserPreferencesModel.themeIds.contains(themeId)) return;
+    _userPrefs.themeId = themeId;
+    _save();
+  }
+
+  void setLanguage(String languageCode) {
+    if (!UserPreferencesModel.languageCodes.contains(languageCode)) return;
+    _userPrefs.languageCode = languageCode;
+    _save();
+  }
+
+  /// Bật/tắt hiệu ứng kính mờ (glassmorphism) trên các thẻ.
+  void setGlassmorphism(bool value) {
     _userPrefs.enableGlassmorphism = value;
     _save();
   }
 
-  void toggleSmokeParticles(bool value) {
+  /// Bật/tắt hiệu ứng hạt khói bay trên màn hình.
+  void setSmokeParticles(bool value) {
     _userPrefs.enableSmokeParticles = value;
     _save();
   }
 
-  void toggleTwinklingText(bool value) {
+  /// Bật/tắt hiệu ứng chữ lấp lánh (twinkling text).
+  void setTwinklingText(bool value) {
     _userPrefs.enableTwinklingText = value;
     _save();
   }
 
-  /// Hiện pop-up hướng dẫn khi vào màn chính (sau đăng nhập / tải
-  /// lại / vào bằng khách): true = hiện, false = đã ẩn. Lưu ngay
-  /// để đóng dialog bằng cách bấm ngoài cũng không mất lựa chọn.
+  /// Bật/tắt pop-up hướng dẫn khi vào màn chính.
   void setShowGuidePopup(bool value) {
     _userPrefs.showGuidePopup = value;
     _save();
   }
 
-  // Toggles cho 3 lớp hiển thị mặt bàn bói
-  void toggleTable(bool value) {
+  /// Bật/tắt lớp mặt bàn trên màn Trải bài.
+  void setShowTable(bool value) {
     _userPrefs.showTable = value;
     _save();
   }
 
-  void toggleCloth(bool value) {
+  /// Bật/tắt lớp khăn trải bàn trên màn Trải bài.
+  void setShowCloth(bool value) {
     _userPrefs.showCloth = value;
     _save();
   }
 
-  void toggleDecor(bool value) {
+  /// Bật/tắt lớp đồ decor trang trí trên màn Trải bài.
+  void setShowDecor(bool value) {
     _userPrefs.showDecor = value;
     _save();
   }
 
+  /// Đổi kiểu mặt bàn (một trong [UserPreferencesModel.tableStyles]).
   void setTableStyle(String style) {
-    if (UserPreferencesModel.tableStyles.contains(style)) {
-      _userPrefs.tableStyle = style;
-      _save();
-    }
+    if (!UserPreferencesModel.tableStyles.contains(style)) return;
+    _userPrefs.tableStyle = style;
+    _save();
   }
 
+  /// Đổi kiểu khăn trải bàn (một trong [UserPreferencesModel.clothStyles]).
   void setClothStyle(String style) {
-    if (UserPreferencesModel.clothStyles.contains(style)) {
-      _userPrefs.clothStyle = style;
-      _save();
-    }
+    if (!UserPreferencesModel.clothStyles.contains(style)) return;
+    _userPrefs.clothStyle = style;
+    _save();
   }
 
-  /// Đặt danh sách decor: chỉ giữ món trong [UserPreferencesModel.decorOptions],
-  /// bỏ trùng, tối đa [UserPreferencesModel.maxDecorItems] món.
-  /// Đây là điểm chặn duy nhất — UI (Cài đặt / dialog đổi bàn) chỉ
-  /// cần gọi setter này, không tự lọc ở từng nơi nữa.
-  /// Đồng thời đồng bộ nút "Hiện đồ decor" với danh sách: còn món
-  /// nào được chọn thì bật, bỏ chọn hết thì tắt — để nút luôn phản
-  /// ánh đúng có decor hay không, ở cả hai màn hình.
+  /// Đặt lại toàn bộ danh sách đồ decor đang hiển thị.
+  /// Chỉ giữ món trong [UserPreferencesModel.decorOptions], bỏ trùng,
+  /// tối đa [UserPreferencesModel.maxDecorItems] món.
   void setDecorItems(List<String> items) {
     final seen = <String>{};
     final clean = <String>[];
@@ -137,23 +143,27 @@ class SettingsProvider extends ChangeNotifier {
       if (clean.length == UserPreferencesModel.maxDecorItems) break;
     }
     _userPrefs.decorItems = clean;
-    // Đồng bộ "Hiện đồ decor": chọn món nào -> bật; bỏ chọn hết
-    // (danh sách rỗng) -> tắt. Nút vẫn bật/tắt tay được qua
-    // toggleDecor, nhưng mỗi lần đổi danh sách decor là đồng bộ lại.
-    _userPrefs.showDecor = clean.isNotEmpty;
     _save();
   }
 
-  /// Kiểu trải bài trên bàn: 'single' (1 hàng) hoặc 'multi' (nhiều hàng).
-  void setSpreadMode(String mode) {
-    if (mode == 'single' || mode == 'multi') {
-      _userPrefs.spreadMode = mode;
-      _save();
+  /// Bật/tắt một món decor: đang có thì gỡ, chưa có thì thêm
+  /// (tối đa [UserPreferencesModel.maxDecorItems] món).
+  void toggleDecorItem(String item) {
+    if (!UserPreferencesModel.decorOptions.contains(item)) return;
+    final items = List<String>.from(_userPrefs.decorItems);
+    if (items.contains(item)) {
+      items.remove(item);
+    } else if (items.length < UserPreferencesModel.maxDecorItems) {
+      items.add(item);
     }
+    _userPrefs.decorItems = items;
+    _save();
   }
 
-  void _save() {
-    _prefsService.savePreferences(_userPrefs);
-    notifyListeners();
+  /// Đổi kiểu trải bài trên bàn: 'single' (1 hàng) hoặc 'multi' (nhiều hàng).
+  void setSpreadMode(String mode) {
+    if (mode != 'single' && mode != 'multi') return;
+    _userPrefs.spreadMode = mode;
+    _save();
   }
 }
