@@ -667,15 +667,48 @@ class _AdminScreenState extends State<AdminScreen> {
                         ),
                       ),
                     const SizedBox(height: 12),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => Navigator.pop(dialogContext),
-                        child: Text(
-                          settings.tr('common.close'),
-                          style: TextStyle(color: theme.primaryColor),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: theme.primaryColor,
+                              foregroundColor: Colors.black,
+                              minimumSize: const Size.fromHeight(48),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            onPressed: () {
+                              Navigator.pop(dialogContext);
+                              _approve(item);
+                            },
+                            child: Text(settings.tr('admin.approve')),
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: theme.primaryColor,
+                            side: BorderSide(color: theme.primaryColor),
+                            minimumSize: const Size.fromHeight(48),
+                            padding:
+                                const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onPressed: () {
+                            Navigator.pop(dialogContext);
+                            _reject(item);
+                          },
+                          child: Text(settings.tr('admin.reject')),
+                        ),
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () => Navigator.pop(dialogContext),
+                          child: Text(
+                            settings.tr('common.close'),
+                            style: TextStyle(color: theme.primaryColor),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -897,7 +930,7 @@ class _PendingDeckCard extends StatelessWidget {
               ],
             ),
           ),
-          const Spacer(),
+          const SizedBox(height: 12),
           SizedBox(
             height: actionHeight,
             child: Row(
