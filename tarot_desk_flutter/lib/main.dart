@@ -142,7 +142,7 @@ class TarotDeskApp extends StatelessWidget {
         ),
       );
     },
-  );
+  ),
 );
 }
 }
