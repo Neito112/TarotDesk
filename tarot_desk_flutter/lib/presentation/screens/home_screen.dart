@@ -440,10 +440,7 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
-            Text(
-              TarotSymbols.pentacles,
-              style: TextStyle(fontSize: symbolSize),
-            ),
+            Image.asset('assets/images/tarotdesk_logo.webp', width: symbolSize, height: symbolSize, fit: BoxFit.contain),
             const SizedBox(width: 8),
             settings.userPrefs.enableTwinklingText
                 ? TwinklingTitle(
