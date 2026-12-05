@@ -123,14 +123,26 @@ class TarotDeskApp extends StatelessWidget {
                   side: BorderSide(
                     color: themeData.primaryColor.withOpacity(0.5),
                     width: 1,
-                  ),
-                ),
+                  
               ),
-              fontFamily: 'Roboto',
             ),
-          );
-        },
-      ),
-    );
-  }
+          ),
+          scrollbarTheme: ScrollbarThemeData(
+            thumbColor: MaterialStateProperty.all(themeData.primaryColor.withOpacity(0.85)),
+            trackColor: MaterialStateProperty.all(Colors.white.withOpacity(0.08)),
+            trackBorderColor: MaterialStateProperty.all(Colors.white.withOpacity(0.05)),
+            thickness: MaterialStateProperty.all(8.0),
+            radius: const Radius.circular(8),
+            crossAxisMargin: 2.0,
+            mainAxisMargin: 4.0,
+            minThumbLength: 48.0,
+            interactive: true,
+          ),
+          fontFamily: 'Roboto',
+        ),
+      );
+    },
+  );
+);
+}
 }
