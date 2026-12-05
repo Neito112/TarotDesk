@@ -520,6 +520,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
 
                   // Khay bài đã rút ở dưới cùng — section riêng, không
                   // bị panel giải nghĩa hay lá bài che khuất.
+                  
+                  if (_closedRounds.isNotEmpty) _buildRoundsStrip(theme),
+                  if (_closedRounds.isNotEmpty) const SizedBox(height: 8),
                   _buildBottomTray(drawnCards, readingProvider, theme),
                 ],
               ),
@@ -601,6 +604,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
+                
+                if (_closedRounds.isNotEmpty) _buildRoundsStrip(theme),
+                if (_closedRounds.isNotEmpty) const SizedBox(height: 8),
                 _buildBottomTray(drawnCards, readingProvider, theme),
               ],
             ),
@@ -1951,11 +1957,94 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       );
   }
 
-  /// Thumbnail lá bài trong khay: PC 100 rộng (gần bằng lá trên
+/// Khay phụ: dải chip các lượt đã lưu, nằm ngay trên khay (chỉ hiện khi có lượt đã lưu).
+  /// Bấm 1 chip → dialog xem lại lượt đó (các lá + xuôi/ngược).
+  Widget _buildRoundsStrip(dynamic theme) {
+      final settings = context.watch<SettingsProvider>();
+      return SizedBox(
+            height: 36,
+            child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _closedRounds.length,
+                    itemBuilder: (context, index) {
+                              final round = _closedRounds[index];
+                              final label = round.question.isNotEmpty
+                                            ? round.question
+                                            : '${settings.tr('reading.roundDefault')} ${index + 1}';
+                              return Padding(
+                                          padding: const EdgeInsets.only(right: 8),
+                                          child: ActionChip(
+                                                        label: Text(
+                                                                        '$label • ${round.cards.length} ${settings.tr('reading.cardUnit')}',
+                                                                        style: const TextStyle(color: Colors.white, fontSize: 12),
+                                                                      ),
+                                                        backgroundColor: Colors.black.withOpacity(0.55),
+                                                        side: BorderSide(color: theme.primaryColor.withOpacity(0.6)),
+                                                        onPressed: () => _showRoundDialog(context, index),
+                                                      ),
+                                        );
+                    },
+                  ),
+          );
+  }
+
+  /// Xem lại 1 lượt đã lưu: dialog liệt kê các lá của lượt đó (ảnh + tên + xuôi/ngược).
+  void _showRoundDialog(BuildContext context, int roundIndex) {
+      if (roundIndex < 0 || roundIndex >= _closedRounds.length) return;
+      final round = _closedRounds[roundIndex];
+      final settings = context.read<SettingsProvider>();
+      final theme = settings.currentThemeData;
+      final label = round.question.isNotEmpty
+              ? round.question
+              : '${settings.tr('reading.roundDefault')} ${roundIndex + 1}';
+      showDialog(
+            context: context,
+            builder: (context) {
+                    return AlertDialog(
+                              backgroundColor: theme.backgroundColor,
+                              title: Text(label, style: TextStyle(color: theme.textColor)),
+                              content: SizedBox(
+                                          width: double.maxFinite,
+                                          child: ListView.builder(
+                                                        shrinkWrap: true,
+                                                        itemCount: round.cards.length,
+                                                        itemBuilder: (context, i) {
+                                                                        final card = round.cards[i];
+                                                                        final reversed =
+                                                                                            i < round.isReversed.length && round.isReversed[i];
+                                                                        return ListTile(
+                                                                                          leading: SizedBox(
+                                                                                                              width: 36,
+                                                                                                              height: 58,
+                                                                                                              child: TarotCardImage(card: card, fit: BoxFit.contain),
+                                                                                                            ),
+                                                                                          title: Text(card.name,
+                                                                                                                          style: TextStyle(color: theme.textColor)),
+                                                                                          subtitle: reversed
+                                                                                              ? Text(settings.tr('reading.reversed'),
+                                                                                                                             style: TextStyle(color: theme.primaryColor))
+                                                                                              : null,
+                                                                                        );
+                                                        },
+                                                      ),
+                                        ),
+                              actions: [
+                                          TextButton(
+                                                        onPressed: () => Navigator.pop(context),
+                                                        child: Text(settings.tr('common.close'),
+                                                                                    style: TextStyle(color: theme.primaryColor))
+                                                      ),
+                                        ],
+                            );
+            },
+          );
+  }
+  
+                                /// Thumbnail lá bài trong khay: PC 100 rộng (gần bằng lá trên
   /// bàn), phone/tablet 64 rộng, tỉ lệ 5:8. Ảnh lá hiện TRỌN
   /// (contain, nền đen) — ảnh gốc 7:12, cover cắt mất tên lá.
   /// Mỗi ô có key riêng (theo id lá) để đo rect làm điểm đến của
-  /// flight về khay; ô đang bay về thì ẩn đi, hiện lại đúng lúc
+/// flight về khay; ô đang bay về thì ẩn đi, hiện lại đúng lúc
   /// lá đáp xuống (cùng rect nên không thấy ngắt cảnh). Khay KHÔNG
   /// có lá nào được chọn (lá trên sân khấu không nằm trong khay) nên
   /// mọi ô đều dùng viền thường, không viền vàng.
