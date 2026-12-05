@@ -2200,7 +2200,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         child: Stack(
           clipBehavior: Clip.none,
           children: [
-        child: ClipRRect(
+        ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: AspectRatio(
             aspectRatio: 5 / 8,
