@@ -9,6 +9,7 @@ import '../../core/display_labels.dart';
 import '../../core/responsive.dart';
 import '../../core/translation_service.dart';
 import '../../data/models/tarot_card.dart';
+import '../../data/models/tarot_reading.dart';
 import '../../data/models/user_preferences.dart';
 import '../../logic/deck_provider.dart';
 import '../../logic/reading_provider.dart';
@@ -86,6 +87,8 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   // Lá đang được đọc (panel giải nghĩa bên phải hiện nội dung của
   // lá này). -1 = chưa chọn lá nào, chỉ nhìn bàn.
   int _selectedCardIndex = -1;
+  final List<ReadingRound> _closedRounds = [];
+  String? _deleteArmedCardKey;
   bool _showSelectionPanel = false; // Trạng thái mở khay chọn bài từ xấp bài
   TarotSuit _selectedSuit = TarotSuit.major; // Nhóm bài được chọn mặc định ban đầu là Ẩn Chính
   String? _lastDrawnId; // Lá vừa rút: bay từ xấp bài vào vị trí đọc trên màn hình (desktop) / bay lên (phone)
@@ -251,6 +254,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   void _selectCard(int index) {
     final drawnCards = context.read<ReadingProvider>().drawnCards;
     if (index < 0 || index >= drawnCards.length) return;
+    if (_deleteArmedCardKey != null) {
+      setState(() => _deleteArmedCardKey = null);
+    }
     if (index == _selectedCardIndex) return; // Đang đọc lá này rồi.
     final outgoing = _currentStageCard();
     final flight =
@@ -274,6 +280,65 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       _selectedCardIndex = -1;
       _lastDrawnId = null;
     });
+  }
+  void _clearTable(ReadingProvider readingProvider, {bool openPicker = false}) {
+    readingProvider.startManualReading(readingProvider.currentReadingTitle);
+    setState(() {
+      _selectedCardIndex = -1;
+      _showSelectionPanel = openPicker;
+      _lastDrawnId = null;
+      _deleteArmedCardKey = null;
+    });
+  }
+
+  void _reshuffle(ReadingProvider readingProvider) {
+    final drawnCards = readingProvider.drawnCards;
+    if (drawnCards.isEmpty) return;
+    final settings = context.read<SettingsProvider>();
+    _closedRounds.add(ReadingRound(
+      question: '${settings.tr('reading.roundDefault')} ${_closedRounds.length + 1}',
+      date: DateTime.now(),
+      cards: List.from(drawnCards),
+      isReversed: List.from(readingProvider.isReversedStates),
+      ));
+    _clearTable(readingProvider, openPicker: true);
+  }
+
+  List<ReadingRound>? _buildRoundsForSave() {
+    if (_closedRounds.isEmpty) return null;
+    final rounds = List<ReadingRound>.from(_closedRounds);
+    final readingProvider = context.read<ReadingProvider>();
+    final settings = context.read<SettingsProvider>();
+    final drawnCards = readingProvider.drawnCards;
+    if (drawnCards.isNotEmpty) {
+      rounds.add(ReadingRound(
+        question: '${settings.tr('reading.roundDefault')} ${rounds.length + 1}',
+        date: DateTime.now(),
+        cards: List.from(drawnCards),
+        isReversed: List.from(readingProvider.isReversedStates),
+        ));
+    }
+    return rounds;
+  }
+
+  void _deleteTrayCard(int drawnIndex) {
+    final drawnCards = context.read<ReadingProvider>().drawnCards;
+    if (drawnIndex < 0 || drawnIndex >= drawnCards.length) return;
+    final deletedKey = _cardKey(drawnCards[drawnIndex]);
+    setState(() {
+      if (drawnIndex == _selectedCardIndex) {
+        _selectedCardIndex = drawnCards.length > 1
+              ? (drawnIndex < drawnCards.length - 1 ? drawnIndex : drawnIndex - 1)
+      : -1;
+      } else if (drawnIndex < _selectedCardIndex) {
+        _selectedCardIndex = -1;
+      }
+    if (_lastDrawnId == deletedKey) _lastDrawnId = null;
+      _deleteArmedCardKey = null;
+      _trayItemKeys.remove(deletedKey);
+      _stageCardKeys.remove(deletedKey);
+    });
+    context.read<ReadingProvider>().removeCardFromReading(drawnIndex);
   }
 
   /// Khóa định danh một lá bài trong màn trải (§63): lá local có
@@ -386,41 +451,32 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
           IconButton(
             icon: const Icon(Icons.delete_sweep),
             tooltip: settings.tr('reading.clearCards'),
-            onPressed: () {
-              readingProvider.startManualReading(readingProvider.currentReadingTitle);
-              setState(() {
-                _selectedCardIndex = -1;
-                _showSelectionPanel = false;
-                _lastDrawnId = null;
-              });
-            },
+        onPressed: () => _clearTable(readingProvider),
           ),
           IconButton(
             icon: const Icon(Icons.save),
             tooltip: settings.tr('reading.saveReading'),
-            onPressed: () async {
-              if (drawnCards.isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(settings.tr('reading.saveNeedsCard'))),
-                );
-                return;
-              }
-              if (deckProvider.selectedDeck?.id != null) {
-                await readingProvider.saveCurrentReading(deckProvider.selectedDeck!.id!);
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(settings.tr('reading.savedToHistory'))),
-                  );
-                }
-              } else {
-                // Bộ chung (server) không có id local nên lượt trải
-                // không lưu vào lịch sử được (§59) — báo rõ thay vì
-                // bấm lưu mà im lặng.
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(settings.tr('reading.saveSharedDeck'))),
-                );
-              }
-            },
+        onPressed: () async {
+          if (readingProvider.drawnCards.isEmpty && _closedRounds.isEmpty) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(settings.tr('reading.saveNeedsCard'))),
+              );
+            return;
+          }
+          final sharedKey = deckProvider.selectedSharedKey;
+          final deckName = deckProvider.selectedDeck?.name;
+          await readingProvider.saveCurrentReading(
+            deckId: deckProvider.selectedDeck?.id,
+            deckKey: sharedKey,
+            deckName: deckName,
+            rounds: _buildRoundsForSave(),
+            );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(settings.tr('reading.savedToHistory'))),
+              );
+          }
+        },
           ),
         ],
       ),
