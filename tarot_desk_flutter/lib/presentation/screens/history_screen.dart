@@ -39,7 +39,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
   static const double _tileCardWidth = 96.0;
 
   /// Lá bài đầu tiên của một lượt trải bài, để hiện ở tile lịch sử.
+  /// Lá bài đầu tiên của một lượt trải bài, để hiện ở tile lịch sử.
+  /// Ưu tiên snapshot đã lưu (bộ chung / nhiều lượt), chỉ tra bảng
+  /// khi là bộ local 1 lượt (đường cũ).
   Future<TarotCardModel?> _firstCard(TarotReadingModel reading) async {
+    final snap = reading.firstCard;
+    if (snap != null) return snap;
     if (reading.cardIds.isEmpty) return null;
     final cards =
         await DatabaseHelper.instance.getCardsByIds([reading.cardIds.first]);
@@ -117,9 +122,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           fontWeight: FontWeight.bold,
                           fontSize: 14),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      settings.tr('history.date').replaceAll(
+              if ((reading.deckName ?? '').isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(
+                    reading.deckName!,
+                    style: TextStyle(
+                      color: theme.primaryColor,
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 6),
+              Text(
+                settings.tr('history.date').replaceAll(
                           '{datetime}',
                           '${reading.date.day}/${reading.date.month}/${reading.date.year} ${reading.date.hour}:${reading.date.minute}'),
                       style: TextStyle(
@@ -129,7 +146,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     Text(
                       settings
                           .tr('history.cardCount')
-                          .replaceAll('{n}', '${reading.cardIds.length}'),
+                          .replaceAll('{n}', '${reading.totalCardCount}'),
                       style: TextStyle(
                           color: theme.secondaryTextColor, fontSize: 12),
                     ),
