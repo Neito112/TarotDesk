@@ -92,18 +92,29 @@ class ReadingProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> saveCurrentReading(int deckId) async {
-    if (_drawnCards.isEmpty) return;
-
-    final cardIds = _drawnCards.map((c) => c.id ?? 0).toList();
+  /// Lưu lượt trải hiện tại vào Lịch sử.
+  /// - Bộ local: deckKey == null → lưu cardIds như cũ (không đổi hành vi).
+  /// - Bộ chung: deckKey != null → deckId = 0, cardIds = [] (không dùng),
+  ///   lưu snapshot đầy đủ tên + nghĩa + ảnh vào cards_json.
+  Future<void> saveCurrentReading({
+    int? deckId,
+    String? deckKey,
+    String? deckName,
+    List<ReadingRound>? rounds,
+  }) async {
+    if (_drawnCards.isEmpty && (rounds == null || rounds.isEmpty)) return;
+    final isShared = deckKey != null && deckKey.isNotEmpty;
     final reading = TarotReadingModel(
-      deckId: deckId,
+      deckId: isShared ? 0 : (deckId ?? 0),
       name: _currentReadingTitle,
       date: DateTime.now(),
-      cardIds: cardIds,
-      isReversedList: _isReversedStates,
+      cardIds: isShared ? <int>[] : _drawnCards.map((c) => c.id ?? 0).toList(),
+      isReversedList: List.from(_isReversedStates),
+      deckKey: isShared ? deckKey : null,
+      deckName: deckName,
+      cardsSnapshot: isShared ? List.from(_drawnCards) : const [],
+      rounds: rounds ?? const [],
     );
-
     await DatabaseHelper.instance.insertReading(reading);
     await fetchReadingsHistory();
   }
