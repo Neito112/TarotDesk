@@ -1771,6 +1771,43 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     );
   }
 
+
+  /// Tính maxCrossAxisExtent cho lưới desktop để toàn bộ hàng lá vừa khít
+  /// chiều cao còn lại (không cắt, không cần cuộn) — mục 5.
+  /// - Rộng lá tối đa 150 (như cũ), tối thiểu 90 (nhỏ hơn thì cho cuộn như cũ).
+  /// - Công thức: số cột ở cỡ tối đa → số hàng → chiều cao cần.
+  ///   Nếu vượt chiều cao còn lại thì co rộng lá theo tỉ lệ để vừa.
+  /// - Trừ 2 khe (12px) làm biên an toàn: rộng lá thật của delegate có thể
+  ///   vượt maxCrossAxisExtent ~1 khe (do delegate chia đều phần dư chiều rộng
+  ///   cho các cột), nên phải chừa biên kẻo vẫn cắt vài px ở đáy.
+  double _desktopCardExtent({
+      required double availableWidth,
+      required double availableHeight,
+      required int cardCount,
+  }) {
+      const double spacing = 6.0;
+      const double aspectRatio = 0.625; // 5:8
+      const double maxExtent = 150.0;
+      const double minExtent = 90.0;
+      if (cardCount <= 0 || !availableHeight.isFinite || availableHeight <= 0) {
+            return maxExtent;
+      }
+      // Số cột ở cỡ tối đa (cùng cách tính của SliverGridDelegateWithMaxCrossAxisExtent).
+      var cols = (availableWidth / (maxExtent + spacing)).floor();
+      if (cols < 1) cols = 1;
+      // Rộng lá thật ở cỡ tối đa (delegate chia đều phần dư chiều rộng).
+      final tileW = (availableWidth - (cols - 1) * spacing) / cols;
+      // Số hàng + chiều cao lưới cần.
+      final rows = (cardCount / cols).ceil();
+      final needH = rows * (tileW / aspectRatio) + (rows - 1) * spacing;
+      if (needH <= availableHeight) return maxExtent;
+      // Co: rộng lá để `rows` hàng vừa đúng chiều cao còn lại,
+      // trừ 2 khe làm biên an toàn (xem ghi chú ở trên).
+      final wFit =
+              ((availableHeight - (rows - 1) * spacing) * aspectRatio / rows) -
+                  2 * spacing;
+      return wFit.clamp(minExtent, maxExtent);
+  }
   /// Lưới bài: phone 4 cột, tablet 5 cột, desktop 12 cột (gọn ở 4K),
   /// tỉ lệ 5:8. Desktop 12 cột để 2 hàng lá hiện trọn trong panel:
   /// 10 cột thì lá cao ~200px, 2 hàng ~407px, vượt chiều cao lưới
@@ -1784,12 +1821,26 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   /// Desktop dùng MaxCrossAxisExtent (tối đa ~150px/lá) thay cho
   /// số cột cố định — lưới tự tính số cột theo chiều rộng thật
   /// nhận được, không bao giờ tràn ngang dù cửa sổ rộng bao nhiêu.
+
+  /// §69 (mục 5): desktop TỰ CO lá theo chiều cao thật còn lại —
+  /// LayoutBuilder lấy chiều cao còn lại của lưới; nếu 2 hàng lá ở cỡ
+  /// 150px vượt chiều cao thì giảm maxCrossAxisExtent theo tỉ lệ để
+  /// toàn bộ hàng vừa khít, không cắt, không cần cuộn. Rộng lá tối
+  /// thiểu 90px — nhỏ hơn thì giữ 90px và cho cuộn như cũ.
   Widget _buildCardGrid(List<TarotCardModel> cards, ReadingProvider readingProvider, dynamic theme) {
-    final SliverGridDelegate gridDelegate;
-    if (Responsive.isDesktop(context)) {
-      // PC: rộng bao nhiêu cũng vừa — tự tính số cột theo bề rộng thật.
-      gridDelegate = const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 150,
+      return LayoutBuilder(
+            builder: (context, constraints) {
+                    final SliverGridDelegate gridDelegate;
+                    if (Responsive.isDesktop(context)) {
+                              // PC: rộng bao nhiêu cũng vừa — tự tính số cột theo bề rộng thật,
+                              // và tự co lá theo chiều cao thật còn lại (mục 5).
+                              final extent = _desktopCardExtent(
+                                          availableWidth: constraints.maxWidth,
+                                          availableHeight: constraints.maxHeight,
+                                          cardCount: cards.length,
+                                        );
+                              gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+                                          maxCrossAxisExtent: extent,
         childAspectRatio: 0.625, // 5:8
         crossAxisSpacing: 6,
         mainAxisSpacing: 6,
@@ -1870,6 +1921,8 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         },
       ),
     );
+            },
+          );
   }
 
   /// Khay bài đã rút ở dưới cùng — section riêng, cao CỐ ĐỊNH
