@@ -28,13 +28,15 @@ class DatabaseHelper {
       initializeDatabaseFactory();
       return await openDatabase(
         filePath,
-        version: 5,
+        version: 6,
         onCreate: _createDB,
         onUpgrade: (db, oldVersion, newVersion) async {
-          await db.execute('DROP TABLE IF EXISTS TarotReadings');
-          await db.execute('DROP TABLE IF EXISTS TarotCards');
-          await db.execute('DROP TABLE IF EXISTS TarotDecks');
-          await _createDB(db, newVersion);
+          if (oldVersion < 6) {
+          await db.execute("ALTER TABLE TarotReadings ADD COLUMN deck_key TEXT");
+          await db.execute("ALTER TABLE TarotReadings ADD COLUMN deck_name TEXT");
+          await db.execute("ALTER TABLE TarotReadings ADD COLUMN cards_json TEXT");
+          await db.execute("ALTER TABLE TarotReadings ADD COLUMN rounds_json TEXT");
+        }
         },
       );
     }
@@ -55,14 +57,16 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: 5,
+      version: 6,
       onCreate: _createDB,
       onUpgrade: (db, oldVersion, newVersion) async {
-        // Xóa toàn bộ DB cũ và tạo lại với bộ bài 78 lá đầy đủ
-        await db.execute('DROP TABLE IF EXISTS TarotReadings');
-        await db.execute('DROP TABLE IF EXISTS TarotCards');
-        await db.execute('DROP TABLE IF EXISTS TarotDecks');
-        await _createDB(db, newVersion);
+        // §69 v5 -> v6: thêm 4 cột cho bộ chung + nhiều lượt (KHÔNG DROP bảng)
+        if (oldVersion < 6) {
+          await db.execute("ALTER TABLE TarotReadings ADD COLUMN deck_key TEXT");
+          await db.execute("ALTER TABLE TarotReadings ADD COLUMN deck_name TEXT");
+          await db.execute("ALTER TABLE TarotReadings ADD COLUMN cards_json TEXT");
+          await db.execute("ALTER TABLE TarotReadings ADD COLUMN rounds_json TEXT");
+        }
       },
     );
   }
@@ -96,7 +100,11 @@ class DatabaseHelper {
         name TEXT NOT NULL,
         date TEXT NOT NULL,
         card_ids TEXT NOT NULL,
-        is_reversed_list TEXT
+        is_reversed_list TEXT,
+    deck_key TEXT,
+    deck_name TEXT,
+    cards_json TEXT,
+    rounds_json TEXT
       )
     ''');
 
