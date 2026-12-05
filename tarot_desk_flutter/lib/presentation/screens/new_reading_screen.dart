@@ -2104,5 +2104,10 @@ TarotSuit _getCardSuit(TarotCardModel card) {
   if (RegExp(r'c\d+').hasMatch(path)) return TarotSuit.cups;
   if (RegExp(r's\d+').hasMatch(path)) return TarotSuit.swords;
   if (RegExp(r'p\d+').hasMatch(path)) return TarotSuit.pentacles;
-  return TarotSuit.major; // Fallback
+  final words = card.name.toLowerCase().split(RegExp(r'[^a-zà-ỹ0-9]+')).where((w) => w.isNotEmpty).toSet();
+  if (words.intersection({'wand', 'wands', 'gậy'}).isNotEmpty) { return TarotSuit.wands; }
+  if (words.intersection({'sword', 'swords', 'kiếm'}).isNotEmpty) { return TarotSuit.swords; }
+  if (words.intersection({'cup', 'cups', 'cốc'}).isNotEmpty) { return TarotSuit.cups; }
+  if (words.intersection({'coin', 'coins', 'pentacle', 'pentacles', 'xu', 'tiền'}).isNotEmpty) { return TarotSuit.pentacles; }
+  return TarotSuit.major;
 }
