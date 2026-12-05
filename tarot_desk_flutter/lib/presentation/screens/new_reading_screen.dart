@@ -958,6 +958,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                 thumbVisibility: true,
                 child: SingleChildScrollView(
                   controller: _meaningScrollController,
+                  padding: const EdgeInsets.only(right: 16.0),
                   child: SelectionArea(
                     child: LocalizedCardMeaning(
                       card: activeCard,
