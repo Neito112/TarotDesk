@@ -54,9 +54,9 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
       duration: const Duration(seconds: 1),
     )..repeat();
     _controller.addListener(_tick);
-    // 32 cụm khói, tuổi ban đầu ngẫu nhiên để khói đã "đang bay"
+    // 48 cụm khói, tuổi ban đầu ngẫu nhiên để khói đã "đang bay"
     // ngay từ khung hình đầu (không phải chờ sinh từ đáy).
-    for (int i = 0; i < 32; i++) {
+    for (int i = 0; i < 48; i++) {
       _puffs.add(_newPuff(initialAge: _random.nextDouble()));
     }
   }
@@ -67,12 +67,12 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
       age: initialAge,
       // Vòng đời 7–14 giây: khói bay chậm, thong thả như trầm.
       lifetime: 7 + _random.nextDouble() * 7,
-      // Bán kính theo tỉ lệ hộp chứa: sinh nhỏ (1.2–3.2%),
-      // nở to gấp ~2.5 lần khi tan (4–8%) — đủ nhỏ để là dải
+      // Bán kính theo tỉ lệ hộp chứa: sinh nhỏ (2–4.5%),
+      // nở to gấp ~2.5 lần khi tan (6–11%) — đủ nhỏ để là dải
       // khói mảnh, không thành đám mây tròn lớn.
-      startRadiusFrac: 0.012 + _random.nextDouble() * 0.02,
-      endRadiusFrac: 0.04 + _random.nextDouble() * 0.04,
-      maxOpacity: 0.05 + _random.nextDouble() * 0.10,
+      startRadiusFrac: 0.02 + _random.nextDouble() * 0.025,
+      endRadiusFrac: 0.06 + _random.nextDouble() * 0.05,
+      maxOpacity: 0.15 + _random.nextDouble() * 0.20,
       // Uốn lượn ngang: biên độ 1–4% chiều rộng, tần số 0.5–1.5
       // vòng trong một đời khói, pha ngẫu nhiên.
       swayAmpFrac: 0.01 + _random.nextDouble() * 0.03,
