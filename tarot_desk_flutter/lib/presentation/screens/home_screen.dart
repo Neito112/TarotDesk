@@ -488,6 +488,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 tarotPush(context, '/settings');
               },
             ),
+            const SizedBox(width: 8),
+            // Logo thương hiệu N ở góc phải header (nhận diện thương hiệu).
+            Image.asset(
+              'assets/images/n_logo.webp',
+              width: 32,
+              height: 32,
+              fit: BoxFit.contain,
+          ),
           ],
         ),
       ],
@@ -941,3 +949,5 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
+
+const SizedBox(width: 8)
