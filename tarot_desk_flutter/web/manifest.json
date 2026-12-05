@@ -1,11 +1,11 @@
 {
-    "name": "tarot_desk_flutter",
-    "short_name": "tarot_desk_flutter",
+    "name": "TarotDesk",
+    "short_name": "TarotDesk",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#210243",
+    "theme_color": "#210243",
+    "description": "TarotDesk - Không Gian Giải Nghĩa Bài Tarot Cá Nhân",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
