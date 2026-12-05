@@ -242,6 +242,7 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
       );
 
 
+  }
   Widget _buildActiveCardDetail(TarotCardModel card, dynamic theme) {
     final settings = context.read<SettingsProvider>();
     final isWide = !Responsive.isPhone(context);
