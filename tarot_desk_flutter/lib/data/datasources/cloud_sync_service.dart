@@ -292,6 +292,25 @@ class CloudSyncService {
       final reading = _tryParseReading(raw);
       if (reading == null) continue;
       // Remap the deck: skip readings whose deck is unknown here.
+      // §69: lượt bộ chung (deck_id = 0) không có deck local tương ứng —
+      // giữ lại nhờ snapshot (cards_json / rounds_json), không cần remap id.
+      if (reading.deckId == 0 && reading.isSharedDeck) {
+        final key = '${reading.name}|||${reading.date.toIso8601String()}';
+        if (existingReadingKeys.contains(key)) continue;
+        await db.insertReading(TarotReadingModel(
+          deckId: 0,
+          name: reading.name,
+          date: reading.date,
+          cardIds: reading.cardIds,
+          isReversedList: reading.isReversedList,
+          deckKey: reading.deckKey,
+          deckName: reading.deckName,
+          cardsSnapshot: reading.cardsSnapshot,
+          rounds: reading.rounds,
+        ));
+        existingReadingKeys.add(key);
+        continue;
+      }
       final newDeckId = deckIdMap[reading.deckId];
       if (newDeckId == null) continue;
 
