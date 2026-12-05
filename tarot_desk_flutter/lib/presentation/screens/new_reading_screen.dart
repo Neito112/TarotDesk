@@ -914,15 +914,51 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       );
     }
     // Ấn vào lá trên sân khấu: thu lá xuống khay (bảo toàn số
-    // lượng lá — một lá chỉ ở đúng một nơi). Tooltip hiện khi
-    // rê chuột qua lá.
-    return Tooltip(
-      message: settings.tr('reading.tapToCollect'),
-      child: GestureDetector(
-        onTap: _collectStageCard,
-        child: animated,
-      ),
-    );
+  // lượng lá — một lá chỉ ở đúng một nơi). Tooltip hiện khi
+      // rê chuột qua lá.
+      // Long-press lá trên sân khấu: vũ trang nút × để xóa lá đó (mục 4);
+      // bấm lại vào lá đang chờ xóa → chỉ gỡ trạng thái.
+      final isArmed = _deleteArmedCardKey != null &&
+              _deleteArmedCardKey == _cardKey(activeCard);
+      return Tooltip(
+            message: settings.tr('reading.tapToCollect'),
+            child: GestureDetector(
+                    onTap: () {
+                              if (isArmed) {
+                                          setState(() => _deleteArmedCardKey = null);
+                                          return;
+                              }
+                              _collectStageCard();
+                    },
+                    onLongPress: () {
+                              setState(() => _deleteArmedCardKey = _cardKey(activeCard));
+                    },
+                    child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                          animated,
+                                          if (isArmed)
+                                            Positioned(
+                                                            top: -10,
+                                                            right: -10,
+                                                            child: GestureDetector(
+                                                                              onTap: () => _deleteTrayCard(_selectedCardIndex),
+                                                                              child: Container(
+                                                                                                  width: 32,
+                                                                                                  height: 32,
+                                                                                                  decoration: BoxDecoration(
+                                                                                                                        color: Colors.red,
+                                                                                                                        shape: BoxShape.circle,
+                                                                                                                        border: Border.all(color: Colors.white, width: 1.5),
+                                                                                                                      ),
+                                                                                                  child: const Icon(Icons.close, color: Colors.white, size: 20),
+                                                                                                ),
+                                                                            ),
+                                                          ),
+                                        ],
+                            ),
+                  ),
+          );
   }
 
   Widget _buildDesktopEmptyHint(dynamic theme, {bool hasDrawnCards = false}) {
@@ -1407,37 +1443,71 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     final settings = context.watch<SettingsProvider>();
     final cardHeight = cardWidth * 8 / 5;
     // Ấn vào lá trên sân khấu: thu lá xuống khay (bảo toàn số
-    // lượng lá — một lá chỉ ở đúng một nơi).
-    return Tooltip(
-      message: settings.tr('reading.tapToCollect'),
-      child: GestureDetector(
-        onTap: _collectStageCard,
-        child: TweenAnimationBuilder<double>(
-      key: ValueKey(_cardKey(activeCard)),
-      tween: Tween<double>(begin: 0.0, end: 1.0),
-      duration: const Duration(milliseconds: 450),
-      curve: Curves.easeOutCubic,
-      builder: (context, animValue, child) {
-        return Transform.translate(
-          offset: Offset(0, 120 * (1.0 - animValue)),
-          child: Transform.scale(
-            scale: 0.6 + (0.4 * animValue),
-            child: child,
-          ),
-        );
-      },
-      child: RepaintBoundary(
-        child: SizedBox(
-          width: cardWidth,
-          height: cardHeight,
-          child: _cardFrame(activeCard, theme, cardWidth),
-        ),
-      ),
-        ),
-      ),
-    );
+  // lượng lá — một lá chỉ ở đúng một nơi).
+      // Long-press: vũ trang nút × để xóa lá đó (mục 4).
+      final isArmed = _deleteArmedCardKey != null &&
+              _deleteArmedCardKey == _cardKey(activeCard);
+      return Tooltip(
+            message: settings.tr('reading.tapToCollect'),
+            child: GestureDetector(
+                    onTap: () {
+                              if (isArmed) {
+                                          setState(() => _deleteArmedCardKey = null);
+                                          return;
+                              }
+                              _collectStageCard();
+                    },
+                    onLongPress: () {
+                              setState(() => _deleteArmedCardKey = _cardKey(activeCard));
+                    },
+                    child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                          TweenAnimationBuilder<double>(
+                                                        key: ValueKey(_cardKey(activeCard)),
+                                                        tween: Tween<double>(begin: 0.0, end: 1.0),
+                                                        duration: const Duration(milliseconds: 450),
+                                                        curve: Curves.easeOutCubic,
+                                                        builder: (context, animValue, child) {
+                                                                        return Transform.translate(
+                                                                                          offset: Offset(0, 120 * (1.0 - animValue)),
+                                                                                          child: Transform.scale(
+                                                                                                              scale: 0.6 + (0.4 * animValue),
+                                                                                                              child: child,
+                                                                                                            ),
+                                                                                        );
+                                                        },
+                                                        child: RepaintBoundary(
+                                                                        child: SizedBox(
+                                                                                          width: cardWidth,
+                                                                                          height: cardHeight,
+                                                                                          child: _cardFrame(activeCard, theme, cardWidth),
+                                                                                        ),
+                                                                      ),
+                                                      ),
+                                          if (isArmed)
+                                            Positioned(
+                                                            top: -10,
+                                                            right: -10,
+                                                            child: GestureDetector(
+                                                                              onTap: () => _deleteTrayCard(_selectedCardIndex),
+                                                                              child: Container(
+                                                                                                  width: 32,
+                                                                                                  height: 32,
+                                                                                                  decoration: BoxDecoration(
+                                                                                                                        color: Colors.red,
+                                                                                                                        shape: BoxShape.circle,
+                                                                                                                        border: Border.all(color: Colors.white, width: 1.5),
+                                                                                                                      ),
+                                                                                                  child: const Icon(Icons.close, color: Colors.white, size: 20),
+                                                                                                ),
+                                                                            ),
+                                                          ),
+                                          ],
+                              ),
+                    ),
+            );
   }
-
   /// Khung lá bài: viền vàng + glow, tỉ lệ 5:8. Ảnh lá hiện TRỌN
   /// (BoxFit.contain, nền đen) vì ảnh gốc 7:12 hẹp hơn khung 5:8
   /// — cover cắt mất đầu/cuối tranh và chữ tên lá ở chân lá.
