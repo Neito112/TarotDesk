@@ -1846,7 +1846,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         color: Colors.black.withOpacity(0.55),
         border: Border(top: BorderSide(color: theme.glassBorderColor, width: 0.5)),
       ),
-      child: DragTarget<TarotCardModel>(
+    child: Row(children: [Expanded(child: DragTarget<TarotCardModel>(
         onWillAccept: (data) => data != null,
         onAccept: (data) {
           // Kéo thả 1 lá bài mới từ khay chọn bài xuống: rút lá đó
@@ -1863,20 +1863,92 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                 scrollDirection: Axis.horizontal,
                 physics: const AlwaysScrollableScrollPhysics(),
                 itemCount: trayIndices.length,
-                itemBuilder: (context, index) {
-                  final card = drawnCards[trayIndices[index]];
-
-                  return GestureDetector(
-                    onTap: () => _selectCard(trayIndices[index]),
-                    child: _buildBottomTrayItem(card, theme, trayThumbWidth),
-                  );
-                },
+          itemBuilder: (context, index) {
+            final drawnIndex = trayIndices[index];
+            final card = drawnCards[drawnIndex];
+            return GestureDetector(
+              onTap: () {
+                if (_deleteArmedCardKey == _cardKey(card)) {
+                  setState(() => _deleteArmedCardKey = null);
+                  return;
+                }
+                _selectCard(drawnIndex);
+              },
+              onLongPress: () => setState(() => _deleteArmedCardKey = _cardKey(card)),
+              child: _buildBottomTrayItem(card, theme, trayThumbWidth, drawnIndex),
+              );
+          },
               ),
             ),
           );
         },
-      ),
+    ),
+                                   ),
+                          _buildTrayActions(theme, readingProvider),
+                          ],
+               ),
     );
+  }
+
+  Widget _buildTrayActions(dynamic theme, ReadingProvider readingProvider) {
+    final settings = context.read<SettingsProvider>();
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(color: theme.glassBorderColor, width: 0.5),
+          ),
+        ),
+      padding: const EdgeInsets.symmetric(horizontal:  8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _buildTrayActionButton(
+            theme,
+            icon: Icons.delete_sweep,
+            label: settings.tr('reading.clearAllCards'),
+            onPressed: () => _clearTable(readingProvider),
+            ),
+          const SizedBox(height: 8),
+          _buildTrayActionButton(
+            theme,
+            icon: Icons.shuffle,
+            label: settings.tr('reading.reshuffle'),
+            onPressed: () => _reshuffle(readingProvider),
+            ),
+          ],
+        ),
+      );
+  }
+
+  Widget _buildTrayActionButton(
+    dynamic theme, {
+      required IconData icon,
+      required String label,
+      required VoidCallback onPressed,
+    }) {
+    return SizedBox(
+      width: 116,
+      height: _isDesktop ? 48 : 40,
+      child: OutlinedButton.icon(
+        onPressed: onPressed,
+        icon: Icon(icon, size: 18, color: theme.primaryColor),
+        label: Text(
+          label,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: _isDesktop ? 13 : 12,
+            ),
+          overflow: TextOverflow.ellipsis,
+          ),
+        style: OutlinedButton.styleFrom(
+          side: BorderSide(color: theme.primaryColor.withOpacity(0.6)),
+          backgroundColor: Colors.black.withOpacity(0.45),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(8),
+            ),
+          ),
+        ),
+      );
   }
 
   /// Thumbnail lá bài trong khay: PC 100 rộng (gần bằng lá trên
@@ -1888,10 +1960,12 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   /// có lá nào được chọn (lá trên sân khấu không nằm trong khay) nên
   /// mọi ô đều dùng viền thường, không viền vàng.
   Widget _buildBottomTrayItem(
-      TarotCardModel card, dynamic theme, double width) {
+      TarotCardModel card, dynamic theme, double width, int drawnIndex) {
     // Mỗi lá trong khay có display list riêng: đổi lá chọn /
     // cuộn khay không vẽ lại các lá còn lại.
     final isFlyingToTray = _trayFlight != null && _isSameCard(_trayFlight!.card, card);
+    final isArmed = _deleteArmedCardKey != null && _deleteArmedCardKey == _cardKey(card);
+    final settings = context.read<SettingsProvider>();
     return RepaintBoundary(
       key: _trayItemKeys.putIfAbsent(_cardKey(card), () => GlobalKey()),
       child: Opacity(
@@ -1907,10 +1981,13 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
           color: Colors.black,
           borderRadius: BorderRadius.circular(4),
           border: Border.all(
-            color: theme.glassBorderColor,
-            width: 1,
+            color: isArmed ? Colors.red : theme.glassBorderColor,
+            width: isArmed ? 2 : 1,
           ),
         ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
         child: ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: AspectRatio(
@@ -1918,6 +1995,29 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
             child: TarotCardImage(card: card, fit: BoxFit.contain),
           ),
         ),
+                if (isArmed)
+            Positioned(
+              top: -8,
+              right: -8,
+              child: GestureDetector(
+                onTap: () => _deleteTrayCard(drawnIndex),
+                child: Tooltip(
+                  message: settings.tr('reading.deleteCard'),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      color: Colors.red,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                      ),
+                    child: const Icon(Icons.close, size: 18, color: Colors.white),
+                    ),
+                  ),
+                ),
+              ),
+        ],
+          ),
         ),
       ),
     );
