@@ -1304,7 +1304,21 @@ class AppStrings {
       AppLanguage.ko: "리딩 테이블 변경",
       AppLanguage.ja: "リーディングテーブルを変更",
     },
-    'reading.clearCards': {
+    'reading.cardUnit': {
+    AppLanguage.vi: "lá",
+    AppLanguage.en: "cards",
+    AppLanguage.zh: "张牌",
+    AppLanguage.ko: "장",
+    AppLanguage.ja: "枚",
+  },
+  'reading.clearAllCards': {
+    AppLanguage.vi: "Xóa hết",
+    AppLanguage.en: "Clear all",
+    AppLanguage.zh: "全部清除",
+    AppLanguage.ko: "모두 지우기",
+    AppLanguage.ja: "すべて消す",
+  },
+  'reading.clearCards': {
       AppLanguage.vi: "Xóa hết lá bài đang chọn",
       AppLanguage.en: "Clear all drawn cards",
       AppLanguage.zh: "清除所有已抽的牌",
@@ -1367,7 +1381,14 @@ class AppStrings {
       AppLanguage.ko: "카드가 트레이로 거두어졌습니다 — 트레이의 카드를 탭하면 다시 볼 수 있고,\\n덱을 탭하면 더 뽑을 수 있습니다.",
       AppLanguage.ja: "カードをトレイにしまいました — トレイのカードをタップするともう一度見られます。\\nデッキをタップするとさらに引けます。",
     },
-    'reading.emptyHintDesktop': {
+    'reading.deleteCard': {
+    AppLanguage.vi: "Xóa lá này",
+    AppLanguage.en: "Delete this card",
+    AppLanguage.zh: "删除这张牌",
+    AppLanguage.ko: "이 카드 삭제",
+    AppLanguage.ja: "このカードを削除",
+  },
+  'reading.emptyHintDesktop': {
       AppLanguage.vi: "Chạm vào xấp bài góc trên-trái để bắt đầu chọn.",
       AppLanguage.en: "Tap the deck in the top-left corner to start choosing.",
       AppLanguage.zh: "点按左上角的牌堆开始选牌。",
@@ -1423,7 +1444,28 @@ class AppStrings {
       AppLanguage.ko: "리딩 이름 바꾸기",
       AppLanguage.ja: "リーディングの名前を変更",
     },
-    'reading.saveNeedsCard': {
+    'reading.reshuffle': {
+    AppLanguage.vi: "Xáo lại",
+    AppLanguage.en: "Reshuffle",
+    AppLanguage.zh: "重新洗牌",
+    AppLanguage.ko: "다시 섞기",
+    AppLanguage.ja: "シャッフル",
+  },
+  'reading.reversed': {
+    AppLanguage.vi: "Ngược",
+    AppLanguage.en: "Reversed",
+    AppLanguage.zh: "逆位",
+    AppLanguage.ko: "역방향",
+    AppLanguage.ja: "逆位置",
+  },
+  'reading.roundDefault': {
+    AppLanguage.vi: "Lượt",
+    AppLanguage.en: "Round",
+    AppLanguage.zh: "轮",
+    AppLanguage.ko: "라운드",
+    AppLanguage.ja: "ラウンド",
+  },
+  'reading.saveNeedsCard': {
       AppLanguage.vi: "Vui lòng chọn ít nhất một lá bài trước khi lưu!",
       AppLanguage.en: "Please draw at least one card before saving!",
       AppLanguage.zh: "保存前请至少抽一张牌！",
@@ -1444,13 +1486,7 @@ class AppStrings {
       AppLanguage.ko: "리딩 결과가 기록에 저장되었습니다!",
       AppLanguage.ja: "リーディング結果を履歴に保存しました！",
     },
-    'reading.saveSharedDeck': {
-      AppLanguage.vi: "Lượt trải bài dùng bộ chung không lưu vào Lịch Sử được.",
-      AppLanguage.en: "Readings with a shared deck can't be saved to History.",
-      AppLanguage.zh: "使用共享牌组的占卜无法保存到历史记录。",
-      AppLanguage.ko: "공유 덱으로 진행한 리딩은 기록에 저장할 수 없습니다.",
-      AppLanguage.ja: "共有デッキでのリーディングは履歴に保存できません。",
-    },
+    // §69: reading.saveSharedDeck đã xóa (không còn dùng).
     'reading.selectCard': {
       AppLanguage.vi: "Chọn lá bài",
       AppLanguage.en: "Choose a card",
