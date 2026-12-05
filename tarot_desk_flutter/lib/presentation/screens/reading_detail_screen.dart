@@ -34,7 +34,10 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
   List<TarotCardModel> _cards = [];
   bool _isLoading = true;
   int _selectedCardIndex = 0;
-
+  int _selectedRoundIndex = 0;
+  String _deckName = '';
+  List<bool> _displayReversed = [];
+  
   @override
   void initState() {
     super.initState();
@@ -44,7 +47,15 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
   Future<void> _loadCards() async {
     final translation = context.read<TranslationService>();
     setState(() => _isLoading = true);
-    final loaded = await DatabaseHelper.instance.getCardsByIds(widget.reading.cardIds);
+    final reading = widget.reading;
+    List<TarotCardModel> loaded;
+    if (reading.rounds.isNotEmpty) {
+      loaded = List.from(reading.rounds.first.cards);
+    } else if (reading.cardsSnapshot.isNotEmpty) {
+      loaded = List.from(reading.cardsSnapshot);
+    } else {
+      loaded = await DatabaseHelper.instance.getCardsByIds(reading.cardIds);
+    }
     // WIRING (V2 display path): nạp bản dịch vĩnh viễn đã lưu của
     // bộ bài của trải bài này (ngôn ngữ hiện tại) TRƯỚC khi hiện
     // các lá, để các lá vẽ từ bản đã lưu thay vì dịch theo yêu cầu
@@ -62,7 +73,11 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
         break;
       }
     }
-    if (deck != null) {
+    String deckName = reading.deckName ?? '';
+    if (deckName.isEmpty && deck != null) {
+      deckName = deck.name;
+    }
+ if (!reading.isSharedDeck && deck != null) {
       final fullDeckCards =
           await DatabaseHelper.instance.getCardsByDeckId(deck.id!);
       await translation.preloadLocalDeck(
@@ -71,15 +86,76 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
         cards: fullDeckCards,
       );
     }
+    List<bool> reversed;
+    if (reading.rounds.isNotEmpty) {
+      reversed = List.from(reading.rounds.first.isReversed);
+    } else if (reading.cardsSnapshot.isNotEmpty) {
+      reversed = List<bool>.filled(loaded.length, false);
+      for (var i = 0; i < loaded.length && i < reading.isReversedList.length; i++) {
+        reversed[i] = reading.isReversedList[i];
+      }
+    } else {
+      reversed = List.from(reading.isReversedList);
+    }
     if (mounted) {
       setState(() {
         _cards = loaded;
+        _deckName = deckName;
+        _selectedRoundIndex = 0;
+        _displayReversed = reversed;
         _isLoading = false;
         _selectedCardIndex = 0;
       });
     }
   }
 
+    void _showRound(int index) {
+      final rounds = widget.reading.rounds;
+      if (index < 0 || index >= rounds.length) return;
+      setState(() {
+        _selectedRoundIndex = index;
+        _cards = List.from(rounds[index].cards);
+        _displayReversed = List.from(rounds[index].isReversed);
+        _selectedCardIndex = 0;
+      });
+    }
+  
+  Widget _buildRoundChips(dynamic theme) {
+    final settings = context.watch<SettingsProvider>();
+    final rounds = widget.reading.rounds;
+    return SizedBox(
+      height: 36,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        itemCount: rounds.length,
+        itemBuilder: (context, index) {
+          final round = rounds[index];
+          final roundDefault = settings.tr('reading.roundDefault');
+          final label = round.question.isNotEmpty
+              ? round.question
+            : '$roundDefault ${index + 1}';
+          final isSelected = _selectedRoundIndex == index;
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: Text(label),
+              selected: isSelected,
+              onSelected: (val) {
+                if (val) _showRound(index);
+              },
+              selectedColor: theme.primaryColor,
+              backgroundColor: Colors.black38,
+              labelStyle: TextStyle(
+                color: isSelected ? Colors.black87 : Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 12,
+                ),
+              ),
+            );
+        },
+        ),
+      );
+  }
   // Cùng cỡ sân khấu trong NewReading (lá lớn 175) nhưng gọn cho PC 4K:
   // desktop 190, tablet 200, phone 180 — đều 5:8.
   double _cardWidth(BuildContext context) {
@@ -130,6 +206,20 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                         ),
                       ),
                     ),
+                    if (_deckName.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Text(
+                        _deckName,
+                        style: TextStyle(
+                          color: theme.primaryColor,
+                          fontSize: isWide ? 13 : 12,
+                          fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    if (widget.reading.rounds.isNotEmpty) _buildRoundChips(theme),
+                    if (widget.reading.rounds.isNotEmpty) const SizedBox(height: 8),
                     Expanded(
                       child: _cards.isEmpty
                           ? Center(
@@ -149,10 +239,11 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                 ),
               ),
       ),
-    );
-  }
+      );
+
 
   Widget _buildActiveCardDetail(TarotCardModel card, dynamic theme) {
+    final settings = context.read<SettingsProvider>();
     final isWide = !Responsive.isPhone(context);
     final isDesktop = Responsive.isDesktop(context);
     // PC 4K gọn: giải nghĩa 14, tên lá 18; tablet 15/17; phone 15/16.
@@ -222,6 +313,19 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                           ),
                         ),
                       ),
+                      if (_displayReversed.isNotEmpty && _selectedCardIndex < _displayReversed.length && _displayReversed[_selectedCardIndex])
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            settings.tr('reading.reversed'),
+                            style: TextStyle(
+                              color: theme.primaryColor,
+                              fontSize: 13,
+                              fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                      
                     ],
                   ),
                   const SizedBox(width: 16),
@@ -241,6 +345,19 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+                  if (_displayReversed.isNotEmpty && _selectedCardIndex < _displayReversed.length && _displayReversed[_selectedCardIndex])
+                    Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Text(
+                        settings.tr('reading.reversed'),
+                        style: TextStyle(
+                          color: theme.primaryColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                  
                   const SizedBox(height: 12),
                   Expanded(child: meaningWidget),
                 ],
