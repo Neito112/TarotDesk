@@ -2776,7 +2776,7 @@ final words = card.name.toLowerCase().split(RegExp(r'[^a-zà-ỹ0-9]+')).where((
                                     if (words.intersection({'coin', 'coins', 'pentacle','pentacles', 'xu', 'tiền'}).isNotEmpty) { return TarotSuit.pentacles; }
                                     // Dự phòng: regex chỉ soi TÊN FILE (phần sau dấu / cuối), không soi
                                     // cả URL — tránh thư mục hash (/c/cN/) khớp nhầm.
-                                    final fileName = card.imagePath.toLowerCase().split('/').last;
+                                      final fileName = Uri.decodeFull(card.imagePath.toLowerCase().split('/').last);
                                                                                 if (RegExp(r'm\d+').hasMatch(fileName)) return TarotSuit.major;
                                                                                 if (RegExp(r'w\d+').hasMatch(fileName)) return TarotSuit.wands;
                                                                                 if (RegExp(r'c\d+').hasMatch(fileName)) return TarotSuit.cups;
