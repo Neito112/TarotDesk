@@ -254,9 +254,6 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   void _selectCard(int index) {
     final drawnCards = context.read<ReadingProvider>().drawnCards;
     if (index < 0 || index >= drawnCards.length) return;
-    if (_deleteArmedCardKey != null) {
-      setState(() => _deleteArmedCardKey = null);
-    }
     if (index == _selectedCardIndex) return; // Đang đọc lá này rồi.
     final outgoing = _currentStageCard();
     final flight =
@@ -287,7 +284,6 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       _selectedCardIndex = -1;
       _showSelectionPanel = openPicker;
       _lastDrawnId = null;
-      _deleteArmedCardKey = null;
     });
   }
 
@@ -334,7 +330,6 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         _selectedCardIndex = -1;
       }
     if (_lastDrawnId == deletedKey) _lastDrawnId = null;
-      _deleteArmedCardKey = null;
       _trayItemKeys.remove(deletedKey);
       _stageCardKeys.remove(deletedKey);
     });
@@ -2084,14 +2079,7 @@ SizedBox(
             final drawnIndex = trayIndices[index];
             final card = drawnCards[drawnIndex];
             return GestureDetector(
-              onTap: () {
-                if (_deleteArmedCardKey == _cardKey(card)) {
-                  setState(() => _deleteArmedCardKey = null);
-                  return;
-                }
-                _selectCard(drawnIndex);
-              },
-              onLongPress: () => setState(() => _deleteArmedCardKey = _cardKey(card)),
+              onTap: () => _selectCard(drawnIndex),
               child: _buildBottomTrayItem(card, theme, trayThumbWidth, drawnIndex),
               );
           },
@@ -2274,7 +2262,6 @@ SizedBox(
     // Mỗi lá trong khay có display list riêng: đổi lá chọn /
     // cuộn khay không vẽ lại các lá còn lại.
     final isFlyingToTray = _trayFlight != null && _isSameCard(_trayFlight!.card, card);
-    final isArmed = _deleteArmedCardKey != null && _deleteArmedCardKey == _cardKey(card);
     final settings = context.read<SettingsProvider>();
     return RepaintBoundary(
       key: _trayItemKeys.putIfAbsent(_cardKey(card), () => GlobalKey()),
@@ -2291,8 +2278,8 @@ SizedBox(
           color: Colors.black,
           borderRadius: BorderRadius.circular(4),
           border: Border.all(
-            color: isArmed ? Colors.red : theme.glassBorderColor,
-            width: isArmed ? 2 : 1,
+            color: theme.glassBorderColor,
+            width: 1,
           ),
         ),
         child: Stack(
@@ -2305,7 +2292,9 @@ SizedBox(
             child: TarotCardImage(card: card, fit: BoxFit.contain),
           ),
         ),
-                if (isArmed)
+          // §70 mục 3: nút × HIỆN LUÔN ở góc trên-phải mỗi lá trong
+            // khay (quyết của user 2026-12-06 — không giấu sau long-press).
+            // Bấm × thì xóa lá đó; bấm thường vào lá vẫn chọn lên sân khấu.
             Positioned(
               top: -8,
               right: -8,
