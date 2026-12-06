@@ -797,7 +797,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
 
                       onTapDown: (details) {
                       _deckTapDownPosition = details.globalPosition;
-                      }),
+                      },
   onTap: () {
     final tapPos = _deckTapDownPosition;
     _deckTapDownPosition = null;
