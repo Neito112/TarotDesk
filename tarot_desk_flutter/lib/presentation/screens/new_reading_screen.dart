@@ -2118,6 +2118,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   }
 
   /// Xem lại 1 lượt đã lưu: dialog liệt kê các lá của lượt đó (ảnh + tên + xuôi/ngược).
+  /// §70 mục 1: dialog ôm khít nội dung — rộng cố định 440px (không dùng
+  /// double.maxFinite: nó kéo dialog rộng bằng cả màn hình), cao ôm nội
+  /// dung nhờ shrinkWrap, lượt nhiều lá thì cuộn trong cap 62% màn hình.
   void _showRoundDialog(BuildContext context, int roundIndex) {
       if (roundIndex < 0 || roundIndex >= _closedRounds.length) return;
       final round = _closedRounds[roundIndex];
@@ -2129,14 +2132,18 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       showDialog(
             context: context,
             builder: (context) {
+              final dialogWidth =
+                min(440.0, MediaQuery.of(context).size.width - 96);
                     return AlertDialog(
                               backgroundColor: theme.backgroundColor,
                               title: Text(label, style: TextStyle(color: theme.textColor)),
-                              content: ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 480, maxHeight: 360),
-                                child: SizedBox(
-                                          width: double.maxFinite,
-                                          child: ListView.builder(
+                              content: SizedBox(
+                                width: dialogWidth,
+                                child: ConstrainedBox(
+                                          constraints: BoxConstraints(
+                                          maxHeight: MediaQuery.of(context).size.height * 0.62,
+                                            ),
+                                  child: ListView.builder(
                                                         shrinkWrap: true,
                                                         itemCount: round.cards.length,
                                                         itemBuilder: (context, i) {
