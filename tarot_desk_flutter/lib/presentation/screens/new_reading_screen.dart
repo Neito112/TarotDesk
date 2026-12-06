@@ -106,10 +106,6 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   /// tap đó có rơi lên nút × không — nếu có thì bỏ qua, để × tự xử lý).
   Offset? _cardTapDownPosition;
 
-  /// §70.1a: con trỏ chạm xuống có nằm trong nút × sân khấu không
-  /// (tap hợp lệ của × phải bắt đầu VÀ kết thúc trong nút).
-  bool _stageXDownInside = false;
-
   /// §70.1a: key để đo rect nút × sân khấu (desktop + mobile dùng chung
   /// — chỉ 1 sân khấu tồn tại tại 1 thời điểm).
 final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa lá (như _stageCardKeys) — key chung trùng trong lúc AnimatedSwitcher chuyển lá.
@@ -1057,48 +1053,27 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
             clipBehavior: Clip.none,
             children: [
               animated,
-              Positioned(
-                top: -10,
-                right: -10,
-                child: Listener(
-                  key: _stageXKeyFor(activeCard),
-                  // §70.1a: × dùng Listener thay GestureDetector — Listener
-                  // nhận sự kiện chạm trực tiếp (không qua gesture arena)
-                  // nên tap lên × luôn chạy xóa, không bị xấp/lá nuốt mất.
-                  // Chỉ xóa khi tap bắt đầu VÀ kết thúc trong nút.
-                  onPointerDown: (details) {
-                    final box = _stageXKeyFor(activeCard).currentContext?.findRenderObject() as RenderBox?;
-                    _stageXDownInside = box != null &&
-                        box.hasSize &&
-                      box.size.contains(box.globalToLocal(details.position));
-                  },
-                  onPointerUp: (details) {
-                    final wasInside = _stageXDownInside;
-                    _stageXDownInside = false;
-                    if (!wasInside) return;
-                    final box = _stageXKeyFor(activeCard).currentContext?.findRenderObject() as RenderBox?;
-                    if (box == null || !box.hasSize) return;
-                    if (!box.size.contains(box.globalToLocal(details.position))) return;
-                    _deleteStageCard(activeCard);
-                  },
-                  onPointerCancel: (_) {
-                    _stageXDownInside = false;
-                  },
-                  child: Tooltip(
-                    message: settings.tr('reading.deleteCard'),
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.5),
-                        ),
-                      child: const Icon(Icons.close, color: Colors.white, size: 20),
-                      ),
-                    ),
-                  ),
-                ),
+Positioned(
+  top: -10,
+  right: -10,
+  child: GestureDetector(
+    key: _stageXKeyFor(activeCard),
+    onTap: () => _deleteStageCard(activeCard),
+    child: Tooltip(
+      message: settings.tr('reading.deleteCard'),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: Colors.red,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 1.5),
+        ),
+        child: const Icon(Icons.close, color: Colors.white, size: 20),
+      ),
+    ),
+  ),
+),
               ],
             ),
           ),
@@ -1666,47 +1641,27 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
                     ),
                   ),
                 ),
-              Positioned(
-                top: -10,
-                right: -10,
-                child: Listener(
-                  key: _stageXKeyFor(activeCard),
-                  // §70.1a: × dùng Listener thay GestureDetector — Listener
-                  // nhận sự kiện chạm trực tiếp (không qua gesture arena)
-                  // nên tap lên × luôn chạy xóa, không bị xấp/lá nuốt mất.
-                  // Chỉ xóa khi tap bắt đầu VÀ kết thúc trong nút.
-                  onPointerDown: (details) {
-                    final box = _stageXKeyFor(activeCard).currentContext?.findRenderObject() as RenderBox?;
-                    _stageXDownInside = box != null &&
-                          box.hasSize &&
-                          box.size.contains(box.globalToLocal(details.position));
-                  },
-                  onPointerUp: (details) {
-                    final wasInside = _stageXDownInside;
-                    _stageXDownInside = false;
-                    if (!wasInside) return;
-                    final box = _stageXKeyFor(activeCard).currentContext?.findRenderObject() as RenderBox?;
-                    if (box == null || !box.hasSize) return;
-                    if (!box.size.contains(box.globalToLocal(details.position))) return;
-                    _deleteStageCard(activeCard);
-                  },
-                  onPointerCancel: (_) {_stageXDownInside = false;
-                                       },
-                  child: Tooltip(
-                    message: settings.tr('reading.deleteCard'),
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.5),
-                        ),
-                      child: const Icon(Icons.close, color: Colors.white, size: 20),
-                      ),
-                    ),
-                  ),
-                ),
+Positioned(
+  top: -10,
+  right: -10,
+  child: GestureDetector(
+    key: _stageXKeyFor(activeCard),
+    onTap: () => _deleteStageCard(activeCard),
+    child: Tooltip(
+      message: settings.tr('reading.deleteCard'),
+      child: Container(
+        width: 32,
+        height: 32,
+        decoration: BoxDecoration(
+          color: Colors.red,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 1.5),
+        ),
+        child: const Icon(Icons.close, color: Colors.white, size: 20),
+      ),
+    ),
+  ),
+),
               ],
             ),
           ),
