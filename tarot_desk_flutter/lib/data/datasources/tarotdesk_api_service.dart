@@ -327,6 +327,20 @@ class TarotdeskApiService {
     return _asMapList(decoded, 'decks');
   }
 
+  /// `GET /shared-decks?meta=1`: metadata only (id, deck_key, name, created_by, created_at, card_count, cover_image), no deck/cards.
+  /// Use it to show the list fast; load the full entry with
+  /// [listSharedDecks] when opening/selecting one deck.
+  Future<List<Map,String, dynamic>>> listSharedDeckMetas(
+      String? sessionToken,
+  ) async {
+      final decoded = await _call(
+          'GET',
+        '/shared-decks?meta=1',
+        sessionToken: sessionToken,
+      );
+      return _asMapList(decoded, 'decks');
+  }
+
   /// `POST /submit-deck` — submit a deck for admin review.
   ///
   /// [deckJson] is `{"deck": {...}, "cards": [...]}` (the shared-deck
