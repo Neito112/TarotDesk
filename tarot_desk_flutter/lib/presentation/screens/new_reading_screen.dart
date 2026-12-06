@@ -1653,7 +1653,7 @@ Positioned(
         ),
         child: const Icon(Icons.close, color: Colors.white, size: 20),
       ),
-    
+    ),
 ),
               ],
             ),
