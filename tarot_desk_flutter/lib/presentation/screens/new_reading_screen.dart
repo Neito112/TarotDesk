@@ -1059,8 +1059,6 @@ Positioned(
   child: GestureDetector(
     key: _stageXKeyFor(activeCard),
     onTap: () => _deleteStageCard(activeCard),
-    child: Tooltip(
-      message: settings.tr('reading.deleteCard'),
       child: Container(
         width: 32,
         height: 32,
@@ -1071,7 +1069,6 @@ Positioned(
         ),
         child: const Icon(Icons.close, color: Colors.white, size: 20),
       ),
-    ),
   ),
 ),
               ],
@@ -1646,9 +1643,7 @@ Positioned(
   child: GestureDetector(
     key: _stageXKeyFor(activeCard),
     onTap: () => _deleteStageCard(activeCard),
-    child: Tooltip(
-      message: settings.tr('reading.deleteCard'),
-      child: Container(
+    child: Container(
         width: 32,
         height: 32,
         decoration: BoxDecoration(
@@ -1658,8 +1653,7 @@ Positioned(
         ),
         child: const Icon(Icons.close, color: Colors.white, size: 20),
       ),
-    ),
-  ),
+    
 ),
               ],
             ),
