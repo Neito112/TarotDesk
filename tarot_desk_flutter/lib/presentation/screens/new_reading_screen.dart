@@ -599,7 +599,12 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                   child: AnimatedSwitcher(
                     duration: const Duration(milliseconds: 300),
                     child: _showSelectionPanel
-                        ? _buildSelectionPanelWithEsc(deckCards, readingProvider, theme)
+                        ? Center(
+                          // §70 mục 2: panel đã ôm khít nội dung (Column min) nên căn
+                          // giữa vùng bàn — nền bàn lộ đều trên/dưới panel thay vì
+                          // panel kéo dài hết vùng bàn với 1 đống trống bên trong.
+                          child: _buildSelectionPanelWithEsc(deckCards, readingProvider, theme),
+                        )
                         : _buildDesktopTable(drawnCards, readingProvider, theme),
                   ),
                 ),
@@ -1633,15 +1638,41 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         suitLabel = settings.tr('reading.suitPentaclesLabel');
         break;
     }
-  return Align(
-    alignment: Alignment.topCenter,
-    child: GlassPanel(
+return GlassPanel(
       backgroundColor: Colors.black.withOpacity(0.7),
       borderColor: theme.primaryColor.withOpacity(0.3),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // §70 mục 2 (desktop): tính extent từ chiều cao TỐI ĐA (cap =
+            // chiều cao vùng bàn − đầu panel), rồi đặt lưới cao ĐÚNG bằng
+            // chiều cao nội dung ở extent đó → panel ôm khít, không thừa.
+            // Phone/tablet: giữ nguyên Expanded + cuộn (nhiều hàng, cần
+            // chiều cao đầy đủ ) — không ôm nội dung.
+            final isDesktop = Responsive.isDesktop(context);
+            double? desktopExtent;
+            double? desktopGridHeight;
+            if (isDesktop) {
+              final gridMaxHeight =
+                constraints.maxHeight - _kSelectionPanelHeaderHeight;
+              desktopExtent = _desktopCardExtent(
+                availableWidth: constraints.maxWidth,
+                availableHeight: gridMaxHeight,
+                cardCount: activeCards.length,
+              );
+              final contentHeight = _desktopGridContentHeight(
+                extent: desktopExtent,
+                maxWidth: constraints.maxWidth,
+                cardCount: activeCards.length,
+              );
+              desktopGridHeight = contentHeight <= gridMaxHeight
+                ? contentHeight
+                : gridMaxHeight; // Kẹp ở 90 mà vẫn vượt cap → giữ cap + cuộn.
+            }
+            return Column(
+          mainAxisSize:
+              isDesktop ? MainAxisSize.min : MainAxisSize.max,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Tay kéo của bottom-sheet
@@ -1701,20 +1732,34 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
               ),
             ),
 
-            // Lưới bài (Grid View) của nhóm hiện hành. Hỗ trợ trượt cuộn bằng chuột kéo thả
-            // 70: Flexible loose  + shrinkWrap  - luoi chi cao bang noi dung
-            Flexible(
-              fit: FlexFit.loose,
+// Lưới bài: desktop ôm khít nội dung, phone/tablet giữ Expanded.
+if (isDesktop)
+SizedBox(
+  height: desktopGridHeight,
+              child: AnimatedSwitcher(
+                key: ValueKey(_selectedSuit),
+                duration: const Duration(milliseconds: 250),
+                child: _buildCardGrid(
+                  activeCards,
+                  readingProvider,
+                  theme,
+                  desktopExtent: desktopExtent,
+                  ),
+              ),
+            )
+            else
+            Expanded(
               child: AnimatedSwitcher(
                 key: ValueKey(_selectedSuit),
                 duration: const Duration(milliseconds: 250),
                 child: _buildCardGrid(activeCards, readingProvider, theme),
+                ),
               ),
-            ),
           ],
-        ),
-      ),
+        );
+          },
 ),
+  ),
   );
   }
 
@@ -1776,7 +1821,37 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     );
   }
 
+/// Chiều cao phần đầu panel chọn lá (desktop) — TẤT CẢ đều là kích thước 
+  /// cố định trong code nên cộng được chính xác, không cần đo runtime:
+  /// Padding panel 12+12 = 24; tay kéo 4 + khe 8 = 12; hàng tiêu đề 32
+  /// (nút đóng 32×32 là con cao nhất); chip nhóm 38; khe 8; nhãn nhóm
+  /// 8 (padding dọc) + ~21 (chữ 15px) = 29. Tổng = 143.
+  /// Nếu đổi bất kỳ kích thước nào ở trên thì CỘNG LẠI hằng này — sai
+  /// ±3px vẫn chìm trong biên an toàn 2 khe (12px) của _desktopCardExtent.
 
+  const double _kSelectionPanelHeaderHeight = 143.0;
+
+  /// Chiều cao nội dung lưới desktop ở một extent cho trước.
+  /// Dùng công thức SỐ CỘT CỦA DELEGATE (floor((W+spacing)/(extent+spacing)))
+  /// để khớp đúng số cột render thật — _desktopCardExtent chọn extent bằng
+  /// công thức thận trọng hơn (W/(max+spacing)) nên hai bên có thể lệch
+  /// 1 cột ở biên; tính chiều cao nội dung thì phải dùng công thức của
+  /// delegate, nếu không SizedBox sẽ cao hơn/thấp hơn lưới thật vài px.
+  double _desktopGridContentHeight({
+    required double extent,
+    required double maxWidth,
+    required int cardCount,
+  }) {
+    const double spacing = 6.0;
+    const double aspectRatio = 0.625; // 5:8
+    if (cardCount <= 0) return 0;
+    var cols = ((maxWidth + spacing) / (extent + spacing)).floor();
+    if (cols < 1) cols = 1;
+    final tileW = (maxWidth - (cols - 1) * spacing) / cols;
+    final rows = (cardCount / cols).ceil();
+    return rows * (tileW / aspectRatio) + (rows - 1) * spacing;
+  }
+  
   /// Tính maxCrossAxisExtent cho lưới desktop để toàn bộ hàng lá vừa khít
   /// chiều cao còn lại (không cắt, không cần cuộn) — mục 5.
   /// - Rộng lá tối đa 150 (như cũ), tối thiểu 90 (nhỏ hơn thì cho cuộn như cũ).
@@ -1832,19 +1907,25 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   /// 150px vượt chiều cao thì giảm maxCrossAxisExtent theo tỉ lệ để
   /// toàn bộ hàng vừa khít, không cắt, không cần cuộn. Rộng lá tối
   /// thiểu 90px — nhỏ hơn thì giữ 90px và cho cuộn như cũ.
-  Widget _buildCardGrid(List<TarotCardModel> cards, ReadingProvider readingProvider, dynamic theme) {
+  Widget _buildCardGrid(List<TarotCardModel> cards, ReadingProvider readingProvider, dynamic theme, { double? desktopExtent, }) {
       return LayoutBuilder(
             builder: (context, constraints) {
                     final SliverGridDelegate gridDelegate;
-                    if (Responsive.isDesktop(context)) {
-                              // PC: rộng bao nhiêu cũng vừa — tự tính số cột theo bề rộng thật,
-                              // và tự co lá theo chiều cao thật còn lại (mục 5).
-                              final extent = _desktopCardExtent(
+                    bool desktopFits = false;
+              if (Responsive.isDesktop(context)) {
+                              final extent = desktopExtent ??
+                                _desktopCardExtent(
                                           availableWidth: constraints.maxWidth,
                                           availableHeight: constraints.maxHeight,
                                           cardCount: cards.length,
                                         );
-                              gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+                              desktopFits = _desktopGridContentHeight(
+                                extent: extent,
+                                maxWidth: constraints.maxWidth,
+                                cardCount: cards.length,
+                              ) <=
+                                constraints.maxHeight + 0.5;
+                gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
                                           maxCrossAxisExtent: extent,
         childAspectRatio: 0.625, // 5:8
         crossAxisSpacing: 6,
@@ -1862,8 +1943,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       behavior: MouseDragScrollBehavior(),
       child: GridView.builder(
         key: ValueKey(cards.hashCode),
-        shrinkWrap: true,
-        physics: const AlwaysScrollableScrollPhysics(),
+        physics: desktopFits
+        ? const NeverScrollableScrollPhysics()
+        : const AlwaysScrollableScrollPhysics(),
         gridDelegate: gridDelegate,
         itemCount: cards.length,
         itemBuilder: (context, index) {
