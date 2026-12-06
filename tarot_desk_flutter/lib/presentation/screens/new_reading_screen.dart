@@ -2126,7 +2126,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                     return AlertDialog(
                               backgroundColor: theme.backgroundColor,
                               title: Text(label, style: TextStyle(color: theme.textColor)),
-                              content: SizedBox(
+                              content: ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 480, maxHeight: 360),
+                                child: SizedBox(
                                           width: double.maxFinite,
                                           child: ListView.builder(
                                                         shrinkWrap: true,
@@ -2151,6 +2153,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                                                         },
                                                       ),
                                         ),
+                              ),
                               actions: [
                                           TextButton(
                                                         onPressed: () => Navigator.pop(context),
