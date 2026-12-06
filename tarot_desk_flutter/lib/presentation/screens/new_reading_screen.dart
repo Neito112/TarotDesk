@@ -19,6 +19,7 @@ import '../widgets/localized_card_text.dart';
 import '../widgets/localized_content_text.dart';
 import '../widgets/mystic_music_player.dart';
 import '../widgets/smoke_particle_effect.dart';
+import '../widgets/floating_card.dart';
 import '../widgets/tarot_card_image.dart';
 
 /// Màn hình Trải bài Tarot — bố cục mobile-first (Android là chính),
@@ -88,10 +89,18 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   // lá này). -1 = chưa chọn lá nào, chỉ nhìn bàn.
   int _selectedCardIndex = -1;
   final List<ReadingRound> _closedRounds = [];
-  String? _deleteArmedCardKey;
+  
   bool _showSelectionPanel = false; // Trạng thái mở khay chọn bài từ xấp bài
   TarotSuit _selectedSuit = TarotSuit.major; // Nhóm bài được chọn mặc định ban đầu là Ẩn Chính
   String? _lastDrawnId; // Lá vừa rút: bay từ xấp bài vào vị trí đọc trên màn hình (desktop) / bay lên (phone)
+  String? _lastTraySelectedId; // Lá vừa chọn từ khay: bay từ khay lên sân khấu (mục 5).
+  // Bay về khay 2 pha (mục 5): `from` đo được ngay (lá còn trên sân khấu),
+  // `to` chỉ đo được SAU rebuild (lá đã về khay, ô khay đã build). Giữa 2
+  // pha, ô khay của lá ẩn đi (xem isFlyingToTray) để không thấy lá hiện
+  // trong khay trước khi flight bắt đầu.
+  TarotCardModel? _pendingFlightCard;
+  Rect? _pendingFlightFrom;
+  TarotCardModel? _collectingCard; // Mobile: lá đang thu xuống (tween 600ms rồi mới dọn sân khấu).
   bool _tableArtPrecached = false; // Tranh bàn (gỗ/khăn/decor) đã nạp trước chưa.
   // WIRING (V2 display path): id bộ bài đã nạp bản dịch vĩnh viễn
   // (để không nạp lại mỗi lần didChangeDependencies chạy).
@@ -165,19 +174,39 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     return topLeft & box.size;
   }
 
-  /// Chuẩn bị flight cho lá `outgoing` (đang trên sân khấu): đo
-  /// rect sân khấu (điểm đi) và rect ô của nó trong khay (điểm
-  /// đến). Trả về flight, hoặc null nếu đo không được → bên gọi
-  /// giữ hiệu ứng cũ (trượt xuống + mờ dần).
-  _TrayFlight? _prepareTrayFlight(TarotCardModel outgoing) {
+  /// Bắt đầu flight về khay cho lá `outgoing` (đang trên sân khấu).
+  /// PHẢI gọi ngay trước 1 setState làm lá rời sân khấu (đổi lá / thu lá);
+  /// không gọi độc lập (post-frame callback đo `to` sau rebuild đó).
+  /// `from` đo ngay (rect sân khấu còn trong cây); `to` đo trong
+  /// post-frame callback (lá đã về khay, ô khay đã build). Nếu đo không
+  /// được bên nào thì bỏ flight, giữ hiệu ứng cũ (switcher / hiện ngay).
+  void _beginTrayFlight(TarotCardModel outgoing) {
     final stageKey = _stageCardKeys[_cardKey(outgoing)];
     final from = stageKey == null ? null : _rectInFlightLayer(stageKey);
-    final trayKey = _trayItemKeys[_cardKey(outgoing)];
-    final to = trayKey == null ? null : _rectInFlightLayer(trayKey);
-    if (from == null || to == null) return null;
-    return _TrayFlight(card: outgoing, from: from, to: to);
+    if (from == null) return; // Không đo được điểm đi → giữ hiệu ứng cũ.
+    _pendingFlightCard = outgoing;
+    _pendingFlightFrom = from;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final pendingCard = _pendingFlightCard;
+      final pendingFrom = _pendingFlightFrom;
+      _pendingFlightCard = null;
+      _pendingFlightFrom = null;
+      if (pendingCard == null || pendingFrom == null) return;
+      if (!_isSameCard(pendingCard, outgoing)) return; // Đã có flight mới hơn.
+      final trayKey = _trayItemKeys[_cardKey(outgoing)];
+      final to = trayKey == null ? null : _rectInFlightLayer(trayKey);
+      if (to == null) {
+        // Ô khay bị cuộn ra ngoài / không đo được → bỏ flight, lá hiện
+        // lại trong khay như cũ (cần 1 setState để bỏ trạng thái ẩn).
+        setState(() {});
+        return;
+      }
+      setState(() {
+        _trayFlight = _TrayFlight(card: outgoing, from: pendingFrom, to: to);
+      });
+    });
   }
-
   @override
   void dispose() {
     _meaningScrollController.dispose();
@@ -251,32 +280,55 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   /// lá được chọn RỜI KHAY lên sân khấu, lá đang trên sân khấu
   /// (nếu có) THU XUỐNG KHAY — một lá chỉ ở đúng một nơi tại một
   /// thời điểm, không bao giờ hiện cả hai chỗ cùng lúc.
+  /// §70 mục 5: lá cũ bay chậm về khay (_beginTrayFlight), lá mới
+  /// bay chậm từ khay lên sân khấu (_lastTraySelectedId, 800ms).
   void _selectCard(int index) {
     final drawnCards = context.read<ReadingProvider>().drawnCards;
     if (index < 0 || index >= drawnCards.length) return;
     if (index == _selectedCardIndex) return; // Đang đọc lá này rồi.
     final outgoing = _currentStageCard();
-    final flight =
-        outgoing == null ? null : _prepareTrayFlight(outgoing);
+    if (outgoing != null) _beginTrayFlight(outgoing);
+    final selectedKey = _cardKey(drawnCards[index]);
     setState(() {
-      _trayFlight = flight;
       _selectedCardIndex = index;
       _showSelectionPanel = false;
       _lastDrawnId = null; // Hết trạng thái "vừa rút".
+      _lastTraySelectedId = selectedKey;
+      _collectingCard = null;
+    });
+    // Sau 800ms (hết bay vào), bỏ dấu "vừa chọn từ khay" để lá không
+    // chạy lại hoạt ảnh khi màn hình build lại (đổi khăn...).
+    Future.delayed(const Duration(milliseconds: 800), () {
+      if (mounted && _lastTraySelectedId == selectedKey) {
+        setState(() => _lastTraySelectedId = null);
+      }
     });
   }
-
   /// Thu lá đang trên sân khấu xuống khay: ấn vào hình ảnh lá bài
   /// đang hiện giữa màn hình thì lá đó thu xuống khay, sân khấu
   /// trống (không còn lá nào đang đọc). Lá đó sau đó hiện trong
   /// khay — ấn vào nó trong khay thì nó lại lên sân khấu.
   /// Không làm gì nếu sân khấu đang trống.
+  /// §70 mục 5: thu lá = bay chậm về khay (800ms, _beginTrayFlight),
+  /// không còn biến mất tức thì như trước.
   void _collectStageCard() {
-    if (_currentStageCard() == null) return;
-    setState(() {
-      _selectedCardIndex = -1;
-      _lastDrawnId = null;
-    });
+    final outgoing = _currentStageCard();
+    if (outgoing == null) return;
+    if (_collectingCard != null) return; // Đang thu dở (mobile) thì bỏ qua.
+    if (_isDesktop) {
+      _beginTrayFlight(outgoing);
+      setState(() {
+        _selectedCardIndex = -1;
+        _lastDrawnId = null;
+        _lastTraySelectedId = null;
+      });
+    } else {
+      // Mobile: không có flight layer — giữ lá lại 600ms để chạy tween
+      // thu xuống (xem _buildMainInteractiveLayout) rồi mới dọn sân khấu.
+      setState(() {
+        _collectingCard = outgoing;
+      });
+    }
   }
   void _clearTable(ReadingProvider readingProvider, {bool openPicker = false}) {
     readingProvider.startManualReading(readingProvider.currentReadingTitle);
@@ -359,18 +411,17 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       return false;
     }
     final outgoing = _currentStageCard();
-    final flight =
-        outgoing == null ? null : _prepareTrayFlight(outgoing);
+    if (outgoing != null) _beginTrayFlight(outgoing);
     readingProvider.addCardToReading(card);
     setState(() {
-      _trayFlight = flight;
       _lastDrawnId = _cardKey(card);
       _selectedCardIndex = readingProvider.drawnCards.length - 1;
+      _collectingCard = null;
     });
-    // Sau khi hoạt ảnh rút xong (~500ms), bỏ dấu "vừa rút" để lá
+    // Sau khi hoạt ảnh rút xong (~800ms), bỏ dấu "vừa rút" để lá
     // không chạy lại hoạt ảnh khi màn hình build lại (đổi khăn...).
     final drawnId = _cardKey(card);
-    Future.delayed(const Duration(milliseconds: 500), () {
+    Future.delayed(const Duration(milliseconds: 800), () {
       if (mounted && _lastDrawnId == drawnId) {
         setState(() => _lastDrawnId = null);
       }
@@ -638,8 +689,8 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       child: IgnorePointer(
         child: TweenAnimationBuilder<double>(
           tween: Tween<double>(begin: 0.0, end: 1.0),
-          duration: const Duration(milliseconds: 500),
-          curve: Curves.easeOutCubic,
+          duration: const Duration(milliseconds: 800),
+          curve: Curves.easeInOutCubic,
           onEnd: () {
             if (mounted && _trayFlight == flight) {
               setState(() => _trayFlight = null);
@@ -784,18 +835,18 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                       switchInCurve: Curves.easeOut,
                       switchOutCurve: Curves.easeIn,
                       transitionBuilder: (child, animation) {
-                        // Lá ra mà đang bay về khay: switcher
-                        // KHÔNG vẽ nó nữa (lớp bay vẽ nó rồi) —
-                        // không hiện hai bản của cùng một lá.
+                        // Lá ra mà đang bay (hoặc đang chờ bay) về khay: switcher
+                        // KHÔNG vẽ nó nữa (lớp bay vẽ nó rồi) — không hiện hai bản
+                        // của cùng một lá.
                         final isIncoming = child.key ==
-                            ValueKey('stage-${_cardKey(activeCard)}');
-                        if (!isIncoming &&
-                            _trayFlight != null &&
-                            child.key ==
-                                ValueKey(
-                                    'stage-${_cardKey(_trayFlight!.card)}')) {
-                          return const SizedBox.shrink();
-                        }
+                              ValueKey('stage-${_cardKey(activeCard)}');
+                    final isOutgoingFlying = (_trayFlight != null &&
+                                                      child.key == ValueKey('stage-${_cardKey(_trayFlight!.card)}')) ||
+                  (_pendingFlightCard != null &&
+                       child.key == ValueKey('stage-${_cardKey(_pendingFlightCard!)}'));
+                if (!isIncoming && isOutgoingFlying) {
+                  return const SizedBox.shrink();
+                }
                         // Lá vào (animation 0→1): trượt LÊN từ
                         // dưới (offset 0.25 → 0). Lá ra (animation
                         // 1→0): CÙNG tween đó chạy ngược nên trượt
@@ -805,14 +856,17 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                         // DẦN (1.0 → 0.55) để đọc rõ là "thu xuống
                         // khay" chứ không phải biến mất; lá vào giữ
                         // nguyên cỡ.
-                        final isJustDrawn = isIncoming &&
-                            _cardKey(activeCard) == _lastDrawnId;
-                        final slide = isJustDrawn
-                            ? Tween<Offset>(
-                                begin: Offset.zero, end: Offset.zero)
-                            : Tween<Offset>(
-                                begin: const Offset(0, 0.25),
-                                end: Offset.zero);
+                        // Lá đang bay vào bằng tween riêng (rút từ xấp / chọn từ khay)
+                        // thì switcher chỉ mờ, không trượt thêm — hai chuyển động cùng
+                        // lúc trên cùng một lá = giật.
+                        final isFlyingIn = isIncoming &&
+                              (_cardKey(activeCard) == _lastDrawnId ||
+                                   _cardKey(activeCard) == _lastTraySelectedId);
+                final slide = isFlyingIn
+                      ? Tween<Offset>(begin: Offset.zero, end: Offset.zero)
+                  : Tween<Offset>(
+                    begin: const Offset(0, 0.25),
+                    end: Offset.zero);
                         final scale = isIncoming
                             ? Tween<double>(begin: 1.0, end: 1.0)
                             : Tween<double>(begin: 0.55, end: 1.0);
@@ -894,72 +948,80 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       ),
     );
     final Widget animated;
-    if (!isNew) {
+    final isFromTray = _cardKey(activeCard) == _lastTraySelectedId;
+    if (!isNew && !isFromTray) {
       animated = tile;
     } else {
-      // Hoạt ảnh rút bài: MỘT tween — bay từ hướng xấp bài vào vị
-      // trí đọc, nhỏ->lớn dần, đáp mềm bằng easeOutCubic.
+      // Hoạt ảnh bay vào sân khấu — MỘT tween, chỉ transform (dịch +
+      // scale), easeInOutCubic 800ms ("từ từ", xem §0): lá vừa rút bay
+      // từ hướng xấp bài (trên-trái), lá chọn từ khay bay từ dưới lên
+      // (hướng khay). Đáp mềm, không nảy. Không đo layout khi bay.
+      final fromOffset = isNew ? const Offset(-360, -240) : const Offset(0, 280);
       animated = TweenAnimationBuilder<double>(
-        key: ValueKey('draw-${_cardKey(activeCard)}'),
+        key: ValueKey('flyin-${_cardKey(activeCard)}'),
         tween: Tween<double>(begin: 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeOutCubic,
+        duration: const Duration(milliseconds: 800),
+        curve: Curves.easeInOutCubic,
         builder: (context, v, child) {
           return Transform.translate(
-            offset: Offset(-360 * (1 - v), -240 * (1 - v)),
+            offset: Offset(fromOffset.dx * (1 - v), fromOffset.dy * (1 - v)),
             child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
-          );
+            );
         },
         child: tile,
-      );
+        });
     }
     // Ấn vào lá trên sân khấu: thu lá xuống khay (bảo toàn số
-  // lượng lá — một lá chỉ ở đúng một nơi). Tooltip hiện khi
-      // rê chuột qua lá.
-      // Long-press lá trên sân khấu: vũ trang nút × để xóa lá đó (mục 4);
-      // bấm lại vào lá đang chờ xóa → chỉ gỡ trạng thái.
-      final isArmed = _deleteArmedCardKey != null &&
-              _deleteArmedCardKey == _cardKey(activeCard);
-      return Tooltip(
-            message: settings.tr('reading.tapToCollect'),
-            child: GestureDetector(
-                    onTap: () {
-                              if (isArmed) {
-                                          setState(() => _deleteArmedCardKey = null);
-                                          return;
-                              }
-                              _collectStageCard();
-                    },
-                    onLongPress: () {
-                              setState(() => _deleteArmedCardKey = _cardKey(activeCard));
-                    },
-                    child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                          animated,
-                                          if (isArmed)
-                                            Positioned(
-                                                            top: -10,
-                                                            right: -10,
-                                                            child: GestureDetector(
-                                                                              onTap: () => _deleteTrayCard(_selectedCardIndex),
-                                                                              child: Container(
-                                                                                                  width: 32,
-                                                                                                  height: 32,
-                                                                                                  decoration: BoxDecoration(
-                                                                                                                        color: Colors.red,
-                                                                                                                        shape: BoxShape.circle,
-                                                                                                                        border: Border.all(color: Colors.white, width: 1.5),
-                                                                                                                      ),
-                                                                                                  child: const Icon(Icons.close, color: Colors.white, size: 20),
-                                                                                                ),
-                                                                            ),
-                                                          ),
-                                        ],
-                            ),
+    // lượng lá — một lá chỉ ở đúng một nơi). Tooltip hiện khi
+    // rê chuột qua lá.
+    // §70 mục 3: nút × đỏ HIỆN LUÔN ở góc trên-phải lá sân khấu
+    // (quyết của user — không giấu sau long-press); bấm × thì xóa
+    // lá đó (dùng lại _deleteTrayCard).
+    // §70 mục 4: lá lơ lửng + bụi tiên — FloatingStageCard bọc NGOÀI
+    // cả Stack (lá + ×) để × bay cùng lá, không lệch góc; bọc ngoài
+    // hoạt ảnh rút (animated) — lá mới bay vào chờ 800ms (§0) rồi
+    // mới lơ lửng, lá đã đứng sân từ trước lơ lửng ngay.
+    return Tooltip(
+      message: settings.tr('reading.tapToCollect'),
+      child: GestureDetector(
+        onTap: _collectStageCard,
+        child: FloatingStageCard(
+          key: ValueKey('float-${_cardKey(activeCard)}'),
+          startDelay: (isNew || isFromTray)
+          ? const Duration(milliseconds: 800)
+          : Duration.zero,
+        dustColor: theme.primaryColor,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              animated,
+              Positioned(
+                top: -10,
+                right: -10,
+                child: GestureDetector(
+                  onTap: () => _deleteTrayCard(_selectedCardIndex),
+                  child: Tooltip(
+                    message: settings.tr('reading.deleteCard'),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                      child: const Icon(Icons.close, color: Colors.white, size: 20),
+                      ),
+                    ),
                   ),
-          );
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
   }
+  
 
   Widget _buildDesktopEmptyHint(dynamic theme, {bool hasDrawnCards = false}) {
     final settings = context.watch<SettingsProvider>();
@@ -1331,7 +1393,43 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         : null;
 
     if (activeCard == null) return _buildEmptyTable(theme);
-    return _buildActiveCardLayout(activeCard, theme);
+    final layout = _buildActiveCardLayout(activeCard, theme);
+    // §70 mục 5 (mobile): lá đang thu xuống thì chìm dần về phía khay
+    // (600ms) rồi mới dọn sân khấu — không biến mất tức thì như trước.
+    // Desktop không đi đường này (dùng flight overlay đo rect).
+    if (_collectingCard != null && _isSameCard(_collectingCard!, activeCard)) {
+      final collecting = _collectingCard!;
+      return TweenAnimationBuilder<double>(
+        key: ValueKey('collect-${_cardKey(activeCard)}'),
+        tween: Tween<double>(begin: 0.0, end: 1.0),
+        duration: const Duration(milliseconds: 600),
+        curve: Curves.easeInCubic,
+        onEnd: () {
+          if (mounted &&
+                  _collectingCard != null &&
+              _isSameCard(_collectingCard!, collecting)) {
+        setState(() {
+          _selectedCardIndex = -1;
+          _lastDrawnId = null;
+          _lastTraySelectedId = null;
+          _collectingCard = null;
+        });
+          }
+        },
+        builder: (context, v, child) => Opacity(
+          opacity: 1.0 - v,
+          child: Transform.translate(
+            offset: Offset(0, 100 * v),
+            child: Transform.scale(
+              scale: 1.0 - 0.3 * v,
+              child: child,
+            ),
+          ),
+        ),
+        child: layout,
+      );
+    }
+    return layout;
   }
 
   /// Khi chưa chọn lá bài nào: xấp bài ở giữa, nút chọn rõ ràng,
@@ -1443,72 +1541,71 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     final settings = context.watch<SettingsProvider>();
     final cardHeight = cardWidth * 8 / 5;
     // Ấn vào lá trên sân khấu: thu lá xuống khay (bảo toàn số
-  // lượng lá — một lá chỉ ở đúng một nơi).
-      // Long-press: vũ trang nút × để xóa lá đó (mục 4).
-      final isArmed = _deleteArmedCardKey != null &&
-              _deleteArmedCardKey == _cardKey(activeCard);
-      return Tooltip(
-            message: settings.tr('reading.tapToCollect'),
-            child: GestureDetector(
-                    onTap: () {
-                              if (isArmed) {
-                                          setState(() => _deleteArmedCardKey = null);
-                                          return;
-                              }
-                              _collectStageCard();
-                    },
-                    onLongPress: () {
-                              setState(() => _deleteArmedCardKey = _cardKey(activeCard));
-                    },
-                    child: Stack(
-                              clipBehavior: Clip.none,
-                              children: [
-                                          TweenAnimationBuilder<double>(
-                                                        key: ValueKey(_cardKey(activeCard)),
-                                                        tween: Tween<double>(begin: 0.0, end: 1.0),
-                                                        duration: const Duration(milliseconds: 450),
-                                                        curve: Curves.easeOutCubic,
-                                                        builder: (context, animValue, child) {
-                                                                        return Transform.translate(
-                                                                                          offset: Offset(0, 120 * (1.0 - animValue)),
-                                                                                          child: Transform.scale(
-                                                                                                              scale: 0.6 + (0.4 * animValue),
-                                                                                                              child: child,
-                                                                                                            ),
-                                                                                        );
-                                                        },
-                                                        child: RepaintBoundary(
-                                                                        child: SizedBox(
-                                                                                          width: cardWidth,
-                                                                                          height: cardHeight,
-                                                                                          child: _cardFrame(activeCard, theme, cardWidth),
-                                                                                        ),
-                                                                      ),
-                                                      ),
-                                          if (isArmed)
-                                            Positioned(
-                                                            top: -10,
-                                                            right: -10,
-                                                            child: GestureDetector(
-                                                                              onTap: () => _deleteTrayCard(_selectedCardIndex),
-                                                                              child: Container(
-                                                                                                  width: 32,
-                                                                                                  height: 32,
-                                                                                                  decoration: BoxDecoration(
-                                                                                                                        color: Colors.red,
-                                                                                                                        shape: BoxShape.circle,
-                                                                                                                        border: Border.all(color: Colors.white, width: 1.5),
-                                                                                                                      ),
-                                                                                                  child: const Icon(Icons.close, color: Colors.white, size: 20),
-                                                                                                ),
-                                                                            ),
-                                                          ),
-                                          ],
-                              ),
+    // lượng lá — một lá chỉ ở đúng một nơi).
+    // §70 mục 3: nút × đỏ HIỆN LUÔN ở góc trên-phải lá sân khấu.
+    // §70 mục 4: lơ lửng + bụi tiên (bọc ngoài cả Stack để × bay cùng lá).
+    return Tooltip(
+      message: settings.tr('reading.tapToCollect'),
+      child: GestureDetector(
+        onTap: _collectStageCard,
+        child: FloatingStageCard(
+          key: ValueKey('float-${_cardKey(activeCard)}'),
+          // Mobile: mọi lần đổi lá đều chạy lại animation bay lên
+          // 800ms nên luôn chờ 800ms rồi mới lơ lửng.
+          startDelay: const Duration(milliseconds: 800),
+          dustColor: theme.primaryColor,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              TweenAnimationBuilder<double>(
+                key: ValueKey(_cardKey(activeCard)),
+                tween: Tween<double>(begin: 0.0, end: 1.0),
+                duration: const Duration(milliseconds: 800),
+                curve: Curves.easeInOutCubic,
+                builder: (context, animValue, child) {
+                  return Transform.translate(
+                    offset: Offset(0, 120 * (1.0 - animValue)),
+                    child: Transform.scale(
+                      scale: 0.6 + (0.4 * animValue),
+                      child: child,
+                      ),
+                    );
+                },
+                child: RepaintBoundary(
+                  child: SizedBox(
+                    width: cardWidth,
+                    height: cardHeight,
+                    child: _cardFrame(activeCard, theme, cardWidth),
                     ),
-            );
+                  ),
+                ),
+              Positioned(
+                top: -10,
+                right: -10,
+                child: GestureDetector(
+                  onTap: () => _deleteTrayCard(_selectedCardIndex),
+                  child: Tooltip(
+                    message: settings.tr('reading.deleteCard'),
+                    child: Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                      child: const Icon(Icons.close, color: Colors.white, size: 20),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
   }
-  /// Khung lá bài: viền vàng + glow, tỉ lệ 5:8. Ảnh lá hiện TRỌN
+  
   /// (BoxFit.contain, nền đen) vì ảnh gốc 7:12 hẹp hơn khung 5:8
   /// — cover cắt mất đầu/cuối tranh và chữ tên lá ở chân lá.
   Widget _cardFrame(TarotCardModel card, dynamic theme, double cardWidth) {
@@ -2261,7 +2358,8 @@ SizedBox(
       TarotCardModel card, dynamic theme, double width, int drawnIndex) {
     // Mỗi lá trong khay có display list riêng: đổi lá chọn /
     // cuộn khay không vẽ lại các lá còn lại.
-    final isFlyingToTray = _trayFlight != null && _isSameCard(_trayFlight!.card, card);
+    final isFlyingToTray = (_trayFlight != null && _isSameCard(_trayFlight!.card, card)) ||
+          (_pendingFlightCard != null && _isSameCard(_pendingFlightCard!, card));
     final settings = context.read<SettingsProvider>();
     return RepaintBoundary(
       key: _trayItemKeys.putIfAbsent(_cardKey(card), () => GlobalKey()),
