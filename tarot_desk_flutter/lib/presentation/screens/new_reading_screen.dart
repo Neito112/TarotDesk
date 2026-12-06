@@ -102,6 +102,17 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   Rect? _pendingFlightFrom;
   TarotCardModel? _collectingCard; // Mobile: lá đang thu xuống (tween 600ms rồi mới dọn sân khấu).
   Offset? _deckTapDownPosition; // §70.1: vị trí chạm xuống của tap gần nhất lên xấp bài (desktop) — để kiểm có rơi lên sân khấu không.
+  /// §70.1a: vị trí tap-down trên lá sân khấu (để _collectStageCard biết
+  /// tap đó có rơi lên nút × không — nếu có thì bỏ qua, để × tự xử lý).
+  Offset? _cardTapDownPosition;
+
+  /// §70.1a: con trỏ chạm xuống có nằm trong nút × sân khấu không
+  /// (tap hợp lệ của × phải bắt đầu VÀ kết thúc trong nút).
+  bool _stageXDownInside = false;
+
+  /// §70.1a: key để đo rect nút × sân khấu (desktop + mobile dùng chung
+  /// — chỉ 1 sân khấu tồn tại tại 1 thời điểm).
+  final GlobalKey _stageXKey = GlobalKey();
   bool _tableArtPrecached = false; // Tranh bàn (gỗ/khăn/decor) đã nạp trước chưa.
   // WIRING (V2 display path): id bộ bài đã nạp bản dịch vĩnh viễn
   // (để không nạp lại mỗi lần didChangeDependencies chạy).
@@ -216,6 +227,15 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       final rect = box.localToGlobal(Offset.zero) & box.size;
       return rect.inflate(16).contains(globalPoint);
   }
+
+  /// §70.1a: điểm chạm (tọa độ global) có rơi lên nút × sân khấu không.
+  /// Dùng rect thật của nút × (đo qua _stageXKey), nới 4px cho dễ bấm.
+  bool _isPointOnStageX(Offset globalPoint) {
+    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return false;
+    final rect = box.localToGlobal(Offset.zero) & box.size;
+    return rect.inflate(4).contains(globalPoint);
+  }
   @override
   void dispose() {
     _meaningScrollController.dispose();
@@ -321,6 +341,11 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   /// §70 mục 5: thu lá = bay chậm về khay (800ms, _beginTrayFlight),
   /// không còn biến mất tức thì như trước.
   void _collectStageCard() {
+    // §70.1a: tap rơi lên nút × thì KHÔNG thu lá — để × tự xử lý
+    // (tránh × xóa + lá thu cùng chạy khi cả 2 detector cùng trúng).
+    final down = _cardTapDownPosition;
+    _cardTapDownPosition = null;
+    if (down != null && _isPointOnStageX(down)) return;
     final outgoing = _currentStageCard();
     if (outgoing == null) return;
     if (_collectingCard != null) return; // Đang thu dở (mobile) thì bỏ qua.
@@ -376,6 +401,16 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         ));
     }
     return rounds;
+  }
+
+  /// §70.1a: xóa lá đang hiển thị trên sân khấu — tìm index THEO KHÓA LÁ
+  /// lúc bấm (không dùng _selectedCardIndex thô: index đó có thể lệch
+  /// sau rút từ panel). Không tìm thấy lá thì không làm gì.
+  void _deleteStageCard(TarotCardModel card) {
+    final drawnCards = context.read<ReadingProvider>().drawnCards;
+    final index = drawnCards.indexWhere((dc) => _isSameCard(dc, card));
+    if (index < 0) return;
+    _deleteTrayCard(index);
   }
 
   void _deleteTrayCard(int drawnIndex) {
@@ -1003,7 +1038,10 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     return Tooltip(
       message: settings.tr('reading.tapToCollect'),
       child: GestureDetector(
-        onTap: _collectStageCard,
+        onTapDown: (details) {
+            _cardTapDownPosition = details.globalPosition;
+        },
+          onTap: _collectStageCard,
         child: FloatingStageCard(
           key: ValueKey('float-${_cardKey(activeCard)}'),
           startDelay: (isNew || isFromTray)
@@ -1017,8 +1055,30 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
               Positioned(
                 top: -10,
                 right: -10,
-                child: GestureDetector(
-                  onTap: () => _deleteTrayCard(_selectedCardIndex),
+                child: Listener(
+                  key: _stageXKey,
+                  // §70.1a: × dùng Listener thay GestureDetector — Listener
+                  // nhận sự kiện chạm trực tiếp (không qua gesture arena)
+                  // nên tap lên × luôn chạy xóa, không bị xấp/lá nuốt mất.
+                  // Chỉ xóa khi tap bắt đầu VÀ kết thúc trong nút.
+                  onPointerDown: (details) {
+                    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+                    _stageXDownInside = box != null &&
+                        box.hasSize &&
+                      box.size.contains(box.globalToLocal(details.position));
+                  },
+                  onPointerUp: (details) {
+                    final wasInside = _stageXDownInside;
+                    _stageXDownInside = false;
+                    if (!wasInside) return;
+                    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+                    if (box == null || !box.hasSize) return;
+                    if (!box.size.contains(box.globalToLocal(details.position))) return;
+                    _deleteStageCard(activeCard);
+                  },
+                  onPointerCancel: (_) {
+                    _stageXDownInside = false;
+                  },
                   child: Tooltip(
                     message: settings.tr('reading.deleteCard'),
                     child: Container(
@@ -1566,7 +1626,10 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     return Tooltip(
       message: settings.tr('reading.tapToCollect'),
       child: GestureDetector(
-        onTap: _collectStageCard,
+        onTapDown: (details) {
+            _cardTapDownPosition = details.globalPosition;
+        },
+          onTap: _collectStageCard,
         child: FloatingStageCard(
           key: ValueKey('float-${_cardKey(activeCard)}'),
           // Mobile: mọi lần đổi lá đều chạy lại animation bay lên
@@ -1601,8 +1664,29 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
               Positioned(
                 top: -10,
                 right: -10,
-                child: GestureDetector(
-                  onTap: () => _deleteTrayCard(_selectedCardIndex),
+                child: Listener(
+                  key: _stageXKey,
+                  // §70.1a: × dùng Listener thay GestureDetector — Listener
+                  // nhận sự kiện chạm trực tiếp (không qua gesture arena)
+                  // nên tap lên × luôn chạy xóa, không bị xấp/lá nuốt mất.
+                  // Chỉ xóa khi tap bắt đầu VÀ kết thúc trong nút.
+                  onPointerDown: (details) {
+                    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+                    _stageXDownInside = box != null &&
+                          box.hasSize &&
+                          box.size.contains(box.globalToLocal(details.position));
+                  },
+                  onPointerUp: (details) {
+                    final wasInside = _stageXDownInside;
+                    _stageXDownInside = false;
+                    if (!wasInside) return;
+                    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+                    if (box == null || !box.hasSize) return;
+                    if (!box.size.contains(box.globalToLocal(details.position))) return;
+                    _deleteStageCard(activeCard);
+                  },
+                  onPointerCancel: (_) {_stageXDownInside = false;
+                                       },
                   child: Tooltip(
                     message: settings.tr('reading.deleteCard'),
                     child: Container(
