@@ -330,7 +330,7 @@ class TarotdeskApiService {
   /// `GET /shared-decks?meta=1`: metadata only (id, deck_key, name, created_by, created_at, card_count, cover_image), no deck/cards.
   /// Use it to show the list fast; load the full entry with
   /// [listSharedDecks] when opening/selecting one deck.
-  Future<List<Map,String, dynamic>>> listSharedDeckMetas(
+  Future<List<Map<String, dynamic>>> listSharedDeckMetas(
       String? sessionToken,
   ) async {
       final decoded = await _call(
