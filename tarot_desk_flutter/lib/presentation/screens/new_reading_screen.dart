@@ -208,6 +208,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         _trayFlight = _TrayFlight(card: outgoing, from: pendingFrom, to: to);
       });
     });
+  }
 
     bool _isPointOnStage(Offset globalPoint) {
       final box = _stageRowKey.currentContext?.findRenderObject() as RenderBox?;
@@ -810,6 +811,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                     theme: theme,
                     tapSize: Size(boxW, boxH),
              ),
+                  ),
                 ],
               );
             },
