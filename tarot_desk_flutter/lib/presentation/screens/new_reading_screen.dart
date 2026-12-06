@@ -112,7 +112,8 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
 
   /// §70.1a: key để đo rect nút × sân khấu (desktop + mobile dùng chung
   /// — chỉ 1 sân khấu tồn tại tại 1 thời điểm).
-  final GlobalKey _stageXKey = GlobalKey();
+final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa lá (như _stageCardKeys) — key chung trùng trong lúc AnimatedSwitcher chuyển lá.
+  GlobalKey _stageXKeyFor(TarotCardModel card) => _stageXKeys.putIfAbsent(_cardKey(card), () => GlobalKey());
   bool _tableArtPrecached = false; // Tranh bàn (gỗ/khăn/decor) đã nạp trước chưa.
   // WIRING (V2 display path): id bộ bài đã nạp bản dịch vĩnh viễn
   // (để không nạp lại mỗi lần didChangeDependencies chạy).
@@ -231,7 +232,11 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   /// §70.1a: điểm chạm (tọa độ global) có rơi lên nút × sân khấu không.
   /// Dùng rect thật của nút × (đo qua _stageXKey), nới 4px cho dễ bấm.
   bool _isPointOnStageX(Offset globalPoint) {
-    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+        final card = _currentStageCard();
+    if (card == null) return false;
+    final key = _stageXKeys[_cardKey(card)];
+    if (key == null) return false;
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return false;
     final rect = box.localToGlobal(Offset.zero) & box.size;
     return rect.inflate(4).contains(globalPoint);
@@ -1056,13 +1061,13 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                 top: -10,
                 right: -10,
                 child: Listener(
-                  key: _stageXKey,
+                  key: _stageXKeyFor(activeCard),
                   // §70.1a: × dùng Listener thay GestureDetector — Listener
                   // nhận sự kiện chạm trực tiếp (không qua gesture arena)
                   // nên tap lên × luôn chạy xóa, không bị xấp/lá nuốt mất.
                   // Chỉ xóa khi tap bắt đầu VÀ kết thúc trong nút.
                   onPointerDown: (details) {
-                    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+                    final box = _stageXKeyFor(activeCard).currentContext?.findRenderObject() as RenderBox?;
                     _stageXDownInside = box != null &&
                         box.hasSize &&
                       box.size.contains(box.globalToLocal(details.position));
@@ -1071,7 +1076,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                     final wasInside = _stageXDownInside;
                     _stageXDownInside = false;
                     if (!wasInside) return;
-                    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+                    final box = _stageXKeyFor(activeCard).currentContext?.findRenderObject() as RenderBox?;
                     if (box == null || !box.hasSize) return;
                     if (!box.size.contains(box.globalToLocal(details.position))) return;
                     _deleteStageCard(activeCard);
@@ -1665,13 +1670,13 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                 top: -10,
                 right: -10,
                 child: Listener(
-                  key: _stageXKey,
+                  key: _stageXKeyFor(activeCard),
                   // §70.1a: × dùng Listener thay GestureDetector — Listener
                   // nhận sự kiện chạm trực tiếp (không qua gesture arena)
                   // nên tap lên × luôn chạy xóa, không bị xấp/lá nuốt mất.
                   // Chỉ xóa khi tap bắt đầu VÀ kết thúc trong nút.
                   onPointerDown: (details) {
-                    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+                    final box = _stageXKeyFor(activeCard).currentContext?.findRenderObject() as RenderBox?;
                     _stageXDownInside = box != null &&
                           box.hasSize &&
                           box.size.contains(box.globalToLocal(details.position));
@@ -1680,7 +1685,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                     final wasInside = _stageXDownInside;
                     _stageXDownInside = false;
                     if (!wasInside) return;
-                    final box = _stageXKey.currentContext?.findRenderObject() as RenderBox?;
+                    final box = _stageXKeyFor(activeCard).currentContext?.findRenderObject() as RenderBox?;
                     if (box == null || !box.hasSize) return;
                     if (!box.size.contains(box.globalToLocal(details.position))) return;
                     _deleteStageCard(activeCard);
