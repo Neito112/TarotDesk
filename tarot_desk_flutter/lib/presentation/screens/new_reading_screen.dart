@@ -795,8 +795,8 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                     child: CardStackWidget(
 
                       onTapDown: (details) {
-  _deckTapDownPosition = details.globalPosition;
-                    ),
+                      _deckTapDownPosition = details.globalPosition;
+                      }),
   onTap: () {
     final tapPos = _deckTapDownPosition;
     _deckTapDownPosition = null;
@@ -805,7 +805,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     if (tapPos != null && _isPointOnStage(tapPos)) return;
     setState(() {
       _showSelectionPanel = true;
-                  ),
+    });
     },
                     theme: theme,
                     tapSize: Size(boxW, boxH),
