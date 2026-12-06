@@ -1633,13 +1633,15 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         suitLabel = settings.tr('reading.suitPentaclesLabel');
         break;
     }
-
-    return GlassPanel(
+  return Align(
+    alignment: Alignment.topCenter,
+    child: GlassPanel(
       backgroundColor: Colors.black.withOpacity(0.7),
       borderColor: theme.primaryColor.withOpacity(0.3),
       child: Padding(
         padding: const EdgeInsets.all(12.0),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             // Tay kéo của bottom-sheet
@@ -1700,7 +1702,9 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
             ),
 
             // Lưới bài (Grid View) của nhóm hiện hành. Hỗ trợ trượt cuộn bằng chuột kéo thả
-            Expanded(
+            // 70: Flexible loose  + shrinkWrap  - luoi chi cao bang noi dung
+            Flexible(
+              fit: FlexFit.loose,
               child: AnimatedSwitcher(
                 key: ValueKey(_selectedSuit),
                 duration: const Duration(milliseconds: 250),
@@ -1710,7 +1714,8 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
           ],
         ),
       ),
-    );
+),
+  );
   }
 
   /// Bộ chọn nhóm bài gồm các chip nằm ngang
@@ -1857,6 +1862,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
       behavior: MouseDragScrollBehavior(),
       child: GridView.builder(
         key: ValueKey(cards.hashCode),
+        shrinkWrap: true,
         physics: const AlwaysScrollableScrollPhysics(),
         gridDelegate: gridDelegate,
         itemCount: cards.length,
