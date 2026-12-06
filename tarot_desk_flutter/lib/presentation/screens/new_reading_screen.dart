@@ -969,7 +969,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
             );
         },
         child: tile,
-        });
+            );
     }
     // Ấn vào lá trên sân khấu: thu lá xuống khay (bảo toàn số
     // lượng lá — một lá chỉ ở đúng một nơi). Tooltip hiện khi
@@ -1921,7 +1921,7 @@ SizedBox(
   /// Nếu đổi bất kỳ kích thước nào ở trên thì CỘNG LẠI hằng này — sai
   /// ±3px vẫn chìm trong biên an toàn 2 khe (12px) của _desktopCardExtent.
 
-  const double _kSelectionPanelHeaderHeight = 143.0;
+  static const double _kSelectionPanelHeaderHeight = 143.0;
 
   /// Chiều cao nội dung lưới desktop ở một extent cho trước.
   /// Dùng công thức SỐ CỘT CỦA DELEGATE (floor((W+spacing)/(extent+spacing)))
