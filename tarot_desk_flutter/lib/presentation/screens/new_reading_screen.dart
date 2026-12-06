@@ -1174,7 +1174,6 @@ Positioned(
             Expanded(
               child: Scrollbar(
                 controller: _meaningScrollController,
-                thumbVisibility: true,
                 child: SingleChildScrollView(
                   controller: _meaningScrollController,
                   padding: const EdgeInsets.only(right: 16.0),
