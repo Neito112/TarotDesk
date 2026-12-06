@@ -201,6 +201,8 @@ class _FairyDustPainter extends CustomPainter {
       canvas.drawCircle(Offset(x, y), p.size, Paint()..color = particleColor);
     }
 
+    
+    }
     @override
     bool shouldRepaint(covariant _FairyDustPainter oldDelegate) =>
       oldDelegate.progress != progress ||
