@@ -14,7 +14,7 @@ import 'package:flutter/material.dart';
 ///
 /// Cách dùng: bọc KẾT QUẢ của hoạt ảnh rút bài (TweenAnimationBuilder),
 /// không bọc bên trong nó. `startDelay` = thời gian chờ hoạt ảnh rút
-/// chạy xong mới bắt đầu lơ lửng (desktop 500ms, mobile 450ms); lá đã
+/// chạy xong mới bắt đầu lơ lửng (desktop + mobile 800ms — xem bảng thời gian §0 của FIX-SPEC §70); lá đã
 /// đứng sân từ trước thì truyền Duration.zero.
 class FloatingStageCard extends StatefulWidget {
   final Widget child;
