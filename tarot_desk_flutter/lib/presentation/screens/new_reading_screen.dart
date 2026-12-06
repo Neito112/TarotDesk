@@ -277,11 +277,11 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   double _activeCardWidth(BuildContext context) {
     if (Responsive.isDesktop(context)) return 150;
     if (Responsive.isTablet(context)) return 200;
-    return 180;
+    return 150;
   }
 
-  double _meaningFontSize() => _isDesktop ? 14.0 : 15.0;
-  double _cardNameFontSize() => _isDesktop ? 17.0 : (_isPhone ? 20.0 : 19.0);
+  double _meaningFontSize() => _isDesktop ? 14.0 : (_isPhone ? 13.0 : 15.0);
+  double _cardNameFontSize() => _isDesktop ? 17.0 : (_isPhone ? 17.0 : 19.0);
 
   /// Chọn một lá để đọc: lá hiện trên màn hình (lá lớn + panel
   /// giải nghĩa ngay bên cạnh). Dùng chung cho chạm vào lá trong
