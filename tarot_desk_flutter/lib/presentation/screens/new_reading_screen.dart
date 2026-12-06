@@ -101,6 +101,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   TarotCardModel? _pendingFlightCard;
   Rect? _pendingFlightFrom;
   TarotCardModel? _collectingCard; // Mobile: lá đang thu xuống (tween 600ms rồi mới dọn sân khấu).
+  Offset? _deckTapDownPosition; // §70.1: vị trí chạm xuống của tap gần nhất lên xấp bài (desktop) — để kiểm có rơi lên sân khấu không.
   bool _tableArtPrecached = false; // Tranh bàn (gỗ/khăn/decor) đã nạp trước chưa.
   // WIRING (V2 display path): id bộ bài đã nạp bản dịch vĩnh viễn
   // (để không nạp lại mỗi lần didChangeDependencies chạy).
@@ -139,6 +140,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   // Chỉ chạy trên desktop (sân khấu + khay cùng trong body PC);
   // phone giữ trượt xuống + mờ dần như cũ.
   final GlobalKey _flightLayerKey = GlobalKey();
+  final GlobalKey _stageRowKey = GlobalKey(); // §70.1: đo rect hàng sân khấu (lá + panel) để chặn tap xấp bài đè lên nó.
   // Key sân khấu theo khóa lá (§63: _cardKey — không dùng id lá:
   // lá bộ chung không có id (null) nên mọi lá chung một key null,
   // trùng GlobalKey trong khay. Không dùng một GlobalKey chung:
@@ -206,6 +208,12 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
         _trayFlight = _TrayFlight(card: outgoing, from: pendingFrom, to: to);
       });
     });
+
+    bool _isPointOnStage(Offset globalPoint) {
+      final box = _stageRowKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) return false;
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      return rect.inflate(16).contains(globalPoint);
   }
   @override
   void dispose() {
@@ -785,15 +793,23 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
                     left: left,
                     top: top,
                     child: CardStackWidget(
-                      onTap: () {
-                        setState(() {
-                          _showSelectionPanel = true;
-                        });
-                      },
-                      theme: theme,
-                      tapSize: Size(boxW, boxH),
+
+                      onTapDown: (details) {
+  _deckTapDownPosition = details.globalPosition;
                     ),
+  onTap: () {
+    final tapPos = _deckTapDownPosition;
+    _deckTapDownPosition = null;
+    // §70.1: tap rơi lên vùng sân khấu (lá/panel/×) thì
+    // KHÔNG mở panel — lá/× tự xử lý tap đó.
+    if (tapPos != null && _isPointOnStage(tapPos)) return;
+    setState(() {
+      _showSelectionPanel = true;
                   ),
+    },
+                    theme: theme,
+                    tapSize: Size(boxW, boxH),
+             ),
                 ],
               );
             },
@@ -905,6 +921,7 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
     return Center(
       key: ValueKey('stage-${_cardKey(activeCard)}'),
       child: Row(
+        key: _stageRowKey,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -2604,6 +2621,9 @@ class _TrayFlight {
 /// hình — hộp chạm vẫn theo đúng tỉ lệ cảnh, chỉ không neo vị trí).
 class CardStackWidget extends StatelessWidget {
   final VoidCallback onTap;
+  /// §70.1: báo vị trí chạm xuống (tọa độ toàn màn hình) cho bên gọi,
+  /// để bên gọi kiểm tap có rơi lên sân khấu không. Null = không cần.
+  final ValueChanged<TapDownDetails>? onTapDown;
   final dynamic theme;
 
   /// Kích cỡ hộp chạm (px widget). Desktop: _buildDesktopTable tính
@@ -2612,7 +2632,7 @@ class CardStackWidget extends StatelessWidget {
   /// thiết bị (phone: _buildEmptyTable, hộp chạm ở giữa màn hình).
   final Size? tapSize;
 
-  const CardStackWidget({Key? key, required this.onTap, required this.theme, this.tapSize})
+  const CardStackWidget({Key? key, required this.onTap, required this.theme, this.tapSize, this.onTapDown})
       : super(key: key);
 
   @override
@@ -2629,6 +2649,7 @@ class CardStackWidget extends StatelessWidget {
     // cảnh. Không vẽ gì — xấp bài đã nằm trong ảnh cảnh phía dưới.
     // Nhãn "Xấp bài" đã bỏ (§57): chữ thừa trên mặt bàn.
     return GestureDetector(
+        onTapDown: onTapDown,
       onTap: onTap,
       child: Container(
         width: size.width,
