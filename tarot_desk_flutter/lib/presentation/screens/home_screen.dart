@@ -434,13 +434,13 @@ class _HomeScreenState extends State<HomeScreen> {
     bool compact = false,
   }) {
     final titleSize = compact ? 24.0 : 32.0;
-    final symbolSize = compact ? 24.0 : 30.0;
+    final symbolSize = compact ? 48.0 : 60.0;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Row(
           children: [
-            Image.asset('assets/images/tarotdesk_logo.webp', width: symbolSize, height: symbolSize, fit: BoxFit.contain),
+            Image.asset('assets/images/tarotdesk_logo_cutout.webp', width: symbolSize, height: symbolSize, fit: BoxFit.contain),
             const SizedBox(width: 8),
             settings.userPrefs.enableTwinklingText
                 ? TwinklingTitle(
