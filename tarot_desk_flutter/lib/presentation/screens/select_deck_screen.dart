@@ -527,7 +527,7 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     try {
       final auth = context.read<AuthProvider>();
       final decks = await TarotdeskApiService()
-          .listSharedDecks(auth.sessionToken);
+        .listSharedDeckMetas(auth.sessionToken);
       if (!mounted) return;
       setState(() {
         _decks = decks;
@@ -546,11 +546,9 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       for (final entry in decks) {
-        final cards = entry['cards'];
-        if (cards is! List || cards.isEmpty) continue;
-        final first = cards.first;
-        if (first is! Map) continue;
-        final url = first['image_path'];
+      final cover = entry['cover_image'];
+      if (cover == null || (cover as String).isEmpty) continue;
+      final url = cover;
         if (url is String && (url.startsWith('http://') || url.startsWith('https://'))) {
           precacheImage(NetworkImage(url), context).catchError((_) {});
         }
@@ -574,9 +572,21 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
 
   Future<void> _openSharedDeck(Map<String, dynamic> entry) async {
     final settings = context.read<SettingsProvider>();
+        final auth = context.read<AuthProvider>();
     try {
-      final deck = _parseSharedDeck(entry);
-      final cards = _parseSharedCards(entry);
+            final fullList = await TarotdeskApiService().listSharedDecks(auth.sessionToken);
+            final fullEntry = fullList.firstWhere((e) => e['id'] == entry['id'], orElse: () => <String, dynamic>{});
+            if (fullEntry.isEmpty) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                                content: Text(settings.tr('library.loadFailed')),
+                                              ),
+                                );
+                      return;
+            }
+      final deck = _parseSharedDeck(fullEntry);
+      final cards = _parseSharedCards(fullEntry);
       if (!mounted) return;
       // WIRING (V2 display path): nạp bản dịch vĩnh viễn đã lưu
       // của bộ bài chung này (ngôn ngữ hiện tại) TRƯỚC khi hiện
@@ -674,11 +684,23 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     if (_isSelecting) return;
     final settings = context.read<SettingsProvider>();
     final deckProvider = context.read<DeckProvider>();
+        final auth = context.read<AuthProvider>();
     _isSelecting = true;
     try {
-      final deck = _parseSharedDeck(entry);
-      final cards = _parseSharedCards(entry);
-      final deckKey = _entryDeckKey(entry);
+            final fullList = await TarotdeskApiService().listSharedDecks(auth.sessionToken);
+            final fullEntry = fullList.firstWhere((e) => e['id'] == entry['id'], orElse: () => <String, dynamic>{});
+            if (fullEntry.isEmpty) {
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                                content: Text(settings.tr('library.loadFailed')),
+                                              ),
+                                );
+                      return;
+            }
+      final deck = _parseSharedDeck(fullEntry);
+      final cards = _parseSharedCards(fullEntry);
+      final deckKey = _entryDeckKey(fullEntry);
       if (deckKey.isEmpty) {
         throw TarotdeskApiException('server', 'Shared deck has no id');
       }
@@ -1286,26 +1308,19 @@ class _SharedDeckCard extends StatelessWidget {
   }
 
   int _cardCount() {
-    final cards = entry['cards'];
-    return cards is List ? cards.length : 0;
+        return (entry['card_count'] as num?)?.toInt() ?? 0;
   }
-
-  /// Lá đầu tiên của bộ (để làm ảnh bìa). Chỉ parse lá đầu, không
-  /// parse cả bộ — hộp xem (§49) mới parse đủ khi mở.
-  TarotCardModel? _firstCard() {
-    final cards = entry['cards'];
-    if (cards is! List || cards.isEmpty) return null;
-    final first = cards.first;
-    if (first is! Map) return null;
-    final cardMap = Map<String, dynamic>.from(first);
-    cardMap.remove('id');
-    cardMap['deck_id'] = 0;
-    try {
-      return TarotCardModel.fromMap(cardMap);
-    } catch (_) {
-      return null;
+  
+  /// Ảnh bìa của bộ — từ `cover_image` trong metadata (image_path
+    /// của lá đầu tiên, do server trả). Chỉ tạo model giả để
+    /// `TarotCardImage` vẽ (cùng loader/proxy như trước); không parse
+    /// cả bộ — hộp xem (§49) mới parse đủ khi mở.
+    TarotCardModel? _firstCard() {
+          final cover = entry['cover_image'];
+          if (cover is! String || cover.isEmpty) return null;
+          return TarotCardModel.fromMap({'deck_id': 0, 'image_path': cover});
     }
-  }
+  
 
   @override
   Widget build(BuildContext context) {
