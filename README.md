@@ -6,6 +6,12 @@ TarotDesk là nơi bạn lưu trữ, sắp xếp và tập luyện với bộ b�
 
 **TarotDesk không bói toán.** App không đọc bài thay bạn và không thay thế bộ bài vật lý — ý nghĩa của một lá bài đến từ việc bạn học, bạn cảm và bạn suy ngẫm. Trải bài thật là khi bạn cầm lá bài trên tay, xào bài, rút bài, đặt bài lên bàn.
 
+## Repo này chỉ có mã nguồn thô (không kèm dữ liệu)
+
+- Repo này chỉ chứa mã nguồn app Flutter — **không kèm dữ liệu**: không có file bộ bài (deck JSON), không có bản dịch, không có dữ liệu người dùng.
+- Dữ liệu (bộ bài chung, bản dịch, dữ liệu tài khoản) nằm ở phía máy chủ (repo server riêng tư + database D1); app lấy qua API khi chạy.
+- Muốn dùng thử bản thật thì mở link phát hành: **https://neito112.github.io/TarotDesk/** (không cần cài đặt).
+
 ## Dùng thử ngay
 
 Mở app trên trình duyệt, không cần cài đặt: **https://neito112.github.io/TarotDesk/**
@@ -49,6 +55,25 @@ Hướng dẫn sử dụng chi tiết (15 slide, có ảnh thật từng bước
 - **GitHub Pages** — hosting tĩnh cho app và bộ slide hướng dẫn.
 - **Cloudflare Worker + D1** — đăng nhập Google, đồng bộ dữ liệu theo tài khoản, bộ bài chung và duyệt bộ bài gửi lên.
 - **sqflite (local)** — dữ liệu trên máy, dùng offline bình thường.
+
+## Cài đặt & chạy (dành cho dev)
+
+Yêu cầu: Flutter SDK (kênh stable) + Dart.
+
+```bash
+git clone https://github.com/Neito112/TarotDesk.git
+cd TarotDesk/tarot_desk_flutter
+flutter pub get
+flutter run -d chrome
+```
+
+Build bản web (bản phát hành, đúng như workflow GitHub Pages):
+
+```bash
+flutter build web --release --base-href /TarotDesk/
+```
+
+Cấu hình máy chủ: URL của Cloudflare Worker là hằng số `baseUrl` trong `tarot_desk_flutter/lib/data/datasources/tarotdesk_api_service.dart` (mặc định `https://tarotdesk-oauth.thewolverineking.workers.dev`). Muốn trỏ sang Worker khác thì sửa hằng số này rồi build lại. Code Worker + dữ liệu nằm ở repo server riêng tư, không có trong repo này.
 
 ## Đóng góp & ủng hộ
 
