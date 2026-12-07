@@ -488,9 +488,9 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 8),
             // Logo thương hiệu N ở góc phải header (nhận diện thương hiệu).
             Image.asset(
-              'assets/images/n_logo.webp',
-              width: 32,
-              height: 32,
+  'assets/images/neito-logo-n-transparent.png',
+              width:  48,
+              height: 48,
               fit: BoxFit.contain,
           ),
           ],
