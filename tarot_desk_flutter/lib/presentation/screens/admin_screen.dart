@@ -465,6 +465,8 @@ class _AdminScreenState extends State<AdminScreen> {
 
   // --- Section 1: pending deck submissions ------------------------
 
+  String _formatBookDate(String raw) { final ms = int.tryParse(raw); if (ms == null) return raw; final d = DateTime.fromMillisecondsSinceEpoch(ms).toLocal(); String two(int n) => n.toString().padLeft(2, '0'); return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}'; }
+
   Widget _buildBookServiceSection(
     BuildContext context,
     dynamic theme,
@@ -521,16 +523,16 @@ class _AdminScreenState extends State<AdminScreen> {
       if (!isTranslation && value('page_count').isNotEmpty)
         '${settings.tr('bookService.pageCount')}: ${value('page_count')}',
       if (!isTranslation && value('print_color').isNotEmpty)
-        '${settings.tr('bookService.printColor')}: ${value('print_color')}',
+        '${settings.tr('bookService.printColor')}: ${value('print_color') == 'black_white' ? settings.tr('bookService.blackWhite') : settings.tr('bookService.color')}',
       if (!isTranslation && value('cover_type').isNotEmpty)
-        '${settings.tr('bookService.coverType')}: ${value('cover_type')}',
+        '${settings.tr('bookService.coverType')}: ${value('cover_type') == 'hard' ? settings.tr('bookService.hardCover') : settings.tr('bookService.softCover')}',
       if (!isTranslation && value('quantity').isNotEmpty)
         '${settings.tr('bookService.quantity')}: ${value('quantity')}',
       if (!isTranslation && value('deadline').isNotEmpty)
         '${settings.tr('bookService.deadline')}: ${value('deadline')}',
       if (value('note').isNotEmpty)
         '${settings.tr('bookService.note')}: ${value('note')}',
-      if (value('created_at').isNotEmpty) value('created_at'),
+      if (value('created_at').isNotEmpty) _formatBookDate(value('created_at')),
     ];
     const statuses = [
       'new',
@@ -586,7 +588,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
               ],
               const SizedBox(height: 12),
-              DropdownButton<String>(
+              DropdownButton<String>(dropdownColor: settings.currentThemeData.backgroundColor,
                 value: currentStatus,
                 items: [
                   for (final status in statuses)
