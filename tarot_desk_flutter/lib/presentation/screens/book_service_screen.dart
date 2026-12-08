@@ -196,7 +196,7 @@ class _BookServiceScreenState extends State<BookServiceScreen> {
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: DropdownButtonFormField<String>(
+      child: DropdownButtonFormField<String>(dropdownColor: theme.backgroundColor,
         initialValue: value,
         decoration: InputDecoration(
           labelText: label,
