@@ -99,7 +99,7 @@ class _BookServiceScreenState extends State<BookServiceScreen> {
     setState(() => _sending = true);
     try {
       final auth = context.read<AuthProvider>();
-      final result = await TarotDeskApiService().createBookServiceRequest(
+      final result = await TarotdeskApiService().createBookServiceRequest(
         sessionToken: auth.sessionToken,
         body: {
           'request_type': _requestType,
