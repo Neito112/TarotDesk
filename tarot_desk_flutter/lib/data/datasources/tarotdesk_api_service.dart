@@ -408,9 +408,8 @@ class TarotdeskApiService {
     String? sessionToken,
     required Map<String, dynamic> body,
   }) async {
-    final decoded = await _request(
-      'POST',
-      '/book-service-requests',
+    final decoded = await _call(
+      'POST', '/book-service-requests',
       sessionToken: sessionToken,
       body: body,
     );
@@ -420,9 +419,8 @@ class TarotdeskApiService {
   Future<List<Map<String, dynamic>>> listBookServiceRequests(
     String sessionToken,
   ) async {
-    final decoded = await _request(
-      'GET',
-      '/admin/book-service-requests',
+    final decoded = await _call(
+      'GET', '/admin/book-service-requests',
       sessionToken: sessionToken,
     );
     return _asMapList(decoded, 'requests');
@@ -433,9 +431,8 @@ class TarotdeskApiService {
     required String id,
     required String status,
   }) async {
-    await _request(
-      'POST',
-      '/admin/book-service-requests/status',
+    await _call(
+      'POST', '/admin/book-service-requests/status',
       sessionToken: sessionToken,
       body: {'id': id, 'status': status},
     );
