@@ -68,7 +68,14 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildDownloadMenu(Color primaryColor) {
     return PopupMenuButton<String>(
       tooltip: 'Tải app',
-      offset: const Offset(0, 44),
+      position: PopupMenuPosition.under,
+      color: const Color(0xFF211D33),
+      surfaceTintColor: Colors.transparent,
+      elevation: 8,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: Color(0x33FFFFFF)),
+      ),
       constraints: const BoxConstraints(minWidth: 240, maxWidth: 280),
       icon: Icon(Icons.download, color: primaryColor, size: 24),
       onSelected: (url) => _openDownloadLink(url),
