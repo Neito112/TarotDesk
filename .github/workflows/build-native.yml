@@ -10,6 +10,9 @@ concurrency:
   group: native-release
   cancel-in-progress: false
 
+env:
+  BUILD_NUMBER: ${{ github.run_number * 100 + github.run_attempt }}
+
 jobs:
   android:
     name: Android APK
@@ -43,9 +46,12 @@ jobs:
       - name: Install dependencies
         working-directory: tarot_desk_flutter
         run: flutter pub get
+      - name: Test update service
+        working-directory: tarot_desk_flutter
+        run: flutter test test/update_service_test.dart
       - name: Build APK
         working-directory: tarot_desk_flutter
-        run: flutter build apk --release
+        run: flutter build apk --release --build-name=1.0.0 --build-number=$BUILD_NUMBER --dart-define=APP_BUILD=$BUILD_NUMBER --dart-define=APP_VERSION=1.0.0
       - name: Package APK
         shell: bash
         run: |
@@ -79,7 +85,7 @@ jobs:
           flutter pub get
       - name: Build Windows app
         working-directory: tarot_desk_flutter
-        run: flutter build windows --release
+        run: flutter build windows --release --build-name=1.0.0 --build-number=$env:BUILD_NUMBER --dart-define=APP_BUILD=$env:BUILD_NUMBER --dart-define=APP_VERSION=1.0.0
       - name: Package Windows app
         shell: pwsh
         run: |
@@ -102,11 +108,33 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Create update manifest
+        shell: bash
+        run: |
+          android_sha=$(cut -d' ' -f1 dist/TarotDesk-Android.apk.sha256)
+          windows_sha=$(cut -d' ' -f1 dist/TarotDesk-Windows.zip.sha256)
+          cat > dist/update.json <<EOF
+          {
+            "version": "1.0.0",
+            "build": $BUILD_NUMBER,
+            "min_build": 0,
+            "notes": "Bản thử native của TarotDesk. App sẽ tự kiểm tra bản mới từ GitHub Releases.",
+            "android": {
+              "url": "https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk",
+              "sha256": "$android_sha"
+            },
+            "windows": {
+              "url": "https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows.zip",
+              "sha256": "$windows_sha"
+            }
+          }
+          EOF
+          cat dist/update.json
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           tag="native-build-${{ github.run_number }}-${{ github.run_attempt }}"
-          notes=$'Bản thử native đầu tiên của TarotDesk.\n\n- Android: tải TarotDesk-Android.apk rồi cài trực tiếp. APK ký bằng khóa debug của CI, chưa phải bản store.\n- Windows: tải TarotDesk-Windows.zip, giải nén toàn bộ rồi chạy tarot_desk_flutter.exe. App chưa ký số nên Windows có thể hiện cảnh báo SmartScreen.\n- Đăng nhập Google trên bản native chưa hỗ trợ trong bản thử này; dùng chế độ offline.\n- Chưa có tự động cập nhật trong app.'
+          notes=$'Bản thử native đầu tiên của TarotDesk.\n\n- Android: tải TarotDesk-Android.apk rồi cài trực tiếp. APK ký bằng khóa debug của CI, chưa phải bản store.\n- Windows: tải TarotDesk-Windows.zip, giải nén toàn bộ rồi chạy tarot_desk_flutter.exe. App chưa ký số nên Windows có thể hiện cảnh báo SmartScreen.\n- Đăng nhập Google trên bản native chưa hỗ trợ trong bản thử này; dùng chế độ offline.\n- App native sẽ tự kiểm tra bản mới từ GitHub Releases; Android vẫn cần bạn xác nhận cài đặt, Windows tải ZIP bản mới rồi giải nén toàn bộ.'
           gh release create "$tag" dist/* --repo "${{ github.repository }}" --title "TarotDesk Android + Windows — bản thử ${{ github.run_number }}" --notes "$notes"
