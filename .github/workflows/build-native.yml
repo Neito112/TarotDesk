@@ -91,6 +91,48 @@ jobs:
           Compress-Archive -Path tarot_desk_flutter/build/windows/x64/runner/Release/* -DestinationPath dist/TarotDesk-Windows.zip -Force
           $hash = (Get-FileHash dist/TarotDesk-Windows.zip -Algorithm SHA256).Hash.ToLower()
           "$hash  TarotDesk-Windows.zip" | Set-Content dist/TarotDesk-Windows.zip.sha256
+      - name: Build Windows installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          function Find-Iscc {
+            $candidates = @(
+              "${env:ProgramFiles(x86)}/Inno Setup 7/ISCC.exe",
+              "${env:ProgramFiles}/Inno Setup 7/ISCC.exe",
+              "${env:ProgramFiles(x86)}/Inno Setup 6/ISCC.exe",
+              "${env:ProgramFiles}/Inno Setup 6/ISCC.exe",
+              "$env:LOCALAPPDATA/Programs/Inno Setup 7/ISCC.exe",
+              "$env:LOCALAPPDATA/Programs/Inno Setup 6/ISCC.exe"
+            )
+            foreach ($candidate in $candidates) {
+              if ($candidate -and (Test-Path -LiteralPath $candidate)) { return $candidate }
+            }
+            $cmd = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if ($cmd) { return $cmd.Source }
+            return $null
+          }
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            if (Get-Command choco -ErrorAction SilentlyContinue) {
+              choco install innosetup -y --no-progress
+              if ($LASTEXITCODE -ne 0) { throw "Chocolatey failed to install Inno Setup (exit $LASTEXITCODE)" }
+            } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
+              winget install --id JRSoftware.InnoSetup --exact --silent --accept-package-agreements --accept-source-agreements
+              if ($LASTEXITCODE -ne 0) { throw "winget failed to install Inno Setup (exit $LASTEXITCODE)" }
+            } else {
+              throw 'ISCC.exe not found and neither Chocolatey nor winget is available'
+            }
+            $iscc = Find-Iscc
+          }
+          if (-not $iscc) { throw 'ISCC.exe not found after installing Inno Setup' }
+          Write-Host "Using ISCC: $iscc"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & $iscc '/DAppVersion=1.0.0' 'installer\windows\TarotDesk.iss'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed (exit $LASTEXITCODE)" }
+          $setup = 'dist/TarotDesk-Windows-Setup.exe'
+          if (-not (Test-Path -LiteralPath $setup)) { throw "Installer was not created: $setup" }
+          $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  TarotDesk-Windows-Setup.exe" | Set-Content -Encoding ascii 'dist/TarotDesk-Windows-Setup.exe.sha256'
       - uses: actions/upload-artifact@v4
         with:
           name: TarotDesk-Windows
@@ -110,7 +152,7 @@ jobs:
         shell: bash
         run: |
           android_sha=$(cut -d' ' -f1 dist/TarotDesk-Android.apk.sha256)
-          windows_sha=$(cut -d' ' -f1 dist/TarotDesk-Windows.zip.sha256)
+          windows_sha=$(cut -d' ' -f1 dist/TarotDesk-Windows-Setup.exe.sha256)
           cat > dist/update.json <<EOF
           {
             "version": "1.0.0",
@@ -122,7 +164,7 @@ jobs:
               "sha256": "$android_sha"
             },
             "windows": {
-              "url": "https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows.zip",
+              "url": "https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe",
               "sha256": "$windows_sha"
             }
           }
@@ -134,5 +176,5 @@ jobs:
         shell: bash
         run: |
           tag="native-build-${{ github.run_number }}-${{ github.run_attempt }}"
-          notes=$'Bản thử native đầu tiên của TarotDesk.\n\n- Android: tải TarotDesk-Android.apk rồi cài trực tiếp. APK ký bằng khóa debug của CI, chưa phải bản store.\n- Windows: tải TarotDesk-Windows.zip, giải nén toàn bộ rồi chạy tarot_desk_flutter.exe. App chưa ký số nên Windows có thể hiện cảnh báo SmartScreen.\n- Đăng nhập Google trên bản native chưa hỗ trợ trong bản thử này; dùng chế độ offline.\n- App native sẽ tự kiểm tra bản mới từ GitHub Releases; Android vẫn cần bạn xác nhận cài đặt, Windows tải ZIP bản mới rồi giải nén toàn bộ.'
+          notes=$'Bản thử native đầu tiên của TarotDesk.\n\n- Android: tải TarotDesk-Android.apk rồi cài trực tiếp. APK ký bằng khóa debug của CI, chưa phải bản store.\n- Windows: ưu tiên tải TarotDesk-Windows-Setup.exe để cài đặt. TarotDesk-Windows.zip là bản portable: giải nén toàn bộ rồi chạy tarot_desk_flutter.exe. App chưa ký số (unsigned) nên Windows SmartScreen có thể hiện cảnh báo.\n- Đăng nhập Google trên bản native chưa hỗ trợ trong bản thử này; dùng chế độ offline.\n- App native sẽ tự kiểm tra bản mới từ GitHub Releases; Android vẫn cần bạn xác nhận cài đặt, Windows tải file cài đặt bản mới rồi chạy để cập nhật.'
           gh release create "$tag" dist/* --repo "${{ github.repository }}" --title "TarotDesk Android + Windows — bản thử ${{ github.run_number }}" --notes "$notes"
