@@ -1,0 +1,112 @@
+name: Build Android and Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: native-release
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Generate Android scaffold
+        working-directory: tarot_desk_flutter
+        run: flutter create --platforms=android --org com.neito --project-name tarot_desk_flutter .
+      - name: Configure Android manifest
+        working-directory: tarot_desk_flutter
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          s = s.replace('android:label="tarot_desk_flutter"', 'android:label="TarotDesk"')
+          if 'android.permission.INTERNET' not in s:
+              s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          p.write_text(s)
+          PY
+      - name: Install dependencies
+        working-directory: tarot_desk_flutter
+        run: flutter pub get
+      - name: Build APK
+        working-directory: tarot_desk_flutter
+        run: flutter build apk --release
+      - name: Package APK
+        shell: bash
+        run: |
+          mkdir -p dist
+          cp tarot_desk_flutter/build/app/outputs/flutter-apk/app-release.apk dist/TarotDesk-Android.apk
+          sha256sum dist/TarotDesk-Android.apk > dist/TarotDesk-Android.apk.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TarotDesk-Android
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    name: Windows app
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Enable Windows desktop
+        run: flutter config --enable-windows-desktop
+      - name: Generate Windows scaffold
+        working-directory: tarot_desk_flutter
+        run: flutter create --platforms=windows --org com.neito --project-name tarot_desk_flutter .
+      - name: Install dependencies
+        working-directory: tarot_desk_flutter
+        run: |
+          flutter pub add sqlite3_flutter_libs
+          flutter pub get
+      - name: Build Windows app
+        working-directory: tarot_desk_flutter
+        run: flutter build windows --release
+      - name: Package Windows app
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path tarot_desk_flutter/build/windows/x64/runner/Release/* -DestinationPath dist/TarotDesk-Windows.zip -Force
+          $hash = (Get-FileHash dist/TarotDesk-Windows.zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  TarotDesk-Windows.zip" | Set-Content dist/TarotDesk-Windows.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TarotDesk-Windows
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag="native-build-${{ github.run_number }}-${{ github.run_attempt }}"
+          notes=$'Bản thử native đầu tiên của TarotDesk.\n\n- Android: tải TarotDesk-Android.apk rồi cài trực tiếp. APK ký bằng khóa debug của CI, chưa phải bản store.\n- Windows: tải TarotDesk-Windows.zip, giải nén toàn bộ rồi chạy tarot_desk_flutter.exe. App chưa ký số nên Windows có thể hiện cảnh báo SmartScreen.\n- Đăng nhập Google trên bản native chưa hỗ trợ trong bản thử này; dùng chế độ offline.\n- Chưa có tự động cập nhật trong app.'
+          gh release create "$tag" dist/* --repo "${{ github.repository }}" --title "TarotDesk Android + Windows — bản thử ${{ github.run_number }}" --notes "$notes"
