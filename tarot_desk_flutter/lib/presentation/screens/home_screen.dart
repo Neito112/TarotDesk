@@ -4,6 +4,8 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../core/constants/tarot_symbols.dart';
 import '../../core/guide_dialog.dart';
 import '../../core/guide_view.dart';
@@ -52,6 +54,47 @@ class _HomeScreenState extends State<HomeScreen> {
   /// của HomeScreen: bật ngay khi [_maybeShowGuidePopup] chạy lần
   /// đầu, dù cờ cài đặt có cho hiện hay không.
   bool _guidePopupShown = false;
+
+  Future<void> _openDownloadLink(String url) async {
+    final uri = Uri.parse(url);
+    await launchUrl(uri, mode: LaunchMode.externalApplication);
+  }
+
+  void _showDownloadDialog() {
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Tải TarotDesk'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.android),
+              title: const Text('Android'),
+              subtitle: const Text('File APK'),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _openDownloadLink(
+                  'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.desktop_windows),
+              title: const Text('Windows'),
+              subtitle: const Text('File ZIP cho PC'),
+              onTap: () {
+                Navigator.of(dialogContext).pop();
+                _openDownloadLink(
+                  'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows.zip',
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   /// Seed ổn định cho khách (không đăng nhập): một UUID lưu trong
   /// SharedPreferences, tạo một lần duy nhất ở lần chạy đầu tiên và
@@ -461,6 +504,11 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            IconButton(
+              icon: Icon(Icons.download, color: theme.primaryColor, size: 24),
+              tooltip: 'Tải app',
+              onPressed: _showDownloadDialog,
+            ),
             IconButton(
               icon: Icon(Icons.info_outline,
                   color: theme.primaryColor, size: 24),
