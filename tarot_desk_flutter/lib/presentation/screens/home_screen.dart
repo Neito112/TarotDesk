@@ -18,6 +18,7 @@ import '../../logic/auth_provider.dart';
 import '../../logic/deck_provider.dart';
 import '../../logic/reading_provider.dart';
 import '../../logic/settings_provider.dart';
+import 'book_service_screen.dart';
 import '../widgets/glass_panel.dart';
 import '../widgets/localized_card_text.dart';
 import '../widgets/localized_content_text.dart';
@@ -64,6 +65,40 @@ class _HomeScreenState extends State<HomeScreen> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
+
+  Widget _buildBookServiceLogo(BuildContext context, SettingsProvider settings) {
+    final label = settings.tr('bookService.title');
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const BookServiceScreen(),
+                ),
+              );
+            },
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Image.asset(
+                'assets/images/neito-logo-n-transparent.png',
+                width: 48,
+                height: 48,
+                fit: BoxFit.contain,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildDownloadMenu(Color primaryColor) {
     return PopupMenuButton<String>(
@@ -627,12 +662,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(width: 8),
             // Logo thương hiệu N ở góc phải header (nhận diện thương hiệu).
-            Image.asset(
-  'assets/images/neito-logo-n-transparent.png',
-              width:  48,
-              height: 48,
-              fit: BoxFit.contain,
-          ),
+            _buildBookServiceLogo(context, settings),
           ],
         ),
       ],
