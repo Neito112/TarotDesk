@@ -64,39 +64,38 @@ class _HomeScreenState extends State<HomeScreen> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-  void _showDownloadDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Tải TarotDesk'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.android),
-              title: const Text('Android'),
-              subtitle: const Text('File APK'),
-              onTap: () {
-                Navigator.of(dialogContext).pop();
-                _openDownloadLink(
-                  'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.desktop_windows),
-              title: const Text('Windows'),
-              subtitle: const Text('File ZIP cho PC'),
-              onTap: () {
-                Navigator.of(dialogContext).pop();
-                _openDownloadLink(
-                  'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows.zip',
-                );
-              },
-            ),
-          ],
+
+  Widget _buildDownloadMenu(Color primaryColor) {
+    return PopupMenuButton<String>(
+      tooltip: 'Tải app',
+      offset: const Offset(0, 44),
+      constraints: const BoxConstraints(minWidth: 240, maxWidth: 280),
+      icon: Icon(Icons.download, color: primaryColor, size: 24),
+      onSelected: (url) => _openDownloadLink(url),
+      itemBuilder: (context) => const [
+        PopupMenuItem<String>(
+          value:
+              'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
+          child: Row(
+            children: [
+              Icon(Icons.android),
+              SizedBox(width: 12),
+              Text('Android — APK'),
+            ],
+          ),
         ),
-      ),
+        PopupMenuItem<String>(
+          value:
+              'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe',
+          child: Row(
+            children: [
+              Icon(Icons.desktop_windows),
+              SizedBox(width: 12),
+              Text('Windows — File cài đặt EXE'),
+            ],
+          ),
+        ),
+      ],
     );
   }
 
@@ -594,11 +593,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconButton(
-              icon: Icon(Icons.download, color: theme.primaryColor, size: 24),
-              tooltip: 'Tải app',
-              onPressed: _showDownloadDialog,
-            ),
+            _buildDownloadMenu(theme.primaryColor),
             IconButton(
               icon: Icon(Icons.info_outline,
                   color: theme.primaryColor, size: 24),
