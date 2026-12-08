@@ -404,6 +404,43 @@ class TarotdeskApiService {
   // ------------------------------------------------------------------
 
   /// `GET /admin/submissions` — decks waiting for review (admin only).
+  Future<Map<String, dynamic>> createBookServiceRequest({
+    String? sessionToken,
+    required Map<String, dynamic> body,
+  }) async {
+    final decoded = await _request(
+      'POST',
+      '/book-service-requests',
+      sessionToken: sessionToken,
+      body: body,
+    );
+    return _asMap(decoded);
+  }
+
+  Future<List<Map<String, dynamic>>> listBookServiceRequests(
+    String sessionToken,
+  ) async {
+    final decoded = await _request(
+      'GET',
+      '/admin/book-service-requests',
+      sessionToken: sessionToken,
+    );
+    return _asMapList(decoded, 'requests');
+  }
+
+  Future<void> updateBookServiceRequestStatus(
+    String sessionToken, {
+    required String id,
+    required String status,
+  }) async {
+    await _request(
+      'POST',
+      '/admin/book-service-requests/status',
+      sessionToken: sessionToken,
+      body: {'id': id, 'status': status},
+    );
+  }
+
   Future<List<Map<String, dynamic>>> listSubmissions(
     String sessionToken,
   ) async {
