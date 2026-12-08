@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/responsive.dart';
 import '../../data/datasources/tarotdesk_api_service.dart';
 import '../../data/models/tarot_card.dart';
@@ -43,6 +44,7 @@ class _AdminScreenState extends State<AdminScreen> {
   final TarotdeskApiService _api = TarotdeskApiService();
 
   Future<List<Map<String, dynamic>>>? _pendingFuture;
+  Future<List<Map<String, dynamic>>>? _bookServiceFuture;
 
   // Per-item busy state so one running action never disables the
   // whole screen. Keyed by submission / shared-deck id.
@@ -92,11 +94,40 @@ class _AdminScreenState extends State<AdminScreen> {
       // admin, but the calls below throw a readable unauthorized
       // error instead of crashing if it ever happens.
       _pendingFuture = _loadPending();
+    _bookServiceFuture = _loadBookServiceRequests();
     });
   }
 
   Future<List<Map<String, dynamic>>> _loadPending() async {
     return _api.listSubmissions(_sessionToken());
+  }
+
+  Future<List<Map<String, dynamic>>> _loadBookServiceRequests() async {
+    return _api.listBookServiceRequests(_sessionToken());
+  }
+
+  Future<void> _updateBookServiceStatus(
+    Map<String, dynamic> item,
+    String? status,
+  ) async {
+    final id = _entryId(item);
+    if (status == null || id.isEmpty) return;
+    try {
+      await _api.updateBookServiceRequestStatus(
+        _sessionToken(),
+        id: id,
+        status: status,
+      );
+      if (!mounted) return;
+      setState(() {
+        _bookServiceFuture = _loadBookServiceRequests();
+      });
+    } catch (_) {
+      if (!mounted) return;
+      _showMessage(
+        context.read<SettingsProvider>().tr('bookService.error'),
+      );
+    }
   }
 
   void _refreshAll() => _loadAll();
@@ -311,6 +342,8 @@ class _AdminScreenState extends State<AdminScreen> {
       children: [
         _buildPendingSection(context, theme, settings),
         const SizedBox(height: 24),
+        _buildBookServiceSection(context, theme, settings),
+        const SizedBox(height: 24),
       ],
     );
   }
@@ -431,6 +464,142 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   // --- Section 1: pending deck submissions ------------------------
+
+  Widget _buildBookServiceSection(
+    BuildContext context,
+    dynamic theme,
+    SettingsProvider settings,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeader(theme, settings, 'Yêu cầu dịch & thiết kế sách'),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: _bookServiceFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              );
+            }
+            if (snapshot.hasError) {
+              return _errorBox(theme, settings, snapshot.error!);
+            }
+            final items = snapshot.data ?? const [];
+            if (items.isEmpty) {
+              return _emptyText(theme, 'Chưa có yêu cầu nào.');
+            }
+            return Column(
+              children: [
+                for (final item in items) _bookServiceCard(settings, theme, item),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _bookServiceCard(
+    SettingsProvider settings,
+    dynamic theme,
+    Map<String, dynamic> item,
+  ) {
+    String value(String key) => item[key]?.toString().trim() ?? '';
+    final isTranslation = value('request_type') == 'translation';
+    final typeLabel = isTranslation
+        ? settings.tr('bookService.translation')
+        : settings.tr('bookService.physicalDesign');
+    final details = <String>[
+      if (value('author').isNotEmpty)
+        '${settings.tr('bookService.author')}: ${value('author')}',
+      if (isTranslation && value('source_language').isNotEmpty)
+        '${value('source_language')} → ${value('target_language')}',
+      if (!isTranslation && value('book_size').isNotEmpty)
+        '${settings.tr('bookService.bookSize')}: ${value('book_size')}',
+      if (!isTranslation && value('page_count').isNotEmpty)
+        '${settings.tr('bookService.pageCount')}: ${value('page_count')}',
+      if (!isTranslation && value('print_color').isNotEmpty)
+        '${settings.tr('bookService.printColor')}: ${value('print_color')}',
+      if (!isTranslation && value('cover_type').isNotEmpty)
+        '${settings.tr('bookService.coverType')}: ${value('cover_type')}',
+      if (!isTranslation && value('quantity').isNotEmpty)
+        '${settings.tr('bookService.quantity')}: ${value('quantity')}',
+      if (!isTranslation && value('deadline').isNotEmpty)
+        '${settings.tr('bookService.deadline')}: ${value('deadline')}',
+      if (value('note').isNotEmpty)
+        '${settings.tr('bookService.note')}: ${value('note')}',
+      if (value('created_at').isNotEmpty) value('created_at'),
+    ];
+    const statuses = [
+      'new',
+      'contacted',
+      'quoted',
+      'in_progress',
+      'done',
+      'rejected',
+    ];
+    final currentStatus =
+        statuses.contains(value('status')) ? value('status') : 'new';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: GlassPanel(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$typeLabel — ${value('book_title')}',
+                style: TextStyle(
+                  color: theme.textColor,
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${value('customer_name')} · ${value('contact')}',
+                style: TextStyle(color: theme.textColor),
+              ),
+              for (final line in details) ...[
+                const SizedBox(height: 4),
+                Text(line, style: TextStyle(color: theme.textColor)),
+              ],
+              if (value('file_url').isNotEmpty) ...[
+                const SizedBox(height: 8),
+                InkWell(
+                  onTap: () {
+                    final uri = Uri.tryParse(value('file_url'));
+                    if (uri != null) {
+                      launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  child: Text(
+                    value('file_url'),
+                    style: TextStyle(
+                      color: theme.primaryColor,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 12),
+              DropdownButton<String>(
+                value: currentStatus,
+                items: [
+                  for (final status in statuses)
+                    DropdownMenuItem(value: status, child: Text(status)),
+                ],
+                onChanged: (status) => _updateBookServiceStatus(item, status),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildPendingSection(
     BuildContext context,
