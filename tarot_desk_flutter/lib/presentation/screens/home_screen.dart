@@ -11,6 +11,7 @@ import '../../core/guide_dialog.dart';
 import '../../core/guide_view.dart';
 import '../../core/responsive.dart';
 import '../../core/tarot_router_api.dart';
+import '../../core/update_service.dart';
 import '../../data/datasources/preferences_service.dart';
 import '../../data/models/tarot_card.dart';
 import '../../logic/auth_provider.dart';
@@ -54,6 +55,9 @@ class _HomeScreenState extends State<HomeScreen> {
   /// của HomeScreen: bật ngay khi [_maybeShowGuidePopup] chạy lần
   /// đầu, dù cờ cài đặt có cho hiện hay không.
   bool _guidePopupShown = false;
+  bool _updateCheckDone = false;
+  static const String _skippedUpdateBuildKey =
+      'tarotdesk_skipped_update_build';
 
   Future<void> _openDownloadLink(String url) async {
     final uri = Uri.parse(url);
@@ -96,6 +100,91 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _scheduleUpdateCheck() {
+    if (_updateCheckDone) return;
+    _updateCheckDone = true;
+    Future<void>.delayed(const Duration(seconds: 3), () async {
+      final info = await checkForUpdate();
+      if (!mounted || info == null) return;
+      final mandatory = info.isMandatoryFor(APP_BUILD);
+      if (!mandatory) {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          if (prefs.getInt(_skippedUpdateBuildKey) == info.build) return;
+        } catch (_) {
+          // Không đọc được lựa chọn cũ thì vẫn hiện hộp thoại như thường.
+        }
+      }
+      if (!mounted) return;
+      await _showUpdateDialog(info, mandatory: mandatory);
+    });
+  }
+
+  Future<void> _showUpdateDialog(
+    UpdateInfo info, {
+    required bool mandatory,
+  }) async {
+    final url = info.urlForPlatform(Theme.of(context).platform);
+    if (url == null) return;
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: !mandatory,
+      builder: (dialogContext) {
+        final versionText = info.version.isEmpty ? APP_VERSION : info.version;
+        return AlertDialog(
+          title: const Text('Có bản mới'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Phiên bản ' +
+                    versionText +
+                    ' (build ' +
+                    info.build.toString() +
+                    ') đã có trên GitHub Releases.',
+              ),
+              if (info.notes.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(info.notes.trim()),
+              ],
+              if (mandatory) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Bản hiện tại đã quá cũ, bạn cần cập nhật để tiếp tục.',
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            if (!mandatory)
+              TextButton(
+                onPressed: () async {
+                  try {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setInt(_skippedUpdateBuildKey, info.build);
+                  } catch (_) {
+                    // Lưu không được thì lần mở sau app sẽ nhắc lại.
+                  }
+                  if (dialogContext.mounted) {
+                    Navigator.of(dialogContext).pop();
+                  }
+                },
+                child: const Text('Để sau'),
+              ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                _openDownloadLink(url);
+              },
+              child: const Text('Cập nhật ngay'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   /// Seed ổn định cho khách (không đăng nhập): một UUID lưu trong
   /// SharedPreferences, tạo một lần duy nhất ở lần chạy đầu tiên và
   /// không bao giờ tạo lại trừ khi người dùng xóa dữ liệu app. Nhờ
@@ -122,6 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
       context.read<DeckProvider>().fetchDecks();
       context.read<ReadingProvider>().fetchReadingsHistory();
       _maybeShowGuidePopup();
+      _scheduleUpdateCheck();
     });
   }
 
