@@ -28,7 +28,7 @@ WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
 UninstallDisplayName=TarotDesk
-UninstallDisplayIcon={app}\TarotDesk.exe
+UninstallDisplayIcon={app}\tarot_desk_flutter.exe
 #if FileExists("..\..\tarot_desk_flutter\windows\runner\resources\app_icon.ico")
 SetupIconFile=..\..\tarot_desk_flutter\windows\runner\resources\app_icon.ico
 #endif
@@ -40,8 +40,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\TarotDesk"; Filename: "{app}\TarotDesk.exe"
-Name: "{autodesktop}\TarotDesk"; Filename: "{app}\TarotDesk.exe"; Tasks: desktopicon
+Name: "{autoprograms}\TarotDesk"; Filename: "{app}\tarot_desk_flutter.exe"
+Name: "{autodesktop}\TarotDesk"; Filename: "{app}\tarot_desk_flutter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\TarotDesk.exe"; Description: "{cm:LaunchProgram,TarotDesk}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\tarot_desk_flutter.exe"; Description: "{cm:LaunchProgram,TarotDesk}"; Flags: nowait postinstall skipifsilent
