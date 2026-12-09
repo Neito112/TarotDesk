@@ -84,6 +84,11 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
         final size = MediaQuery.sizeOf(dialogContext);
         final theme = Theme.of(dialogContext);
         return Dialog(
+          backgroundColor: theme.colorScheme.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          clipBehavior: Clip.antiAlias,
           insetPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 24,
@@ -423,7 +428,13 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     final settings = context.watch<SettingsProvider>();
     String t(String key) => StoreStrings.of(settings, key);
     return Scaffold(
-      appBar: AppBar(title: Text(t('store.title'))),
+      appBar: AppBar(
+        title: Text(
+          t('store.title'),
+          style: const TextStyle(fontSize: 17),
+          softWrap: true,
+        ),
+      ),
       body: SafeArea(
         child: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
@@ -627,6 +638,8 @@ String storeFormatLabel(SettingsProvider settings, Map<String, dynamic> book) {
     case 'paperback':
     case 'hardcover':
       return 'Sách in vật lý';
+    case 'both':
+      return 'Bản số + sách in';
     case 'ebook':
     case 'digital':
       return 'Bản số';
