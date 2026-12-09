@@ -95,62 +95,170 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Ấn logo N đỏ mở 3 mục: cửa hàng sách dịch, dịch sách,
+  /// Ấn logo N đỏ mở thẳng bảng giữa màn hình gồm 3 thẻ dịch vụ:
   /// thiết kế sách vật lý.
   void _showBookMenu(BuildContext context, SettingsProvider settings) {
     final theme = settings.currentThemeData;
-    showModalBottomSheet<void>(
+    final size = MediaQuery.of(context).size;
+    showDialog<void>(
       context: context,
-      backgroundColor: theme.backgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      builder: (dialogContext) => Dialog(
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: size.width < 640 ? 16 : 40,
+          vertical: size.height < 640 ? 16 : 32,
+        ),
+        backgroundColor: theme.backgroundColor,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 560,
+            maxHeight: size.height * 0.92,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        settings.tr('bookService.title'),
+                        style: TextStyle(
+                          color: theme.textColor,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                        softWrap: true,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: settings.tr('common.close'),
+                      constraints: const BoxConstraints.tightFor(
+                        width: 48,
+                        height: 48,
+                      ),
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      icon: Icon(Icons.close, color: theme.textColor),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _bookServiceCard(
+                  theme: theme,
+                  icon: Icons.storefront,
+                  title: StoreStrings.of(settings, 'store.title'),
+                  subtitle: 'Sách đã Việt hoá, xem bìa và trang mẫu',
+                  onTap: () {
+                    Navigator.of(dialogContext).pop();
+                    _showCenteredBookPanel(const BookStoreScreen());
+                  },
+                ),
+                const SizedBox(height: 12),
+                _bookServiceCard(
+                  theme: theme,
+                  icon: Icons.translate,
+                  title: settings.tr('bookService.translation'),
+                  subtitle: 'Gửi file sách, nhận bản dịch tiếng Việt',
+                  onTap: () {
+                    Navigator.of(dialogContext).pop();
+                    _showCenteredBookPanel(
+                      const BookServiceScreen(
+                        initialRequestType: 'translation',
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
+                _bookServiceCard(
+                  theme: theme,
+                  icon: Icons.auto_stories,
+                  title: settings.tr('bookService.physical'),
+                  subtitle: 'Gửi nội dung, thiết kế bản sách in',
+                  onTap: () {
+                    Navigator.of(dialogContext).pop();
+                    _showCenteredBookPanel(
+                      const BookServiceScreen(
+                        initialRequestType: 'physical_design',
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    );
+  }
+
+  /// Một thẻ dịch vụ: icon + tên + 1 dòng mô tả, cùng cỡ, đệm đều.
+  Widget _bookServiceCard({
+    required dynamic theme,
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        height: 96,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: theme.cardBackgroundColor,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: theme.primaryColor.withOpacity(0.35),
+          ),
+        ),
+        child: Row(
           children: [
-            ListTile(
-              leading: Icon(Icons.storefront, color: theme.primaryColor),
-              title: Text(
-                StoreStrings.of(settings, 'store.title'),
-                style: TextStyle(color: theme.textColor),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: theme.primaryColor.withOpacity(0.15),
+                shape: BoxShape.circle,
               ),
-              subtitle: Text(
-                StoreStrings.of(settings, 'store.negotiable'),
-                style: TextStyle(color: theme.secondaryTextColor),
-              ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _showCenteredBookPanel(const BookStoreScreen());
-              },
+              child: Icon(icon, color: theme.primaryColor, size: 24),
             ),
-            ListTile(
-              leading: Icon(Icons.translate, color: theme.primaryColor),
-              title: Text(
-                settings.tr('bookService.translation'),
-                style: TextStyle(color: theme.textColor),
-              ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _showCenteredBookPanel(
-                  const BookServiceScreen(initialRequestType: 'translation'),
-                );
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.menu_book, color: theme.primaryColor),
-              title: Text(
-                settings.tr('bookService.physicalDesign'),
-                style: TextStyle(color: theme.textColor),
-              ),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _showCenteredBookPanel(
-                  const BookServiceScreen(
-                    initialRequestType: 'physical_design',
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: theme.textColor,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                    softWrap: true,
                   ),
-                );
-              },
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      color: theme.secondaryTextColor,
+                      fontSize: 13,
+                    ),
+                    softWrap: true,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              Icons.chevron_right,
+              color: theme.secondaryTextColor,
+              size: 20,
             ),
           ],
         ),
@@ -166,7 +274,7 @@ class _HomeScreenState extends State<HomeScreen> {
       barrierDismissible: true,
       builder: (dialogContext) => Dialog(
         insetPadding: EdgeInsets.symmetric(
-          horizontal: size.width < 640 ? 12 : 40,
+          horizontal: size.width < 640 ? 16 : 40,
           vertical: size.height < 640 ? 12 : 32,
         ),
         clipBehavior: Clip.antiAlias,
@@ -186,9 +294,13 @@ class _HomeScreenState extends State<HomeScreen> {
     Color primaryColor,
     Color backgroundColor,
     Color textColor,
-    Color secondaryTextColor,
-  ) {
-    return PopupMenuButton<String>(
+    Color secondaryTextColor, {
+    bool compact = false,
+  }) {
+    return SizedBox(
+      width: compact ? 40 : 48,
+      height: 48,
+      child: PopupMenuButton<String>(
       tooltip: 'Tải app',
       position: PopupMenuPosition.under,
       color: backgroundColor,
@@ -280,6 +392,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ],
+      ),
     );
   }
 
@@ -864,80 +977,97 @@ class _HomeScreenState extends State<HomeScreen> {
     SettingsProvider settings, {
     bool compact = false,
   }) {
-    final titleSize = compact ? 24.0 : 32.0;
-    final symbolSize = compact ? 48.0 : 60.0;
+    // Điện thoại 360-430px: thu nhỏ biểu tượng + tên app + nút phụ,
+    // logo N đỏ giữ nguyên 48px, luôn hiện và bấm được, không bị
+    // đẩy tràn khỏi màn hình hay bị nút khác che.
+    final phone = MediaQuery.of(context).size.width < 600;
+    final titleSize = compact ? 24.0 : (phone ? 20.0 : 32.0);
+    final symbolSize = compact ? 48.0 : (phone ? 38.0 : 60.0);
+    final iconSize = phone ? 22.0 : 24.0;
+    final buttonWidth = phone ? 40.0 : 48.0;
+    Widget iconButton({
+      required IconData icon,
+      required String tooltip,
+      required VoidCallback onPressed,
+    }) {
+      return IconButton(
+        icon: Icon(icon, color: theme.primaryColor, size: iconSize),
+        tooltip: tooltip,
+        constraints: BoxConstraints.tightFor(
+          width: buttonWidth,
+          height: 48,
+        ),
+        padding: EdgeInsets.zero,
+        onPressed: onPressed,
+      );
+    }
+
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            Image.asset(
-              'assets/images/tarotdesk_logo_cutout.webp',
-              width: symbolSize,
-              height: symbolSize,
-              fit: BoxFit.contain,
-            ),
-            const SizedBox(width: 8),
-            settings.userPrefs.enableTwinklingText
-                ? TwinklingTitle(
-                    text: 'TarotDesk',
-                    fontSize: titleSize,
-                    primaryColor: theme.primaryColor,
-                  )
-                : Text(
-                    'TarotDesk',
-                    style: TextStyle(
-                      fontSize: titleSize,
-                      fontWeight: FontWeight.bold,
-                      color: theme.primaryColor,
-                    ),
-                  ),
-          ],
-        ),
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildDownloadMenu(
-              theme.primaryColor,
-              theme.backgroundColor,
-              theme.textColor,
-              theme.secondaryTextColor,
-            ),
-            IconButton(
-              icon: Icon(
-                Icons.info_outline,
-                color: theme.primaryColor,
-                size: 24,
-              ),
-              tooltip: settings.tr('home.guideTooltip'),
-              onPressed: () {
-                showGuideDialog(context);
-              },
-            ),
-            if (context.watch<AuthProvider>().isAdmin)
-              IconButton(
-                icon: Icon(
-                  Icons.admin_panel_settings,
-                  color: theme.primaryColor,
-                  size: 24,
+        Expanded(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'assets/images/tarotdesk_logo_cutout.webp',
+                  width: symbolSize,
+                  height: symbolSize,
+                  fit: BoxFit.contain,
                 ),
-                tooltip: settings.tr('home.adminTooltip'),
-                onPressed: () {
-                  tarotPush(context, '/admin');
-                },
-              ),
-            IconButton(
-              icon: Icon(Icons.settings, color: theme.primaryColor, size: 24),
-              tooltip: settings.tr('home.settingsTooltip'),
-              onPressed: () {
-                tarotPush(context, '/settings');
-              },
+                SizedBox(width: phone ? 6 : 8),
+                settings.userPrefs.enableTwinklingText
+                    ? TwinklingTitle(
+                        text: 'TarotDesk',
+                        fontSize: titleSize,
+                        primaryColor: theme.primaryColor,
+                      )
+                    : Text(
+                        'TarotDesk',
+                        style: TextStyle(
+                          fontSize: titleSize,
+                          fontWeight: FontWeight.bold,
+                          color: theme.primaryColor,
+                        ),
+                      ),
+              ],
             ),
-            const SizedBox(width: 8),
-            // Logo thương hiệu N ở góc phải header (nhận diện thương hiệu).
-            _buildBookServiceLogo(context, settings),
-          ],
+          ),
         ),
+        const SizedBox(width: 4),
+        _buildDownloadMenu(
+          theme.primaryColor,
+          theme.backgroundColor,
+          theme.textColor,
+          theme.secondaryTextColor,
+          compact: phone,
+        ),
+        iconButton(
+          icon: Icons.info_outline,
+          tooltip: settings.tr('home.guideTooltip'),
+          onPressed: () {
+            showGuideDialog(context);
+          },
+        ),
+        if (context.watch<AuthProvider>().isAdmin)
+          iconButton(
+            icon: Icons.admin_panel_settings,
+            tooltip: settings.tr('home.adminTooltip'),
+            onPressed: () {
+              tarotPush(context, '/admin');
+            },
+          ),
+        iconButton(
+          icon: Icons.settings,
+          tooltip: settings.tr('home.settingsTooltip'),
+          onPressed: () {
+            tarotPush(context, '/settings');
+          },
+        ),
+        SizedBox(width: phone ? 2 : 8),
+        _buildBookServiceLogo(context, settings),
       ],
     );
   }
