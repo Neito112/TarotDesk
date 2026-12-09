@@ -462,11 +462,11 @@ class _StoreOrderDialogState extends State<_StoreOrderDialog> {
           'book_title':
               storeField(widget.book, ['title', 'name', 'book_title']),
           'customer_name': _nameController.text.trim(),
-          'name': _nameController.text.trim(),
-          'full_name': _nameController.text.trim(),
+          
+          
           'contact': _contactController.text.trim(),
-          'email': _contactController.text.trim(),
-          'phone': _contactController.text.trim(),
+          
+          
           'quantity': int.tryParse(_quantityController.text.trim()) ?? 1,
           'address': _addressController.text.trim(),
           'shipping_address': _addressController.text.trim(),
@@ -500,10 +500,10 @@ class _StoreOrderDialogState extends State<_StoreOrderDialog> {
         ),
       );
       if (mounted) Navigator.of(context).pop(true);
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(settings.tr('bookService.error'))),
+        SnackBar(content: Text('${settings.tr('bookService.error')}: $e')),
       );
     } finally {
       if (mounted) setState(() => _sending = false);
