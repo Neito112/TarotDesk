@@ -788,11 +788,7 @@ class TarotdeskApiService {
       final msg = decoded is Map && decoded["error"] != null
           ? "${decoded["error"]}"
           : "Máy chủ trả lỗi ${response.statusCode}.";
-      throw TarotdeskApiException(
-        "server",
-        msg,
-        statusCode: response.statusCode,
-      );
+      throw TarotdeskApiException("server", msg);
     }
     if (decoded is Map) {
       return decoded.map((k, v) => MapEntry("$k", v));
@@ -831,7 +827,6 @@ class TarotdeskApiService {
       throw TarotdeskApiException(
         "server",
         "Không tải được file (lỗi ${response.statusCode}).",
-        statusCode: response.statusCode,
       );
     }
     return response.bodyBytes;
