@@ -739,7 +739,9 @@ class TarotdeskApiService {
       ],
     );
 
-    /// POST /simple-requests (multipart): 1 khung nhập + file tùy chọn.
+    }
+
+  /// POST /simple-requests (multipart): 1 khung nhập + file tùy chọn.
     Future<Map<String, dynamic>> createSimpleRequest({
       required String requestType,
       required String message,
