@@ -524,6 +524,22 @@ class StoreStrings {
     'store.negotiable': 'Giá thương lượng',
     'store.author': 'Tác giả',
     'store.translator': 'Dịch giả',
+    'store.addBook': 'Thêm sách',
+    'store.editBook': 'Sửa sách',
+    'store.deleteBook': 'Xóa sách',
+    'store.bookTitle': 'Tên sách',
+    'store.format': 'Định dạng',
+    'store.price': 'Giá (VNĐ, 0 = thương lượng)',
+    'store.stock': 'Tồn kho',
+    'store.coverUrl': 'Link ảnh bìa',
+    'store.previewUrl': 'Link xem trước',
+    'store.description': 'Mô tả',
+    'store.visible': 'Đang hiển thị',
+    'store.hidden': 'Đang ẩn',
+    'store.save': 'Lưu',
+    'store.cancel': 'Hủy',
+    'store.orders': 'Đơn đặt sách',
+    'store.noOrders': 'Chưa có đơn đặt sách nào.',
   };
 
   static const _en = <String, String>{
