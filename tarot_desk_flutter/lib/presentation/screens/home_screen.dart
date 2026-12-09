@@ -192,7 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Container(width: 36, height: 36, decoration: BoxDecoration(color: primaryColor.withOpacity(0.15), shape: BoxShape.circle, border: Border.all(color: primaryColor.withOpacity(0.3))), child: Icon(Icons.android, color: primaryColor, size: 20)),
               SizedBox(width: 14),
-              Flexible(child: Text('Android — APK', style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600))),
+              Expanded(child: Text('Android — APK', style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600))),
             const SizedBox(width: 8),
             Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
             ],
@@ -209,7 +209,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Container(width: 36, height: 36, decoration: BoxDecoration(color: primaryColor.withOpacity(0.15), shape: BoxShape.circle, border: Border.all(color: primaryColor.withOpacity(0.3))), child: Icon(Icons.desktop_windows, color: primaryColor, size: 20)),
               SizedBox(width: 14),
-              Flexible(child: Text('Windows — File cài đặt EXE', style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600))),
+              Expanded(child: Text('Windows — File cài đặt EXE', style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600))),
             const SizedBox(width: 8),
             Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
             ],
