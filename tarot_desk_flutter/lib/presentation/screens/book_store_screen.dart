@@ -316,7 +316,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     final theme = settings.currentThemeData;
     String tr(String key) => StoreStrings.of(settings, key);
     final cover = storeField(book, ['cover_url', 'cover', 'image_url']);
-    final preview = storeField(book, ['preview_url', 'preview']);
+    final preview = storeField(book, ['preview_url', 'sample_url', 'preview']);
     final author = storeField(book, ['author']);
     final translator = storeField(book, ['translator']);
     final format = storeField(book, ['format', 'book_format', 'type']);
@@ -546,6 +546,7 @@ class _StoreOrderDialogState extends State<_StoreOrderDialog> {
     }
 
     return AlertDialog(
+      backgroundColor: settings.currentThemeData.backgroundColor,
       title: Text(
         '${tr('store.order')} — '
         '${storeField(widget.book, ['title', 'name', 'book_title'])}',
