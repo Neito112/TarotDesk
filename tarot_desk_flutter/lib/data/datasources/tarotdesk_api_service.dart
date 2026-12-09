@@ -738,105 +738,103 @@ class TarotdeskApiService {
           ),
       ],
     );
-
-    }
+  }
 
   /// POST /simple-requests (multipart): 1 khung nhập + file tùy chọn.
-    Future<Map<String, dynamic>> createSimpleRequest({
-      required String requestType,
-      required String message,
-      String? bookId,
-      String? fileName,
-      Uint8List? fileBytes,
-      String? sessionToken,
-    }) async {
-      final request = http.MultipartRequest(
-        "POST",
-        Uri.parse("$baseUrl/simple-requests"),
+  Future<Map<String, dynamic>> createSimpleRequest({
+    required String requestType,
+    required String message,
+    String? bookId,
+    String? fileName,
+    Uint8List? fileBytes,
+    String? sessionToken,
+  }) async {
+    final request = http.MultipartRequest(
+      "POST",
+      Uri.parse("$baseUrl/simple-requests"),
+    );
+    if (sessionToken != null && sessionToken.isNotEmpty) {
+      request.headers["Authorization"] = "Bearer $sessionToken";
+    }
+    request.fields["request_type"] = requestType;
+    request.fields["message"] = message;
+    if (bookId != null) request.fields["book_id"] = "$bookId";
+    if (fileName != null && fileBytes != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes("file", fileBytes, filename: fileName),
       );
-      if (sessionToken != null && sessionToken.isNotEmpty) {
-        request.headers["Authorization"] = "Bearer $sessionToken";
-      }
-      request.fields["request_type"] = requestType;
-      request.fields["message"] = message;
-      if (bookId != null) request.fields["book_id"] = "$bookId";
-      if (fileName != null && fileBytes != null) {
-        request.files.add(
-          http.MultipartFile.fromBytes("file", fileBytes, filename: fileName),
-        );
-      }
-      http.Response response;
-      try {
-        final streamed = await request.send().timeout(
-          const Duration(seconds: 60),
-        );
-        response = await http.Response.fromStream(streamed);
-      } on TimeoutException {
-        throw TarotdeskApiException("network", "Hết thời gian chờ máy chủ.");
-      } catch (_) {
-        throw TarotdeskApiException(
-          "network",
-          "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
-        );
-      }
-      dynamic decoded;
-      try {
-        decoded = response.body.isEmpty ? null : jsonDecode(response.body);
-      } catch (_) {
-        decoded = null;
-      }
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        final msg = decoded is Map && decoded["error"] != null
-            ? "${decoded["error"]}"
-            : "Máy chủ trả lỗi ${response.statusCode}.";
-        throw TarotdeskApiException(
-          "server",
-          msg,
-          statusCode: response.statusCode,
-        );
-      }
-      if (decoded is Map) {
-        return decoded.map((k, v) => MapEntry("$k", v));
-      }
-      return <String, dynamic>{"ok": true};
     }
-
-    /// GET /admin/simple-requests: yêu cầu 1 khung + file cho Admin.
-    Future<List<Map<String, dynamic>>> listAdminSimpleRequests(
-      String adminToken,
-    ) async {
-      final decoded = await _call(
-        "GET",
-        "/admin/simple-requests",
-        sessionToken: adminToken,
+    http.Response response;
+    try {
+      final streamed = await request.send().timeout(
+        const Duration(seconds: 60),
       );
-      for (final key in ["requests", "items", "data"]) {
-        final rows = _asMapList(decoded, key);
-        if (rows.isNotEmpty) return rows;
-      }
-      return _asMapList(decoded, "requests");
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw TarotdeskApiException("network", "Hết thời gian chờ máy chủ.");
+    } catch (_) {
+      throw TarotdeskApiException(
+        "network",
+        "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+      );
     }
+    dynamic decoded;
+    try {
+      decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+    } catch (_) {
+      decoded = null;
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final msg = decoded is Map && decoded["error"] != null
+          ? "${decoded["error"]}"
+          : "Máy chủ trả lỗi ${response.statusCode}.";
+      throw TarotdeskApiException(
+        "server",
+        msg,
+        statusCode: response.statusCode,
+      );
+    }
+    if (decoded is Map) {
+      return decoded.map((k, v) => MapEntry("$k", v));
+    }
+    return <String, dynamic>{"ok": true};
+  }
 
-    /// GET /admin/request-files/<file_id>: tải file đính kèm (Admin).
-    Future<Uint8List> downloadAdminRequestFile(
-      String adminToken,
-      Object fileId,
-    ) async {
-      final response = await http
-          .get(
-            Uri.parse("$baseUrl/admin/request-files/$fileId"),
-            headers: {"Authorization": "Bearer $adminToken"},
-          )
-          .timeout(const Duration(seconds: 60));
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw TarotdeskApiException(
-          "server",
-          "Không tải được file (lỗi ${response.statusCode}).",
-          statusCode: response.statusCode,
-        );
-      }
-      return response.bodyBytes;
+  /// GET /admin/simple-requests: yêu cầu 1 khung + file cho Admin.
+  Future<List<Map<String, dynamic>>> listAdminSimpleRequests(
+    String adminToken,
+  ) async {
+    final decoded = await _call(
+      "GET",
+      "/admin/simple-requests",
+      sessionToken: adminToken,
+    );
+    for (final key in ["requests", "items", "data"]) {
+      final rows = _asMapList(decoded, key);
+      if (rows.isNotEmpty) return rows;
     }
+    return _asMapList(decoded, "requests");
+  }
+
+  /// GET /admin/request-files/<file_id>: tải file đính kèm (Admin).
+  Future<Uint8List> downloadAdminRequestFile(
+    String adminToken,
+    Object fileId,
+  ) async {
+    final response = await http
+        .get(
+          Uri.parse("$baseUrl/admin/request-files/$fileId"),
+          headers: {"Authorization": "Bearer $adminToken"},
+        )
+        .timeout(const Duration(seconds: 60));
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw TarotdeskApiException(
+        "server",
+        "Không tải được file (lỗi ${response.statusCode}).",
+        statusCode: response.statusCode,
+      );
+    }
+    return response.bodyBytes;
   }
 }
 
