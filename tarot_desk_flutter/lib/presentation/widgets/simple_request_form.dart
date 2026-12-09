@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -7,23 +5,31 @@ import 'package:provider/provider.dart';
 import '../../data/datasources/tarotdesk_api_service.dart';
 import '../../logic/auth_provider.dart';
 
-/// Form yêu cầu tối giản dùng cho cả 3 dịch vụ sách tarot:
-/// đúng 1 khung nội dung + 1 nút up file + nút Gửi.
+/// Form yêu cầu tối giản dùng chung cho 3 dịch vụ sách tarot:
+/// đúng 1 khung nội dung yêu cầu + 1 nút up file + nút Gửi.
 /// File nhận mọi định dạng, chỉ giới hạn dung lượng 25MB.
+/// Khách không cần đăng nhập; nếu đã đăng nhập thì tự đính kèm
+/// tên + email vào cuối nội dung gửi lên để Admin liên hệ lại.
 class SimpleRequestForm extends StatefulWidget {
   const SimpleRequestForm({
     super.key,
     required this.requestType,
-    required this.placeholder,
+    required this.hint,
     this.bookId,
     this.submitLabel = 'Gửi',
+    this.sentTitle = 'Đã gửi yêu cầu',
+    this.sentBody = 'Cảm ơn bạn! Đội TarotDesk sẽ liên hệ lại sớm nhất có thể.',
+    this.closeLabel = 'Đóng',
   });
 
-  /// translation | physical_design | store_order
+  /// 'translation' | 'physical_design' | 'store_order'
   final String requestType;
-  final String placeholder;
+  final String hint;
   final String? bookId;
   final String submitLabel;
+  final String sentTitle;
+  final String sentBody;
+  final String closeLabel;
 
   @override
   State<SimpleRequestForm> createState() => _SimpleRequestFormState();
@@ -32,16 +38,15 @@ class SimpleRequestForm extends StatefulWidget {
 class _SimpleRequestFormState extends State<SimpleRequestForm> {
   static const _maxBytes = 25 * 1024 * 1024;
 
-  final _controller = TextEditingController();
+  final _messageController = TextEditingController();
   PlatformFile? _file;
-  Uint8List? _bytes;
-  String? _error;
   bool _sending = false;
   bool _sent = false;
+  String? _error;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _messageController.dispose();
     super.dispose();
   }
 
@@ -53,7 +58,7 @@ class _SimpleRequestFormState extends State<SimpleRequestForm> {
     return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
-  Future<void> _pick() async {
+  Future<void> _pickFile() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.any,
       withData: true,
@@ -65,47 +70,53 @@ class _SimpleRequestFormState extends State<SimpleRequestForm> {
         _error = 'File quá lớn: ${_formatSize(file.size)} (tối đa 25MB). '
             'Hãy chọn file nhỏ hơn.';
         _file = null;
-        _bytes = null;
       });
       return;
     }
     setState(() {
       _file = file;
-      _bytes = file.bytes;
       _error = null;
     });
   }
 
   Future<void> _submit() async {
-    var content = _controller.text.trim();
-    if (content.isEmpty && _file == null) {
-      setState(() => _error = 'Hãy ghi nội dung yêu cầu hoặc đính kèm file.');
+    final message = _messageController.text.trim();
+    if (message.isEmpty && _file == null) {
+      setState(
+        () => _error = 'Hãy ghi nội dung yêu cầu hoặc đính kèm file.',
+      );
       return;
     }
-    if (content.isEmpty) content = '(Chỉ đính kèm file)';
     final auth = context.read<AuthProvider>();
-    final account = auth.isLoggedIn && auth.user != null
-        ? ' [Tài khoản: ${auth.user!.username} '
-            '(${auth.user!.roleLabelVi})]'
-        : '';
+    final user = auth.user;
+    final contact = user == null
+        ? ''
+        : '\n\n---\nKhách đã đăng nhập: ${user.name} (${user.email})';
     setState(() {
       _sending = true;
       _error = null;
     });
     try {
-      await TarotDeskApiService.instance.submitSimpleRequest(
+      await TarotdeskApiService().createSimpleRequest(
         requestType: widget.requestType,
-        content: '$content$account',
+        message: '${message.isEmpty ? '(Chỉ đính kèm file)' : message}$contact',
         bookId: widget.bookId,
         fileName: _file?.name,
-        fileBytes: _bytes,
+        fileBytes: _file?.bytes,
+        sessionToken: auth.sessionToken,
       );
       if (!mounted) return;
       setState(() {
         _sending = false;
         _sent = true;
       });
-    } catch (e) {
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sending = false;
+        _error = e.message;
+      });
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _sending = false;
@@ -128,17 +139,19 @@ class _SimpleRequestFormState extends State<SimpleRequestForm> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Đã gửi yêu cầu',
+            widget.sentTitle,
             textAlign: TextAlign.center,
             style: theme.textTheme.titleMedium,
           ),
+          const SizedBox(height: 8),
+          Text(widget.sentBody, textAlign: TextAlign.center, softWrap: true),
           const SizedBox(height: 16),
           FilledButton(
             onPressed: () => Navigator.of(context).maybePop(),
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(52),
             ),
-            child: const Text('Đóng'),
+            child: Text(widget.closeLabel),
           ),
         ],
       );
@@ -147,19 +160,19 @@ class _SimpleRequestFormState extends State<SimpleRequestForm> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
-          controller: _controller,
+          controller: _messageController,
           minLines: 5,
           maxLines: 9,
           textInputAction: TextInputAction.newline,
           decoration: InputDecoration(
-            hintText: widget.placeholder,
+            hintText: widget.hint,
             alignLabelWithHint: true,
             border: const OutlineInputBorder(),
           ),
         ),
         const SizedBox(height: 12),
         OutlinedButton(
-          onPressed: _sending ? null : _pick,
+          onPressed: _sending ? null : _pickFile,
           style: OutlinedButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -197,12 +210,7 @@ class _SimpleRequestFormState extends State<SimpleRequestForm> {
                   width: 48,
                   height: 48,
                 ),
-                onPressed: _sending
-                    ? null
-                    : () => setState(() {
-                          _file = null;
-                          _bytes = null;
-                        }),
+                onPressed: _sending ? null : () => setState(() => _file = null),
                 icon: const Icon(Icons.close),
               ),
             ],
