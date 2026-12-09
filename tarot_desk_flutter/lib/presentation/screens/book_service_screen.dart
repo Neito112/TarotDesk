@@ -23,7 +23,7 @@ class BookServiceScreen extends StatelessWidget {
               constraints: const BoxConstraints(maxWidth: 640),
               child: SimpleRequestForm(
                 requestType: physical ? 'physical_design' : 'translation',
-                hint: physical
+                placeholder: physical
                     ? 'Ghi nội dung yêu cầu thiết kế sách tarot vật lý của bạn…'
                     : 'Ghi nội dung yêu cầu dịch sách tarot của bạn…',
               ),
