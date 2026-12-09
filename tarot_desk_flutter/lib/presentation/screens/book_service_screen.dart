@@ -23,7 +23,7 @@ class BookServiceScreen extends StatelessWidget {
               Tab(icon: Icon(Icons.translate), text: "Dịch sách tarot"),
               Tab(
                 icon: Icon(Icons.menu_book_outlined),
-                text: "Thiết kế sách vật lý",
+                text: "Thiết kế sách tarot vật lý",
               ),
             ],
           ),
