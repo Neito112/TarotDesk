@@ -438,6 +438,74 @@ class TarotdeskApiService {
     );
   }
 
+  // --- Store: cửa hàng sách dịch (giá thương lượng khi price_vnd=0) ---
+
+  Future<List<Map<String, dynamic>>> listStoreBooks(
+    String? sessionToken,
+  ) async {
+    final decoded = await _call(
+      'GET', '/store/books',
+      sessionToken: sessionToken,
+    );
+    return _asMapList(decoded, 'books');
+  }
+
+  Future<Map<String, dynamic>> createStoreOrder({
+    String? sessionToken,
+    required Map<String, dynamic> body,
+  }) async {
+    final decoded = await _call(
+      'POST', '/store/orders',
+      sessionToken: sessionToken,
+      body: body,
+    );
+    return _asMap(decoded);
+  }
+
+  Future<List<Map<String, dynamic>>> listStoreBooksAdmin(
+    String sessionToken,
+  ) async {
+    final decoded = await _call(
+      'GET', '/admin/store/books',
+      sessionToken: sessionToken,
+    );
+    return _asMapList(decoded, 'books');
+  }
+
+  Future<Map<String, dynamic>> upsertStoreBook(
+    String sessionToken, {
+    required Map<String, dynamic> body,
+  }) async {
+    final decoded = await _call(
+      'POST', '/admin/store/books',
+      sessionToken: sessionToken,
+      body: body,
+    );
+    return _asMap(decoded);
+  }
+
+  Future<List<Map<String, dynamic>>> listStoreOrders(
+    String sessionToken,
+  ) async {
+    final decoded = await _call(
+      'GET', '/admin/store/orders',
+      sessionToken: sessionToken,
+    );
+    return _asMapList(decoded, 'orders');
+  }
+
+  Future<void> updateStoreOrderStatus(
+    String sessionToken, {
+    required String id,
+    required String status,
+  }) async {
+    await _call(
+      'POST', '/admin/store/orders/status',
+      sessionToken: sessionToken,
+      body: {'id': int.tryParse(id) ?? id, 'status': status},
+    );
+  }
+
   Future<List<Map<String, dynamic>>> listSubmissions(
     String sessionToken,
   ) async {
@@ -809,4 +877,3 @@ class WorkerTranslation {
   /// True when served from the Worker's D1 translation cache.
   final bool fromCache;
 }
-
