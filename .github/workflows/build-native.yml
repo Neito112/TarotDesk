@@ -47,10 +47,6 @@ jobs:
               t = g.read_text()
               t = t.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
               g.write_text(t)
-          r = Path('android/build.gradle.kts')
-          if r.exists() and 'setCompileSdk' not in r.read_text():
-              glines = ['', 'subprojects {', '    afterEvaluate {', '        val androidExt = extensions.findByName("android")', '        if (androidExt != null) {', '            val setter = androidExt.javaClass.methods.firstOrNull { it.name == "setCompileSdk" }', '            setter?.invoke(androidExt, 36)', '        }', '    }', '}']
-              r.write_text(r.read_text() + chr(10).join(glines) + chr(10))
           PY
       - name: Install dependencies
         working-directory: tarot_desk_flutter
