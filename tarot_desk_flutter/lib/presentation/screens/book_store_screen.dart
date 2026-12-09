@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/datasources/tarotdesk_api_service.dart';
 import '../../logic/auth_provider.dart';
-import '../../logic/settings_provider.dart';
+import '../../logic/settings_provider.dart'; import 'book_service_screen.dart';
 
 /// Nhãn cửa hàng sách dịch — 5 ngôn ngữ (vi/en/zh/ko/ja).
 /// Để tại đây thay vì localization.dart để tránh sửa file chuỗi lớn;
@@ -199,7 +199,7 @@ class BookStoreScreen extends StatefulWidget {
   State<BookStoreScreen> createState() => _BookStoreScreenState();
 }
 
-class _BookStoreScreenState extends State<BookStoreScreen> {
+class _BookStoreScreenState extends State<BookStoreScreen> { Widget _emptyStore(BuildContext context, SettingsProvider settings, dynamic theme) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(StoreStrings.of(context, 'store.empty'), textAlign: TextAlign.center, style: TextStyle(color: theme.secondaryTextColor)), const SizedBox(height: 16), Wrap(spacing: 8, runSpacing: 8, alignment: WrapAlignment.center, children: [OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BookServiceScreen(initialRequestType: 'translation'))), icon: const Icon(Icons.translate), label: Text(settings.tr('bookService.translation'))), OutlinedButton.icon(onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BookServiceScreen(initialRequestType: 'physical_design'))), icon: const Icon(Icons.menu_book), label: Text(settings.tr('bookService.physicalDesign')))])])));
   late Future<List<Map<String, dynamic>>> _booksFuture;
 
   @override
@@ -274,14 +274,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                 final books = (snapshot.data ?? const [])
                     .where(storeVisible)
                     .toList();
-                if (books.isEmpty) {
-                  return Center(
-                    child: Text(
-                      tr('store.empty'),
-                      style: TextStyle(color: theme.secondaryTextColor),
-                    ),
-                  );
-                }
+                if (books.isEmpty) return _emptyStore(context, settings, theme); 
                 return LayoutBuilder(
                   builder: (context, constraints) {
                     final columns = constraints.maxWidth >= 720
