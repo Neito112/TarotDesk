@@ -464,7 +464,7 @@ class _StoreOrderDialogState extends State<_StoreOrderDialog> {
           'customer_name': _nameController.text.trim(),
           
           
-          'contact': _contactController.text.trim(),
+          'contact': _contactController.text.trim(), 'customer_contact': _contactController.text.trim(), 'customer_phone': _contactController.text.trim(), 'customer_email': _contactController.text.trim(), 'contact_phone': _contactController.text.trim(), 'contact_email': _contactController.text.trim(), 'phone': _contactController.text.trim(), 'email': _contactController.text.trim(), 'buyer_name': _nameController.text.trim(), 'recipient_name': _nameController.text.trim(), 'customer_address': _addressController.text.trim(), 'delivery_address': _addressController.text.trim(), 'items': [{'book_id': int.tryParse(bookId) ?? bookId, 'quantity': int.tryParse(_quantityController.text.trim()) ?? 1}],
           
           
           'quantity': int.tryParse(_quantityController.text.trim()) ?? 1,
