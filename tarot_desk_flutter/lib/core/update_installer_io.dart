@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
@@ -56,8 +57,12 @@ Future<String> downloadUpdatePackage({
     }
     final totalBytes =
         response.contentLength > 0 ? response.contentLength : null;
-    final hashOutput = AccumulatorSink<Digest>();
-    final hashInput = sha256.startChunkedConversion(hashOutput);
+    Digest? hashDigest;
+    final hashInput = sha256.startChunkedConversion(
+      ChunkedConversionSink<Digest>.withCallback(
+        (digests) => hashDigest = digests.single,
+      ),
+    );
     final fileSink = partFile.openWrite();
     var receivedBytes = 0;
     try {
@@ -71,7 +76,7 @@ Future<String> downloadUpdatePackage({
       await fileSink.close();
       hashInput.close();
     }
-    final actualSha256 = hashOutput.events.single.toString();
+    final actualSha256 = hashDigest.toString();
     if (actualSha256 != expectedSha256.trim().toLowerCase()) {
       if (await partFile.exists()) await partFile.delete();
       throw const UpdateInstallException(
