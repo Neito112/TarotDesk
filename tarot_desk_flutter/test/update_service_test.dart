@@ -73,7 +73,42 @@ void main() {
     });
   });
 
-  test('bản web và build 0 đều bỏ qua kiểm tra', () async {
+  group('cập nhật trong app', () {
+    final info = parseUpdateManifest(manifest)!;
+
+    test('lấy SHA-256 đúng nền tảng', () {
+      expect(info.sha256ForPlatform(TargetPlatform.android), 'aaa111');
+      expect(info.sha256ForPlatform(TargetPlatform.windows), 'bbb222');
+      expect(info.sha256ForPlatform(TargetPlatform.iOS), isNull);
+    });
+
+    test('kiểm SHA-256 khớp và lệch', () {
+      const abcSha =
+          'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad';
+      expect(sha256Matches('abc'.codeUnits, abcSha), isTrue);
+      expect(sha256Matches('abc'.codeUnits, abcSha.toUpperCase()), isTrue);
+      expect(sha256Matches('abd'.codeUnits, abcSha), isFalse);
+    });
+
+    test('tiến trình tải tính phần trăm', () {
+      const progress =
+          UpdateDownloadProgress(receivedBytes: 25, totalBytes: 100);
+      expect(progress.fraction, 0.25);
+      const unknown =
+          UpdateDownloadProgress(receivedBytes: 25, totalBytes: null);
+      expect(unknown.fraction, isNull);
+    });
+
+    test('máy chạy test không tự cài như Android/Windows', () async {
+      expect(supportsInAppUpdate, isFalse);
+      await expectLater(
+        downloadAndInstallUpdate(info),
+        throwsA(isA<UpdateInstallException>()),
+      );
+    });
+  });
+
+  test('bản web không kiểm tra cập nhật', () async {
     expect(await checkForUpdate(currentBuild: 201, isWeb: true), isNull);
     expect(await checkForUpdate(currentBuild: 0, isWeb: false), isNull);
   });

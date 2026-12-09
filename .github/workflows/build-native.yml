@@ -39,6 +39,8 @@ jobs:
           s = s.replace('android:label="tarot_desk_flutter"', 'android:label="TarotDesk"')
           if 'android.permission.INTERNET' not in s:
               s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          if 'android.permission.REQUEST_INSTALL_PACKAGES' not in s:
+            s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application', 1)
           p.write_text(s)
           PY
       - name: Install dependencies
@@ -158,13 +160,13 @@ jobs:
             "version": "1.0.0",
             "build": $(( ${{ github.run_number }} * 100 + ${{ github.run_attempt }} )),
             "min_build": 0,
-            "notes": "Bản thử native của TarotDesk. App sẽ tự kiểm tra bản mới từ GitHub Releases.",
+          "notes": "Bản native của TarotDesk. Khi mở app, TarotDesk tự kiểm tra, tự tải trong app, kiểm SHA-256 rồi cài bản mới.",
             "android": {
-              "url": "https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk",
+              "url": "https://github.com/Neito112/TarotDesk/releases/download/native-build-${{ github.run_number }}-${{ github.run_attempt }}/TarotDesk-Android.apk",
               "sha256": "$android_sha"
             },
             "windows": {
-              "url": "https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe",
+              "url": "https://github.com/Neito112/TarotDesk/releases/download/native-build-${{ github.run_number }}-${{ github.run_attempt }}/TarotDesk-Windows-Setup.exe",
               "sha256": "$windows_sha"
             }
           }

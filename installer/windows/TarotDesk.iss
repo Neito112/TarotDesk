@@ -44,4 +44,6 @@ Name: "{autoprograms}\TarotDesk"; Filename: "{app}\tarot_desk_flutter.exe"
 Name: "{autodesktop}\TarotDesk"; Filename: "{app}\tarot_desk_flutter.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\tarot_desk_flutter.exe"; Description: "{cm:LaunchProgram,TarotDesk}"; Flags: nowait postinstall skipifsilent
+; Khong dung skipifsilent: cap nhat tu dong trong app chay installer
+; /VERYSILENT va can mo lai TarotDesk sau khi thay file xong.
+Filename: "{app}\tarot_desk_flutter.exe"; Description: "{cm:LaunchProgram,TarotDesk}"; Flags: nowait postinstall
