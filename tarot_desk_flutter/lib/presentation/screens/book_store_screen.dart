@@ -49,7 +49,7 @@ class BookStoreScreen extends StatefulWidget {
 }
 
 class _BookStoreScreenState extends State<BookStoreScreen> {
-  late Future<List<dynamic>> _future;
+  late Future<List<Map<String, dynamic>>> _future;
   String? _openBookId;
 
   @override
@@ -58,9 +58,9 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     _future = _load();
   }
 
-  Future<List<dynamic>> _load() {
+  Future<List<Map<String, dynamic>>> _load() {
     final token = context.read<AuthProvider>().sessionToken;
-    return TarotdeskApiService().fetchStoreBooks(sessionToken: token);
+    return TarotdeskApiService().listStoreBooks(token ?? '');
   }
 
   void _retry() => setState(() => _future = _load());
@@ -319,9 +319,9 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     final open = _openBookId == id;
     final title = '${book['title'] ?? ''}';
     final author = '${book['author'] ?? ''}'.trim();
-    final translator = '${book['translator_name'] ?? ''}'.trim();
+    final translator = '${book['translator'] ?? ''}'.trim();
     final description = '${book['description'] ?? ''}'.trim();
-    final formatLabel = '${book['format_label'] ?? ''}'.trim();
+    final formatLabel = storeFormatLabel(settings, book);
     String t(String key) => StoreStrings.of(settings, key);
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -403,7 +403,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                   SimpleRequestForm(
                     requestType: 'store_order',
                     bookId: id.isEmpty ? null : id,
-                    hint: t('store.orderPlaceholder'),
+                    placeholder: t('store.orderPlaceholder'),
                     submitLabel: t('store.sendOrder'),
                     sentTitle: t('store.sentTitle'),
                     sentBody: t('store.sentBody'),
@@ -425,7 +425,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(t('store.title'))),
       body: SafeArea(
-        child: FutureBuilder<List<dynamic>>(
+        child: FutureBuilder<List<Map<String, dynamic>>>(
           future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
@@ -562,42 +562,75 @@ class StoreStrings {
   }
 }
 
+/// Lấy trường chữ đầu tiên không trống theo danh sách khóa.
+String storeField(Map<String, dynamic> book, List<String> keys) {
+  for (final key in keys) {
+    final value = book[key];
+    if (value != null && value.toString().trim().isNotEmpty) {
+      return value.toString().trim();
+    }
+  }
+  return '';
+}
+
+/// Lấy số nguyên đầu tiên đọc được theo danh sách khóa.
+int storeNumber(Map<String, dynamic> book, List<String> keys) {
+  for (final key in keys) {
+    final value = book[key];
+    if (value is num) return value.toInt();
+    final parsed = int.tryParse(value?.toString() ?? '');
+    if (parsed != null) return parsed;
+  }
+  return 0;
+}
+
+/// Sách có đang hiển thị trong cửa hàng không.
+bool storeVisible(Map<String, dynamic> book) {
+  final value = book['visible'] ?? book['is_visible'] ?? book['published'];
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  final text = value?.toString().toLowerCase();
+  return text != 'false' && text != '0';
+}
+
 /// Định dạng giá dùng chung cho Admin.
 String formatStorePrice(Object? value) {
-  final number = value is num ? value : num.tryParse('$value') ?? 0;
+  final number = value is num ? value : num.tryParse(value?.toString() ?? '') ?? 0;
   if (number <= 0) return 'Giá thương lượng';
   final text = number.toInt().toString().replaceAllMapped(
         RegExp(r'(\d)(?=(\d{3})+$)'),
-        (m) => '${m[1]}.',
+        (m) => m[1].toString() + '.',
       );
-  return '$textđ';
+  return text + 'đ';
 }
 
-/// Nhãn giá hiển thị: ưu tiên price_label từ backend, không có thì
-/// định dạng price_vnd; cả hai trống/0 thì hiện giá thương lượng.
+/// Nhãn giá: ưu tiên price_label, không có thì price_vnd/price,
+/// cả hai trống thì giá thương lượng.
 String storePriceLabel(SettingsProvider settings, Map<String, dynamic> book) {
-  final label = '${book['price_label'] ?? ''}'.trim();
+  final label = storeField(book, ['price_label']);
   if (label.isNotEmpty) return label;
-  final price = book['price_vnd'];
-  final value = price is num ? price : num.tryParse('$price') ?? 0;
-  if (value <= 0) return StoreStrings.of(settings, 'store.negotiable');
-  return formatStorePrice(value);
-}
-
-/// Số nguyên từ dữ liệu backend (num hoặc chuỗi), mặc định 0.
-int storeNumber(Object? value) {
-  if (value is num) return value.toInt();
-  return int.tryParse('$value') ?? 0;
+  final price = storeNumber(book, ['price_vnd', 'price']);
+  if (price <= 0) return StoreStrings.of(settings, 'store.negotiable');
+  return formatStorePrice(price);
 }
 
 /// Nhãn định dạng sách dùng chung cho Admin.
-String storeFormatLabel(Object? format) {
-  switch ('$format') {
+String storeFormatLabel(SettingsProvider settings, Map<String, dynamic> book) {
+  final label = storeField(book, ['format_label']);
+  if (label.isNotEmpty) return label;
+  final format = storeField(book, ['format']).toLowerCase();
+  switch (format) {
     case 'pdf':
       return 'Bản PDF';
     case 'physical':
+    case 'print':
+    case 'paperback':
+    case 'hardcover':
       return 'Sách in vật lý';
-    default:
+    case 'ebook':
+    case 'digital':
       return 'Bản số';
+    default:
+      return format.isEmpty ? 'Bản số' : format;
   }
 }
