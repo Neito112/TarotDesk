@@ -7,7 +7,10 @@ import '../../logic/auth_provider.dart';
 import '../../logic/settings_provider.dart';
 
 class BookServiceScreen extends StatefulWidget {
-  const BookServiceScreen({super.key});
+  const BookServiceScreen({super.key, this.initialRequestType = 'translation'});
+
+  /// 'translation' (dịch sách) hoặc 'physical_design' (thiết kế sách vật lý).
+  final String initialRequestType;
 
   @override
   State<BookServiceScreen> createState() => _BookServiceScreenState();
@@ -40,6 +43,9 @@ class _BookServiceScreenState extends State<BookServiceScreen> {
   @override
   void initState() {
     super.initState();
+    _requestType = widget.initialRequestType == 'physical_design'
+        ? 'physical_design'
+        : 'translation';
     final user = context.read<AuthProvider>().user;
     if (user != null) {
       _nameController.text = user.name;
