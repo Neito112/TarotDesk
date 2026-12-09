@@ -188,7 +188,7 @@ class _HomeScreenState extends State<HomeScreen> {
         mouseCursor: SystemMouseCursors.click,
           value:
               'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
-          child: Row(
+          child: SizedBox(width: 252, child: Row(
             children: [
               Container(width: 36, height: 36, decoration: BoxDecoration(color: primaryColor.withOpacity(0.15), shape: BoxShape.circle, border: Border.all(color: primaryColor.withOpacity(0.3))), child: Icon(Icons.android, color: primaryColor, size: 20)),
               SizedBox(width: 14),
@@ -197,6 +197,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
             ],
           ),
+          ),
         ),
         PopupMenuItem<String>(
         height: 56,
@@ -204,7 +205,7 @@ class _HomeScreenState extends State<HomeScreen> {
         mouseCursor: SystemMouseCursors.click,
           value:
               'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe',
-          child: Row(
+          child: SizedBox(width: 252, child: Row(
             children: [
               Container(width: 36, height: 36, decoration: BoxDecoration(color: primaryColor.withOpacity(0.15), shape: BoxShape.circle, border: Border.all(color: primaryColor.withOpacity(0.3))), child: Icon(Icons.desktop_windows, color: primaryColor, size: 20)),
               SizedBox(width: 14),
@@ -212,6 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(width: 8),
             Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
             ],
+          ),
           ),
         ),
       ],
