@@ -1,6 +1,8 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../core/responsive.dart';
 import '../../data/datasources/tarotdesk_api_service.dart';
 import '../../data/models/tarot_card.dart';
@@ -48,6 +50,7 @@ class _AdminScreenState extends State<AdminScreen> {
   Future<List<Map<String, dynamic>>>? _bookServiceFuture;
   Future<List<Map<String, dynamic>>>? _storeBooksFuture;
   Future<List<Map<String, dynamic>>>? _storeOrdersFuture;
+  Future<List<Map<String, dynamic>>>? _simpleRequestsFuture;
 
   // Per-item busy state so one running action never disables the
   // whole screen. Keyed by submission / shared-deck id.
@@ -97,9 +100,11 @@ class _AdminScreenState extends State<AdminScreen> {
       // admin, but the calls below throw a readable unauthorized
       // error instead of crashing if it ever happens.
       _pendingFuture = _loadPending();
-    _bookServiceFuture = _loadBookServiceRequests();
-    _storeBooksFuture = _api.listStoreBooksAdmin(_sessionToken());
-    _storeOrdersFuture = _api.listStoreOrders(_sessionToken());
+      _bookServiceFuture = _loadBookServiceRequests();
+      _storeBooksFuture = _api.listStoreBooksAdmin(_sessionToken());
+      _storeOrdersFuture = _api.listStoreOrders(_sessionToken());
+      _simpleRequestsFuture = _api.listAdminSimpleRequests(_sessionToken());
+      _simpleRequestsFuture = _api.listAdminSimpleRequests(_sessionToken());
     });
   }
 
@@ -129,9 +134,7 @@ class _AdminScreenState extends State<AdminScreen> {
       });
     } catch (_) {
       if (!mounted) return;
-      _showMessage(
-        context.read<SettingsProvider>().tr('bookService.error'),
-      );
+      _showMessage(context.read<SettingsProvider>().tr('bookService.error'));
     }
   }
 
@@ -145,8 +148,8 @@ class _AdminScreenState extends State<AdminScreen> {
       await _pendingFuture;
       if (!mounted) return;
       _showMessage(settings.tr('admin.refreshed'));
-    } catch (_) {}
-    finally {
+    } catch (_) {
+    } finally {
       if (mounted) setState(() => _isRefreshing = false);
     }
   }
@@ -175,7 +178,12 @@ class _AdminScreenState extends State<AdminScreen> {
 
   /// Who submitted it: author name, then email, then submitter id.
   String _entryAuthor(Map<String, dynamic> entry) {
-    for (final key in <String>['author', 'authorName', 'email', 'submittedBy']) {
+    for (final key in <String>[
+      'author',
+      'authorName',
+      'email',
+      'submittedBy',
+    ]) {
       final value = entry[key];
       if (value is String && value.isNotEmpty) return value;
     }
@@ -191,10 +199,7 @@ class _AdminScreenState extends State<AdminScreen> {
     final theme = context.read<SettingsProvider>().currentThemeData;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-          message,
-          style: TextStyle(color: theme.textColor),
-        ),
+        content: Text(message, style: TextStyle(color: theme.textColor)),
         backgroundColor: theme.cardBackgroundColor,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
@@ -349,6 +354,7 @@ class _AdminScreenState extends State<AdminScreen> {
         const SizedBox(height: 24),
         _buildStoreBooksSection(context, theme, settings),
         const SizedBox(height: 24),
+        _buildSimpleRequestsSection(context, theme, settings),
         _buildStoreOrdersSection(context, theme, settings),
         const SizedBox(height: 24),
         _buildBookServiceSection(context, theme, settings),
@@ -377,7 +383,13 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
         ),
         IconButton(
-          icon: _isRefreshing ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : Icon(Icons.refresh, color: theme.primaryColor, size: 22),
+          icon: _isRefreshing
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(Icons.refresh, color: theme.primaryColor, size: 22),
           tooltip: settings.tr('admin.refresh'),
           onPressed: _isRefreshing ? null : _onManualRefresh,
         ),
@@ -430,11 +442,7 @@ class _AdminScreenState extends State<AdminScreen> {
 
   /// Error box with the translated label, the raw error detail, and
   /// a retry button — the screen never goes blank on API failure.
-  Widget _errorBox(
-    dynamic theme,
-    SettingsProvider settings,
-    Object error,
-  ) {
+  Widget _errorBox(dynamic theme, SettingsProvider settings, Object error) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -474,8 +482,13 @@ class _AdminScreenState extends State<AdminScreen> {
 
   // --- Section 1: pending deck submissions ------------------------
 
-  String _formatBookDate(String raw) { final ms = int.tryParse(raw); if (ms == null) return raw; final d = DateTime.fromMillisecondsSinceEpoch(ms).toLocal(); String two(int n) => n.toString().padLeft(2, '0'); return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}'; }
-
+  String _formatBookDate(String raw) {
+    final ms = int.tryParse(raw);
+    if (ms == null) return raw;
+    final d = DateTime.fromMillisecondsSinceEpoch(ms).toLocal();
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
+  }
 
   // --- Store: sách dịch + đơn đặt sách ---------------------------
 
@@ -483,6 +496,7 @@ class _AdminScreenState extends State<AdminScreen> {
     setState(() {
       _storeBooksFuture = _api.listStoreBooksAdmin(_sessionToken());
       _storeOrdersFuture = _api.listStoreOrders(_sessionToken());
+      _simpleRequestsFuture = _api.listAdminSimpleRequests(_sessionToken());
     });
   }
 
@@ -506,7 +520,8 @@ class _AdminScreenState extends State<AdminScreen> {
       await _api.upsertStoreBook(
         _sessionToken(),
         body: {
-          'id': int.tryParse(storeField(book, ['id'])) ??
+          'id':
+              int.tryParse(storeField(book, ['id'])) ??
               storeField(book, ['id']),
           'title': storeField(book, ['title', 'name', 'book_title']),
           'author': storeField(book, ['author']),
@@ -559,9 +574,7 @@ class _AdminScreenState extends State<AdminScreen> {
       children: [
         Row(
           children: [
-            Expanded(
-              child: _sectionHeader(theme, settings, tr('store.title')),
-            ),
+            Expanded(child: _sectionHeader(theme, settings, tr('store.title'))),
             FilledButton.icon(
               onPressed: () => _editStoreBook(settings),
               icon: const Icon(Icons.add, size: 18),
@@ -592,8 +605,7 @@ class _AdminScreenState extends State<AdminScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              storeField(
-                                  book, ['title', 'name', 'book_title']),
+                              storeField(book, ['title', 'name', 'book_title']),
                               style: TextStyle(
                                 color: theme.textColor,
                                 fontSize: 16,
@@ -633,9 +645,11 @@ class _AdminScreenState extends State<AdminScreen> {
                                         : Icons.visibility,
                                     size: 18,
                                   ),
-                                  label: Text(storeVisible(book)
-                                      ? tr('store.hidden')
-                                      : tr('store.visible')),
+                                  label: Text(
+                                    storeVisible(book)
+                                        ? tr('store.hidden')
+                                        : tr('store.visible'),
+                                  ),
                                 ),
                               ],
                             ),
@@ -650,6 +664,110 @@ class _AdminScreenState extends State<AdminScreen> {
         ),
       ],
     );
+  }
+
+  Widget _buildSimpleRequestsSection(
+    BuildContext context,
+    dynamic theme,
+    dynamic settings,
+  ) {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: _simpleRequestsFuture,
+      builder: (context, snapshot) {
+        final rows = snapshot.data ?? const <Map<String, dynamic>>[];
+        return ExpansionTile(
+          initiallyExpanded: true,
+          title: Text(
+            "Yêu cầu sách tarot (1 khung + file) (${rows.length})",
+            style: TextStyle(
+              color: theme.textColor,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          children: [
+            if (snapshot.connectionState == ConnectionState.waiting)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: CircularProgressIndicator(),
+              )
+            else if (snapshot.hasError)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  "Chưa tải được yêu cầu: ${snapshot.error}",
+                  style: TextStyle(color: theme.textColor),
+                ),
+              )
+            else if (rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(
+                  "Chưa có yêu cầu nào.",
+                  style: TextStyle(color: theme.secondaryTextColor),
+                ),
+              )
+            else
+              for (final row in rows)
+                Card(
+                  margin: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "${row["request_type"] ?? "yêu cầu"} · ${row["status"] ?? "new"} · ${row["created_at"] ?? ""}",
+                          style: TextStyle(
+                            color: theme.secondaryTextColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        SelectableText(
+                          "${row["message"] ?? ""}",
+                          style: TextStyle(color: theme.textColor),
+                        ),
+                        if ("${row["book_id"] ?? ""}".isNotEmpty) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            "book_id: ${row["book_id"]}",
+                            style: TextStyle(color: theme.secondaryTextColor),
+                          ),
+                        ],
+                        if (row["file_id"] != null) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () => _downloadSimpleRequestFile(row),
+                            icon: const Icon(Icons.download_outlined),
+                            label: Text(
+                              "Tải file: ${row["file_name"] ?? "đính kèm"} (${row["file_size"] ?? ""} bytes)",
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+          ],
+        );
+      },
+    );
+  }
+
+  Future<void> _downloadSimpleRequestFile(Map<String, dynamic> row) async {
+    final token = _sessionToken();
+    if (token == null || token.isEmpty) return;
+    try {
+      final bytes = await _api.downloadAdminRequestFile(token, row["file_id"]);
+      await FilePicker.platform.saveFile(
+        fileName: "${row["file_name"] ?? "tarotdesk-request-file"}",
+        bytes: bytes,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text("Không tải được file: $e")));
+    }
   }
 
   Widget _buildStoreOrdersSection(
@@ -710,12 +828,15 @@ class _AdminScreenState extends State<AdminScreen> {
                               '${storeField(order, ['quantity'])}',
                               style: TextStyle(color: theme.textColor),
                             ),
-                            if (storeField(order,
-                                    ['address', 'shipping_address'])
-                                .isNotEmpty)
+                            if (storeField(order, [
+                              'address',
+                              'shipping_address',
+                            ]).isNotEmpty)
                               Text(
-                                storeField(
-                                    order, ['address', 'shipping_address']),
+                                storeField(order, [
+                                  'address',
+                                  'shipping_address',
+                                ]),
                                 style: TextStyle(color: theme.textColor),
                               ),
                             if (storeField(order, ['note']).isNotEmpty)
@@ -726,15 +847,18 @@ class _AdminScreenState extends State<AdminScreen> {
                             if (storeField(order, ['created_at']).isNotEmpty)
                               Text(
                                 _formatBookDate(
-                                    storeField(order, ['created_at'])),
+                                  storeField(order, ['created_at']),
+                                ),
                                 style: TextStyle(color: theme.textColor),
                               ),
                             const SizedBox(height: 10),
                             DropdownButton<String>(
-                              dropdownColor: settings
-                                  .currentThemeData.backgroundColor,
-                              value: statuses.contains(
-                                      storeField(order, ['status']))
+                              dropdownColor:
+                                  settings.currentThemeData.backgroundColor,
+                              value:
+                                  statuses.contains(
+                                    storeField(order, ['status']),
+                                  )
                                   ? storeField(order, ['status'])
                                   : 'new',
                               items: [
@@ -744,9 +868,11 @@ class _AdminScreenState extends State<AdminScreen> {
                                     child: Text(status),
                                   ),
                               ],
-                              onChanged: (status) =>
-                                  _updateStoreOrderStatus(
-                                      settings, order, status),
+                              onChanged: (status) => _updateStoreOrderStatus(
+                                settings,
+                                order,
+                                status,
+                              ),
                             ),
                           ],
                         ),
@@ -788,7 +914,8 @@ class _AdminScreenState extends State<AdminScreen> {
             }
             return Column(
               children: [
-                for (final item in items) _bookServiceCard(settings, theme, item),
+                for (final item in items)
+                  _bookServiceCard(settings, theme, item),
               ],
             );
           },
@@ -836,8 +963,9 @@ class _AdminScreenState extends State<AdminScreen> {
       'done',
       'rejected',
     ];
-    final currentStatus =
-        statuses.contains(value('status')) ? value('status') : 'new';
+    final currentStatus = statuses.contains(value('status'))
+        ? value('status')
+        : 'new';
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: GlassPanel(
@@ -882,7 +1010,8 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
               ],
               const SizedBox(height: 12),
-              DropdownButton<String>(dropdownColor: settings.currentThemeData.backgroundColor,
+              DropdownButton<String>(
+                dropdownColor: settings.currentThemeData.backgroundColor,
                 value: currentStatus,
                 items: [
                   for (final status in statuses)
@@ -938,8 +1067,7 @@ class _AdminScreenState extends State<AdminScreen> {
               crossAxisCount: Responsive.gridColumns(context),
               crossAxisSpacing: Responsive.isDesktop(context) ? 10 : 12,
               mainAxisSpacing: Responsive.isDesktop(context) ? 10 : 12,
-              childAspectRatio:
-                  Responsive.isDesktop(context) ? 0.47 : 0.44,
+              childAspectRatio: Responsive.isDesktop(context) ? 0.47 : 0.44,
             ),
             itemBuilder: (context, index) {
               final item = items[index];
@@ -952,11 +1080,11 @@ class _AdminScreenState extends State<AdminScreen> {
                 theme: theme,
                 isDesktop: Responsive.isDesktop(context),
                 busy: busy,
-                onApprove:
-                    (busy || id.isEmpty) ? null : () => _approve(item),
+                onApprove: (busy || id.isEmpty) ? null : () => _approve(item),
                 onReject: busy ? null : () => _reject(item),
-                onPreview:
-                    busy ? null : () => _showDeckPreview(item, theme, settings),
+                onPreview: busy
+                    ? null
+                    : () => _showDeckPreview(item, theme, settings),
               );
             },
           );
@@ -988,12 +1116,14 @@ class _AdminScreenState extends State<AdminScreen> {
       final name = entry['name'];
       final meaning = entry['meaning'];
       final imagePath = entry['image_path'];
-      cards.add(TarotCardModel(
-        deckId: 0,
-        name: name is String ? name : '',
-        meaning: meaning is String ? meaning : '',
-        imagePath: imagePath is String ? imagePath : '',
-      ));
+      cards.add(
+        TarotCardModel(
+          deckId: 0,
+          name: name is String ? name : '',
+          meaning: meaning is String ? meaning : '',
+          imagePath: imagePath is String ? imagePath : '',
+        ),
+      );
     }
     return cards;
   }
@@ -1067,7 +1197,9 @@ class _AdminScreenState extends State<AdminScreen> {
                     if (author.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
-                        settings.tr('admin.byAuthor').replaceAll('{author}', author),
+                        settings
+                            .tr('admin.byAuthor')
+                            .replaceAll('{author}', author),
                         style: TextStyle(
                           color: theme.secondaryTextColor,
                           fontSize: 13,
@@ -1076,7 +1208,9 @@ class _AdminScreenState extends State<AdminScreen> {
                     ],
                     const SizedBox(height: 4),
                     Text(
-                      settings.tr('admin.previewCards').replaceAll('{count}', cards.length.toString()),
+                      settings
+                          .tr('admin.previewCards')
+                          .replaceAll('{count}', cards.length.toString()),
                       style: TextStyle(
                         color: theme.secondaryTextColor,
                         fontSize: 13,
@@ -1099,17 +1233,21 @@ class _AdminScreenState extends State<AdminScreen> {
                     else
                       Expanded(
                         child: GridView.builder(
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: isDesktop ? 5 : (Responsive.isTablet(context) ? 4 : 3),
-                            childAspectRatio: 0.62,
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 10,
-                          ),
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: isDesktop
+                                    ? 5
+                                    : (Responsive.isTablet(context) ? 4 : 3),
+                                childAspectRatio: 0.62,
+                                crossAxisSpacing: 10,
+                                mainAxisSpacing: 10,
+                              ),
                           itemCount: cards.length,
                           itemBuilder: (context, index) {
                             final card = cards[index];
                             return GestureDetector(
-                              onTap: () => _showPreviewCardDetail(card, theme, settings),
+                              onTap: () =>
+                                  _showPreviewCardDetail(card, theme, settings),
                               child: GlassPanel(
                                 padding: EdgeInsets.zero,
                                 backgroundColor: theme.cardBackgroundColor,
@@ -1117,14 +1255,21 @@ class _AdminScreenState extends State<AdminScreen> {
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(12),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
                                     children: [
                                       Expanded(
                                         // Ảnh lá hiện trọn (contain) — ảnh gốc 7:12, cover cắt mất tên lá.
-                                        child: TarotCardImage(card: card, fit: BoxFit.contain),
+                                        child: TarotCardImage(
+                                          card: card,
+                                          fit: BoxFit.contain,
+                                        ),
                                       ),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 4,
+                                          horizontal: 2,
+                                        ),
                                         color: Colors.black87,
                                         child: LocalizedCardName(
                                           card: card,
@@ -1147,49 +1292,54 @@ class _AdminScreenState extends State<AdminScreen> {
                         ),
                       ),
                     const SizedBox(height: 12),
-                    SizedBox(width: double.infinity, child: Row(
-                      children: [
-                        Expanded(
-                          child: ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: theme.primaryColor,
-                              foregroundColor: Colors.black,
+                    SizedBox(
+                      width: double.infinity,
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: theme.primaryColor,
+                                foregroundColor: Colors.black,
+                                minimumSize: const Size(120, 48),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                              ),
+                              onPressed: () {
+                                Navigator.pop(dialogContext);
+                                _approve(item);
+                              },
+                              child: Text(settings.tr('admin.approve')),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: theme.primaryColor,
+                              side: BorderSide(color: theme.primaryColor),
                               minimumSize: const Size(120, 48),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
                             ),
                             onPressed: () {
                               Navigator.pop(dialogContext);
-                              _approve(item);
+                              _reject(item);
                             },
-                            child: Text(settings.tr('admin.approve')),
+                            child: Text(settings.tr('admin.reject')),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: theme.primaryColor,
-                            side: BorderSide(color: theme.primaryColor),
-                            minimumSize: const Size(120, 48),
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 12),
+                          const SizedBox(width: 8),
+                          TextButton(
+                            onPressed: () => Navigator.pop(dialogContext),
+                            child: Text(
+                              settings.tr('common.close'),
+                              style: TextStyle(color: theme.primaryColor),
+                            ),
                           ),
-                          onPressed: () {
-                            Navigator.pop(dialogContext);
-                            _reject(item);
-                          },
-                          child: Text(settings.tr('admin.reject')),
-                        ),
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: () => Navigator.pop(dialogContext),
-                          child: Text(
-                            settings.tr('common.close'),
-                            style: TextStyle(color: theme.primaryColor),
-                          ),
-                        ),
-                      ],
-                    )),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -1214,7 +1364,10 @@ class _AdminScreenState extends State<AdminScreen> {
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 16, vertical: 24),
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 24,
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: isDesktop ? 420 : 560),
             child: GlassPanel(
@@ -1235,7 +1388,11 @@ class _AdminScreenState extends State<AdminScreen> {
                             const SizedBox(width: 8),
                             Text(
                               settings.tr('deckDetail.cardDetailTitle'),
-                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -1252,9 +1409,16 @@ class _AdminScreenState extends State<AdminScreen> {
                       decoration: BoxDecoration(
                         color: Colors.black,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: theme.primaryColor, width: 1.5),
+                        border: Border.all(
+                          color: theme.primaryColor,
+                          width: 1.5,
+                        ),
                         boxShadow: [
-                          BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 8, spreadRadius: 1)
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.4),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
                         ],
                       ),
                       child: ClipRRect(
@@ -1266,25 +1430,44 @@ class _AdminScreenState extends State<AdminScreen> {
                     card.name.isNotEmpty
                         ? LocalizedCardName(
                             card: card,
-                            style: TextStyle(color: theme.primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: theme.primaryColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           )
                         : Text(
                             settings.tr('deckDetail.unnamedCard'),
-                            style: TextStyle(color: theme.primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: theme.primaryColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                     const SizedBox(height: 12),
                     ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: MediaQuery.of(dialogContext).size.height * 0.4),
+                      constraints: BoxConstraints(
+                        maxHeight:
+                            MediaQuery.of(dialogContext).size.height * 0.4,
+                      ),
                       child: SingleChildScrollView(
                         child: SelectionArea(
                           child: card.meaning.isNotEmpty
                               ? LocalizedCardMeaning(
                                   card: card,
-                                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                    height: 1.5,
+                                  ),
                                 )
                               : Text(
                                   settings.tr('deckDetail.noMeaning'),
-                                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                    height: 1.5,
+                                  ),
                                 ),
                         ),
                       ),
@@ -1309,7 +1492,6 @@ class _AdminScreenState extends State<AdminScreen> {
       },
     );
   }
-
 }
 
 /// Thẻ một bộ chờ duyệt — hiển thị Y NHƯ thẻ bộ chung trong kho
@@ -1347,8 +1529,8 @@ class _PendingDeckCard extends StatelessWidget {
     final subtitle = author.isNotEmpty
         ? '${settings.tr('library.cardCount').replaceAll('{count}', '${cards.length}')} · $author'
         : settings
-            .tr('library.cardCount')
-            .replaceAll('{count}', '${cards.length}');
+              .tr('library.cardCount')
+              .replaceAll('{count}', '${cards.length}');
     return GlassPanel(
       backgroundColor: theme.cardBackgroundColor,
       borderColor: theme.glassBorderColor,
@@ -1423,9 +1605,7 @@ class _PendingDeckCard extends StatelessWidget {
                       foregroundColor: Colors.black,
                       minimumSize: Size(100, actionHeight),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      textStyle: TextStyle(
-                        fontSize: isDesktop ? 13 : 14,
-                      ),
+                      textStyle: TextStyle(fontSize: isDesktop ? 13 : 14),
                     ),
                     onPressed: onApprove,
                     child: busy
@@ -1444,9 +1624,7 @@ class _PendingDeckCard extends StatelessWidget {
                     side: BorderSide(color: theme.primaryColor),
                     minimumSize: Size(100, actionHeight),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    textStyle: TextStyle(
-                      fontSize: isDesktop ? 13 : 14,
-                    ),
+                    textStyle: TextStyle(fontSize: isDesktop ? 13 : 14),
                   ),
                   onPressed: onReject,
                   child: Text(settings.tr('admin.reject')),
@@ -1490,30 +1668,43 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
     super.initState();
     final book = widget.book ?? const <String, dynamic>{};
     _title = TextEditingController(
-        text: storeField(book, ['title', 'name', 'book_title']));
+      text: storeField(book, ['title', 'name', 'book_title']),
+    );
     _author = TextEditingController(text: storeField(book, ['author']));
-    _translator =
-        TextEditingController(text: storeField(book, ['translator']));
+    _translator = TextEditingController(text: storeField(book, ['translator']));
     _format = TextEditingController(
-        text: storeField(book, ['format', 'book_format', 'type']));
+      text: storeField(book, ['format', 'book_format', 'type']),
+    );
     _price = TextEditingController(
-        text: storeNumber(book, ['price_vnd', 'price']).toString());
+      text: storeNumber(book, ['price_vnd', 'price']).toString(),
+    );
     _stock = TextEditingController(
-        text: storeNumber(book, ['stock', 'inventory']).toString());
-    _cover =
-        TextEditingController(text: storeField(book, ['cover_url', 'cover']));
+      text: storeNumber(book, ['stock', 'inventory']).toString(),
+    );
+    _cover = TextEditingController(
+      text: storeField(book, ['cover_url', 'cover']),
+    );
     _preview = TextEditingController(
-        text: storeField(book, ['preview_url', 'sample_url']));
-    _description =
-        TextEditingController(text: storeField(book, ['description']));
+      text: storeField(book, ['preview_url', 'sample_url']),
+    );
+    _description = TextEditingController(
+      text: storeField(book, ['description']),
+    );
     _visible = widget.book == null ? true : storeVisible(book);
   }
 
   @override
   void dispose() {
     for (final c in [
-      _title, _author, _translator, _format, _price,
-      _stock, _cover, _preview, _description,
+      _title,
+      _author,
+      _translator,
+      _format,
+      _price,
+      _stock,
+      _cover,
+      _preview,
+      _description,
     ]) {
       c.dispose();
     }
@@ -1554,9 +1745,9 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
       if (mounted) Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(settings.tr('bookService.error'))),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(settings.tr('bookService.error'))));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -1566,8 +1757,13 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
     String tr(String key) => StoreStrings.of(settings, key);
-    Widget field(TextEditingController c, String label,
-        {bool number = false, bool required = false, int maxLines = 1}) {
+    Widget field(
+      TextEditingController c,
+      String label, {
+      bool number = false,
+      bool required = false,
+      int maxLines = 1,
+    }) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextFormField(
@@ -1580,8 +1776,8 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
           ),
           validator: required
               ? (v) => (v == null || v.trim().isEmpty)
-                  ? settings.tr('bookService.required')
-                  : null
+                    ? settings.tr('bookService.required')
+                    : null
               : null,
         ),
       );
@@ -1589,9 +1785,9 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
 
     return AlertDialog(
       backgroundColor: settings.currentThemeData.backgroundColor,
-      title: Text(widget.book == null
-          ? tr('store.addBook')
-          : tr('store.editBook')),
+      title: Text(
+        widget.book == null ? tr('store.addBook') : tr('store.editBook'),
+      ),
       content: SizedBox(
         width: 480,
         child: SingleChildScrollView(
@@ -1601,8 +1797,11 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                field(_title, settings.tr('bookService.bookTitle'),
-                    required: true),
+                field(
+                  _title,
+                  settings.tr('bookService.bookTitle'),
+                  required: true,
+                ),
                 field(_author, tr('store.author')),
                 field(_translator, tr('store.translator')),
                 field(_format, tr('store.format')),
@@ -1615,9 +1814,9 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
                   contentPadding: EdgeInsets.zero,
                   value: _visible,
                   onChanged: (v) => setState(() => _visible = v),
-                  title: Text(_visible
-                      ? tr('store.visible')
-                      : tr('store.hidden')),
+                  title: Text(
+                    _visible ? tr('store.visible') : tr('store.hidden'),
+                  ),
                 ),
               ],
             ),

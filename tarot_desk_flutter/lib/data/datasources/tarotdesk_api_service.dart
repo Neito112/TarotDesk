@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 
@@ -38,18 +39,13 @@ class TarotdeskUser {
     this.isAdmin = false,
   });
 
-  factory TarotdeskUser.fromJson(
-    Map<String, dynamic> json, {
-    bool? isAdmin,
-  }) {
+  factory TarotdeskUser.fromJson(Map<String, dynamic> json, {bool? isAdmin}) {
     return TarotdeskUser(
       sub: (json['sub'] as String?) ?? '',
       email: (json['email'] as String?) ?? '',
       name: (json['name'] as String?) ?? '',
       picture: (json['picture'] as String?) ?? '',
-      isAdmin: isAdmin ??
-          (json['is_admin'] as bool?) ??
-          false,
+      isAdmin: isAdmin ?? (json['is_admin'] as bool?) ?? false,
     );
   }
 
@@ -86,7 +82,7 @@ class TarotdeskUser {
 /// network/API failure.
 class TarotdeskApiService {
   TarotdeskApiService({http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
 
   final http.Client _client;
 
@@ -129,9 +125,7 @@ class TarotdeskApiService {
   /// where `dart:io` does not exist. Transport failures arrive as
   /// [http.ClientException] on every platform (package:http wraps the
   /// underlying socket errors), so that is what we catch.
-  Future<http.Response> _send(
-    Future<http.Response> Function() call,
-  ) async {
+  Future<http.Response> _send(Future<http.Response> Function() call) async {
     try {
       return await call().timeout(_requestTimeout);
     } on TimeoutException {
@@ -218,22 +212,18 @@ class TarotdeskApiService {
 
   List<Map<String, dynamic>> _asMapList(dynamic decoded, [String? listKey]) {
     if (decoded is List) {
-      return decoded
-          .whereType<Map<String, dynamic>>()
-          .toList(growable: false);
+      return decoded.whereType<Map<String, dynamic>>().toList(growable: false);
     }
     if (decoded is Map<String, dynamic> && listKey != null) {
       final nested = decoded[listKey];
       if (nested is List) {
-        return nested
-            .whereType<Map<String, dynamic>>()
-            .toList(growable: false);
+        return nested.whereType<Map<String, dynamic>>().toList(growable: false);
       }
     }
     if (decoded is Map) {
-      return decoded.values
-          .whereType<Map<String, dynamic>>()
-          .toList(growable: false);
+      return decoded.values.whereType<Map<String, dynamic>>().toList(
+        growable: false,
+      );
     }
     return const <Map<String, dynamic>>[];
   }
@@ -259,10 +249,7 @@ class TarotdeskApiService {
     final decoded = await _call(
       'POST',
       '/google-token',
-      body: <String, dynamic>{
-        'code': code,
-        'redirect_uri': redirectUri,
-      },
+      body: <String, dynamic>{'code': code, 'redirect_uri': redirectUri},
     );
     return _asMap(decoded);
   }
@@ -276,11 +263,10 @@ class TarotdeskApiService {
     final userMap = userJson is Map<String, dynamic>
         ? userJson
         : userJson is Map
-            ? Map<String, dynamic>.from(userJson)
-            : map;
-    final isAdmin = (map['is_admin'] as bool?) ??
-        (userMap['is_admin'] as bool?) ??
-        false;
+        ? Map<String, dynamic>.from(userJson)
+        : map;
+    final isAdmin =
+        (map['is_admin'] as bool?) ?? (userMap['is_admin'] as bool?) ?? false;
     return TarotdeskUser.fromJson(userMap, isAdmin: isAdmin);
   }
 
@@ -300,10 +286,7 @@ class TarotdeskApiService {
 
   /// `POST /data` — replace the stored JSON object for this user.
   /// [data] is sent as the request body as-is.
-  Future<void> saveData(
-    String sessionToken,
-    Map<String, dynamic> data,
-  ) async {
+  Future<void> saveData(String sessionToken, Map<String, dynamic> data) async {
     await _call('POST', '/data', sessionToken: sessionToken, body: data);
   }
 
@@ -331,14 +314,14 @@ class TarotdeskApiService {
   /// Use it to show the list fast; load the full entry with
   /// [listSharedDecks] when opening/selecting one deck.
   Future<List<Map<String, dynamic>>> listSharedDeckMetas(
-      String? sessionToken,
+    String? sessionToken,
   ) async {
-      final decoded = await _call(
-          'GET',
-        '/shared-decks?meta=1',
-        sessionToken: sessionToken,
-      );
-      return _asMapList(decoded, 'decks');
+    final decoded = await _call(
+      'GET',
+      '/shared-decks?meta=1',
+      sessionToken: sessionToken,
+    );
+    return _asMapList(decoded, 'decks');
   }
 
   /// `POST /submit-deck` — submit a deck for admin review.
@@ -409,7 +392,8 @@ class TarotdeskApiService {
     required Map<String, dynamic> body,
   }) async {
     final decoded = await _call(
-      'POST', '/book-service-requests',
+      'POST',
+      '/book-service-requests',
       sessionToken: sessionToken,
       body: body,
     );
@@ -420,7 +404,8 @@ class TarotdeskApiService {
     String sessionToken,
   ) async {
     final decoded = await _call(
-      'GET', '/admin/book-service-requests',
+      'GET',
+      '/admin/book-service-requests',
       sessionToken: sessionToken,
     );
     return _asMapList(decoded, 'requests');
@@ -432,7 +417,8 @@ class TarotdeskApiService {
     required String status,
   }) async {
     await _call(
-      'POST', '/admin/book-service-requests/status',
+      'POST',
+      '/admin/book-service-requests/status',
       sessionToken: sessionToken,
       body: {'id': id, 'status': status},
     );
@@ -444,7 +430,8 @@ class TarotdeskApiService {
     String? sessionToken,
   ) async {
     final decoded = await _call(
-      'GET', '/store/books',
+      'GET',
+      '/store/books',
       sessionToken: sessionToken,
     );
     return _asMapList(decoded, 'books');
@@ -455,7 +442,8 @@ class TarotdeskApiService {
     required Map<String, dynamic> body,
   }) async {
     final decoded = await _call(
-      'POST', '/store/orders',
+      'POST',
+      '/store/orders',
       sessionToken: sessionToken,
       body: body,
     );
@@ -466,7 +454,8 @@ class TarotdeskApiService {
     String sessionToken,
   ) async {
     final decoded = await _call(
-      'GET', '/admin/store/books',
+      'GET',
+      '/admin/store/books',
       sessionToken: sessionToken,
     );
     return _asMapList(decoded, 'books');
@@ -477,7 +466,8 @@ class TarotdeskApiService {
     required Map<String, dynamic> body,
   }) async {
     final decoded = await _call(
-      'POST', '/admin/store/books',
+      'POST',
+      '/admin/store/books',
       sessionToken: sessionToken,
       body: body,
     );
@@ -488,7 +478,8 @@ class TarotdeskApiService {
     String sessionToken,
   ) async {
     final decoded = await _call(
-      'GET', '/admin/store/orders',
+      'GET',
+      '/admin/store/orders',
       sessionToken: sessionToken,
     );
     return _asMapList(decoded, 'orders');
@@ -500,7 +491,8 @@ class TarotdeskApiService {
     required String status,
   }) async {
     await _call(
-      'POST', '/admin/store/orders/status',
+      'POST',
+      '/admin/store/orders/status',
       sessionToken: sessionToken,
       body: {'id': int.tryParse(id) ?? id, 'status': status},
     );
@@ -663,8 +655,7 @@ class TarotdeskApiService {
     required List<DeckTranslationItem> items,
     String? sourceLang,
   }) async {
-    if (items.isEmpty &&
-        (deckName == null || deckName.trim().isEmpty)) {
+    if (items.isEmpty && (deckName == null || deckName.trim().isEmpty)) {
       return const StoreDeckTranslationsResult(
         deckKey: '',
         queuedCards: 0,
@@ -747,6 +738,103 @@ class TarotdeskApiService {
           ),
       ],
     );
+
+    /// POST /simple-requests (multipart): 1 khung nhập + file tùy chọn.
+    Future<Map<String, dynamic>> createSimpleRequest({
+      required String requestType,
+      required String message,
+      String? bookId,
+      String? fileName,
+      Uint8List? fileBytes,
+      String? sessionToken,
+    }) async {
+      final request = http.MultipartRequest(
+        "POST",
+        Uri.parse("$baseUrl/simple-requests"),
+      );
+      if (sessionToken != null && sessionToken.isNotEmpty) {
+        request.headers["Authorization"] = "Bearer $sessionToken";
+      }
+      request.fields["request_type"] = requestType;
+      request.fields["message"] = message;
+      if (bookId != null) request.fields["book_id"] = "$bookId";
+      if (fileName != null && fileBytes != null) {
+        request.files.add(
+          http.MultipartFile.fromBytes("file", fileBytes, filename: fileName),
+        );
+      }
+      http.Response response;
+      try {
+        final streamed = await request.send().timeout(
+          const Duration(seconds: 60),
+        );
+        response = await http.Response.fromStream(streamed);
+      } on TimeoutException {
+        throw TarotdeskApiException("network", "Hết thời gian chờ máy chủ.");
+      } catch (_) {
+        throw TarotdeskApiException(
+          "network",
+          "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
+        );
+      }
+      dynamic decoded;
+      try {
+        decoded = response.body.isEmpty ? null : jsonDecode(response.body);
+      } catch (_) {
+        decoded = null;
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        final msg = decoded is Map && decoded["error"] != null
+            ? "${decoded["error"]}"
+            : "Máy chủ trả lỗi ${response.statusCode}.";
+        throw TarotdeskApiException(
+          "server",
+          msg,
+          statusCode: response.statusCode,
+        );
+      }
+      if (decoded is Map) {
+        return decoded.map((k, v) => MapEntry("$k", v));
+      }
+      return <String, dynamic>{"ok": true};
+    }
+
+    /// GET /admin/simple-requests: yêu cầu 1 khung + file cho Admin.
+    Future<List<Map<String, dynamic>>> listAdminSimpleRequests(
+      String adminToken,
+    ) async {
+      final decoded = await _call(
+        "GET",
+        "/admin/simple-requests",
+        sessionToken: adminToken,
+      );
+      for (final key in ["requests", "items", "data"]) {
+        final rows = _asMapList(decoded, key);
+        if (rows.isNotEmpty) return rows;
+      }
+      return _asMapList(decoded, "requests");
+    }
+
+    /// GET /admin/request-files/<file_id>: tải file đính kèm (Admin).
+    Future<Uint8List> downloadAdminRequestFile(
+      String adminToken,
+      Object fileId,
+    ) async {
+      final response = await http
+          .get(
+            Uri.parse("$baseUrl/admin/request-files/$fileId"),
+            headers: {"Authorization": "Bearer $adminToken"},
+          )
+          .timeout(const Duration(seconds: 60));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw TarotdeskApiException(
+          "server",
+          "Không tải được file (lỗi ${response.statusCode}).",
+          statusCode: response.statusCode,
+        );
+      }
+      return response.bodyBytes;
+    }
   }
 }
 

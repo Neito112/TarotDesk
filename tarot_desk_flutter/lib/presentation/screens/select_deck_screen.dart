@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/responsive.dart';
 import '../../core/tarot_router_api.dart';
 import '../../core/translation_service.dart';
@@ -106,8 +107,7 @@ class SelectDeckScreen extends StatelessWidget {
                         _SectionHeader(
                           label: settings
                               .tr('library.myTitle')
-                              .replaceAll(
-                                  '{count}', '${myDecks.length}'),
+                              .replaceAll('{count}', '${myDecks.length}'),
                         ),
                         const SizedBox(height: 8),
                         if (myDecks.isEmpty)
@@ -125,11 +125,13 @@ class SelectDeckScreen extends StatelessWidget {
                             itemCount: myDecks.length,
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: Responsive.gridColumns(context),
-                              crossAxisSpacing: isDesktop ? 10 : 12,
-                              mainAxisSpacing: isDesktop ? 10 : 12,
-                              childAspectRatio: isDesktop ? 0.53 : 0.44,
-                            ),
+                                  crossAxisCount: Responsive.gridColumns(
+                                    context,
+                                  ),
+                                  crossAxisSpacing: isDesktop ? 10 : 12,
+                                  mainAxisSpacing: isDesktop ? 10 : 12,
+                                  childAspectRatio: isDesktop ? 0.53 : 0.44,
+                                ),
                             itemBuilder: (context, index) {
                               final deck = myDecks[index];
                               final isSelected =
@@ -147,10 +149,7 @@ class SelectDeckScreen extends StatelessWidget {
                                   deck.name,
                                 ),
                                 onOpen: () {
-                                  tarotPush(
-                                    context,
-                                    '/deck/detail/${deck.id}',
-                                  );
+                                  tarotPush(context, '/deck/detail/${deck.id}');
                                 },
                               );
                             },
@@ -168,8 +167,7 @@ class SelectDeckScreen extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: theme.primaryColor,
         foregroundColor: Colors.black,
-        extendedPadding:
-            EdgeInsets.symmetric(horizontal: isDesktop ? 12 : 16),
+        extendedPadding: EdgeInsets.symmetric(horizontal: isDesktop ? 12 : 16),
         icon: Icon(Icons.add, size: isDesktop ? 20 : 24),
         label: Text(
           settings.tr('selectDeck.addNewDeck'),
@@ -219,7 +217,10 @@ class SelectDeckScreen extends StatelessWidget {
               minimumSize: Size(88, buttonHeight),
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(settings.tr('common.delete'), style: TextStyle(color: Colors.white)),
+            child: Text(
+              settings.tr('common.delete'),
+              style: TextStyle(color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -348,7 +349,12 @@ class _DeckCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  settings.tr('selectDeck.createdDate').replaceAll('{date}', '${deck.createdDate.day}/${deck.createdDate.month}/${deck.createdDate.year}'),
+                  settings
+                      .tr('selectDeck.createdDate')
+                      .replaceAll(
+                        '{date}',
+                        '${deck.createdDate.day}/${deck.createdDate.month}/${deck.createdDate.year}',
+                      ),
                   style: TextStyle(
                     color: theme.secondaryTextColor,
                     fontSize: isDesktop ? 11 : 12,
@@ -389,9 +395,7 @@ class _DeckCard extends StatelessWidget {
                             foregroundColor: Colors.black,
                             minimumSize: Size.fromHeight(actionHeight),
                             padding: const EdgeInsets.symmetric(horizontal: 8),
-                            textStyle: TextStyle(
-                              fontSize: isDesktop ? 13 : 14,
-                            ),
+                            textStyle: TextStyle(fontSize: isDesktop ? 13 : 14),
                           ),
                           onPressed: onSelect,
                           child: Text(settings.tr('selectDeck.select')),
@@ -480,10 +484,14 @@ class _DeckThumbnailState extends State<_DeckThumbnail> {
                   ),
                 )
               : _firstCard != null
-                  ? SizedBox.expand(
-                      child: TarotCardImage(card: _firstCard!, fit: BoxFit.contain),
-                    )
-                  : Icon(Icons.auto_stories, color: widget.theme.primaryColor, size: 28),
+              ? SizedBox.expand(
+                  child: TarotCardImage(card: _firstCard!, fit: BoxFit.contain),
+                )
+              : Icon(
+                  Icons.auto_stories,
+                  color: widget.theme.primaryColor,
+                  size: 28,
+                ),
         ),
       ),
     );
@@ -526,8 +534,9 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     });
     try {
       final auth = context.read<AuthProvider>();
-      final decks = await TarotdeskApiService()
-        .listSharedDeckMetas(auth.sessionToken);
+      final decks = await TarotdeskApiService().listSharedDeckMetas(
+        auth.sessionToken,
+      );
       if (!mounted) return;
       setState(() {
         _decks = decks;
@@ -542,14 +551,16 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
       });
     }
   }
+
   void _precacheCovers(List<Map<String, dynamic>> decks) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       for (final entry in decks) {
-      final cover = entry['cover_image'];
-      if (cover == null || (cover as String).isEmpty) continue;
-      final url = cover;
-        if (url is String && (url.startsWith('http://') || url.startsWith('https://'))) {
+        final cover = entry['cover_image'];
+        if (cover == null || (cover as String).isEmpty) continue;
+        final url = cover;
+        if (url is String &&
+            (url.startsWith('http://') || url.startsWith('https://'))) {
           precacheImage(NetworkImage(url), context).catchError((_) {});
         }
       }
@@ -572,19 +583,22 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
 
   Future<void> _openSharedDeck(Map<String, dynamic> entry) async {
     final settings = context.read<SettingsProvider>();
-        final auth = context.read<AuthProvider>();
+    final auth = context.read<AuthProvider>();
     try {
-            final fullList = await TarotdeskApiService().listSharedDecks(auth.sessionToken);
-            final fullEntry = fullList.firstWhere((e) => e['id'] == entry['id'], orElse: () => <String, dynamic>{});
-            if (fullEntry.isEmpty) {
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                                content: Text(settings.tr('library.loadFailed')),
-                                              ),
-                                );
-                      return;
-            }
+      final fullList = await TarotdeskApiService().listSharedDecks(
+        auth.sessionToken,
+      );
+      final fullEntry = fullList.firstWhere(
+        (e) => e['id'] == entry['id'],
+        orElse: () => <String, dynamic>{},
+      );
+      if (fullEntry.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(settings.tr('library.loadFailed'))),
+        );
+        return;
+      }
       final deck = _parseSharedDeck(fullEntry);
       final cards = _parseSharedCards(fullEntry);
       if (!mounted) return;
@@ -599,10 +613,10 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
       final sharedId = entry['id']?.toString();
       if (sharedId != null && sharedId.isNotEmpty) {
         await context.read<TranslationService>().preloadDeckTranslations(
-              sharedId: sharedId,
-              cards: cards,
-              deckName: deck.name,
-            );
+          sharedId: sharedId,
+          cards: cards,
+          deckName: deck.name,
+        );
       }
       if (!mounted) return;
       await _showSharedDeckDialog(deck, cards);
@@ -636,7 +650,10 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     final cards = <TarotCardModel>[];
     for (final rawCard in cardsRaw) {
       if (rawCard is! Map) {
-        throw TarotdeskApiException('server', 'Shared deck has an invalid card');
+        throw TarotdeskApiException(
+          'server',
+          'Shared deck has an invalid card',
+        );
       }
       final cardMap = Map<String, dynamic>.from(rawCard);
       // Shared decks must not carry local ids; the caller re-assigns
@@ -646,7 +663,10 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
       try {
         cards.add(TarotCardModel.fromMap(cardMap));
       } catch (_) {
-        throw TarotdeskApiException('server', 'Shared deck has an invalid card');
+        throw TarotdeskApiException(
+          'server',
+          'Shared deck has an invalid card',
+        );
       }
     }
     return cards;
@@ -684,20 +704,23 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     if (_isSelecting) return;
     final settings = context.read<SettingsProvider>();
     final deckProvider = context.read<DeckProvider>();
-        final auth = context.read<AuthProvider>();
+    final auth = context.read<AuthProvider>();
     _isSelecting = true;
     try {
-            final fullList = await TarotdeskApiService().listSharedDecks(auth.sessionToken);
-            final fullEntry = fullList.firstWhere((e) => e['id'] == entry['id'], orElse: () => <String, dynamic>{});
-            if (fullEntry.isEmpty) {
-                      if (!mounted) return;
-                      ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                                content: Text(settings.tr('library.loadFailed')),
-                                              ),
-                                );
-                      return;
-            }
+      final fullList = await TarotdeskApiService().listSharedDecks(
+        auth.sessionToken,
+      );
+      final fullEntry = fullList.firstWhere(
+        (e) => e['id'] == entry['id'],
+        orElse: () => <String, dynamic>{},
+      );
+      if (fullEntry.isEmpty) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(settings.tr('library.loadFailed'))),
+        );
+        return;
+      }
       final deck = _parseSharedDeck(fullEntry);
       final cards = _parseSharedCards(fullEntry);
       final deckKey = _entryDeckKey(fullEntry);
@@ -795,19 +818,16 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
       }
       await _load();
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(settings.tr('admin.deleted'))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(settings.tr('admin.deleted'))));
     } on TarotdeskApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString())),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.toString())));
     } finally {
       _isDeleting = false;
     }
@@ -818,19 +838,25 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
   /// Nút Chọn trên thẻ (§59) dùng trực tiếp bộ server, không qua
   /// đây nữa. Trả về bản sao đã chọn, null nếu chưa tạo được.
   Future<TarotDeckModel?> _copyAndSelectSharedDeck(
-      TarotDeckModel deck, List<TarotCardModel> cards) async {
+    TarotDeckModel deck,
+    List<TarotCardModel> cards,
+  ) async {
     final deckProvider = context.read<DeckProvider>();
     // Bộ bài mới hoàn toàn: id mới, lá bài gán lại deck_id khi insert
     // (insertFullDeckWithCards tự gán deck_id thật cho từng lá).
-    final newDeck =
-        TarotDeckModel(name: deck.name, createdDate: DateTime.now());
+    final newDeck = TarotDeckModel(
+      name: deck.name,
+      createdDate: DateTime.now(),
+    );
     final newCards = cards
-        .map((c) => TarotCardModel(
-              deckId: 0,
-              name: c.name,
-              meaning: c.meaning,
-              imagePath: c.imagePath,
-            ))
+        .map(
+          (c) => TarotCardModel(
+            deckId: 0,
+            name: c.name,
+            meaning: c.meaning,
+            imagePath: c.imagePath,
+          ),
+        )
         .toList();
     await DatabaseHelper.instance.insertFullDeckWithCards(newDeck, newCards);
     await deckProvider.fetchDecks();
@@ -852,7 +878,9 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
   /// Nút "Sao chép về bộ bài của tôi" giữ nguyên (trả về true để
   /// sao chép bộ bài về kho local như trước).
   Future<void> _showSharedDeckDialog(
-      TarotDeckModel deck, List<TarotCardModel> cards) async {
+    TarotDeckModel deck,
+    List<TarotCardModel> cards,
+  ) async {
     final settings = context.read<SettingsProvider>();
     final theme = settings.currentThemeData;
     final deckProvider = context.read<DeckProvider>();
@@ -950,11 +978,15 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
                                     Expanded(
                                       // Ảnh lá hiện trọn (contain) — ảnh gốc 7:12, cover cắt mất tên lá.
                                       child: TarotCardImage(
-                                          card: card, fit: BoxFit.contain),
+                                        card: card,
+                                        fit: BoxFit.contain,
+                                      ),
                                     ),
                                     Container(
                                       padding: const EdgeInsets.symmetric(
-                                          vertical: 4, horizontal: 2),
+                                        vertical: 4,
+                                        horizontal: 2,
+                                      ),
                                       color: Colors.black87,
                                       child: LocalizedCardName(
                                         card: card,
@@ -1035,7 +1067,10 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
       builder: (dialogContext) {
         return Dialog(
           backgroundColor: Colors.transparent,
-          insetPadding: EdgeInsets.symmetric(horizontal: isDesktop ? 24 : 16, vertical: 24),
+          insetPadding: EdgeInsets.symmetric(
+            horizontal: isDesktop ? 24 : 16,
+            vertical: 24,
+          ),
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: isDesktop ? 420 : 560),
             child: GlassPanel(
@@ -1056,7 +1091,11 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
                             const SizedBox(width: 8),
                             Text(
                               settings.tr('deckDetail.cardDetailTitle'),
-                              style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ],
                         ),
@@ -1073,9 +1112,16 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
                       decoration: BoxDecoration(
                         color: Colors.black,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: theme.primaryColor, width: 1.5),
+                        border: Border.all(
+                          color: theme.primaryColor,
+                          width: 1.5,
+                        ),
                         boxShadow: [
-                          BoxShadow(color: Colors.black.withOpacity(0.4), blurRadius: 8, spreadRadius: 1)
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.4),
+                            blurRadius: 8,
+                            spreadRadius: 1,
+                          ),
                         ],
                       ),
                       child: ClipRRect(
@@ -1087,25 +1133,44 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
                     card.name.isNotEmpty
                         ? LocalizedCardName(
                             card: card,
-                            style: TextStyle(color: theme.primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: theme.primaryColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           )
                         : Text(
                             settings.tr('deckDetail.unnamedCard'),
-                            style: TextStyle(color: theme.primaryColor, fontSize: 16, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: theme.primaryColor,
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
                     const SizedBox(height: 12),
                     ConstrainedBox(
-                      constraints: BoxConstraints(maxHeight: MediaQuery.of(dialogContext).size.height * 0.4),
+                      constraints: BoxConstraints(
+                        maxHeight:
+                            MediaQuery.of(dialogContext).size.height * 0.4,
+                      ),
                       child: SingleChildScrollView(
                         child: SelectionArea(
                           child: card.meaning.isNotEmpty
                               ? LocalizedCardMeaning(
                                   card: card,
-                                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                    height: 1.5,
+                                  ),
                                 )
                               : Text(
                                   settings.tr('deckDetail.noMeaning'),
-                                  style: const TextStyle(color: Colors.white70, fontSize: 13, height: 1.5),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                    height: 1.5,
+                                  ),
                                 ),
                         ),
                       ),
@@ -1138,8 +1203,7 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
     final deckProvider = context.watch<DeckProvider>();
     final isDesktop = Responsive.isDesktop(context);
     // Tổng số bộ chung = bộ cơ bản (local) + các bộ từ server.
-    final sharedCount =
-        (_basicDeck != null ? 1 : 0) + (_decks?.length ?? 0);
+    final sharedCount = (_basicDeck != null ? 1 : 0) + (_decks?.length ?? 0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1163,13 +1227,11 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
         // Marseille) trông như một dòng ghi chú thay vì một bộ bài.
         // Bộ cơ bản hiện ngay từ local (không chờ mạng); các bộ
         // server nối vào cùng lưới khi tải xong.
-        if (_basicDeck != null ||
-            (_decks != null && _decks!.isNotEmpty))
+        if (_basicDeck != null || (_decks != null && _decks!.isNotEmpty))
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            itemCount:
-                (_basicDeck != null ? 1 : 0) + (_decks?.length ?? 0),
+            itemCount: (_basicDeck != null ? 1 : 0) + (_decks?.length ?? 0),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: Responsive.gridColumns(context),
               crossAxisSpacing: isDesktop ? 10 : 12,
@@ -1180,8 +1242,7 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
               // Ô đầu: bộ bài cơ bản (local) — thẻ cũ, bấm mở chi tiết.
               if (_basicDeck != null && index == 0) {
                 final deck = _basicDeck!;
-                final isSelected =
-                    deckProvider.selectedDeck?.id == deck.id;
+                final isSelected = deckProvider.selectedDeck?.id == deck.id;
                 return _DeckCard(
                   deck: deck,
                   isSelected: isSelected,
@@ -1308,19 +1369,27 @@ class _SharedDeckCard extends StatelessWidget {
   }
 
   int _cardCount() {
-        return (entry['card_count'] as num?)?.toInt() ?? 0;
+    return (entry['card_count'] as num?)?.toInt() ?? 0;
   }
-  
+
   /// Ảnh bìa của bộ — từ `cover_image` trong metadata (image_path
-    /// của lá đầu tiên, do server trả). Chỉ tạo model giả để
-    /// `TarotCardImage` vẽ (cùng loader/proxy như trước); không parse
-    /// cả bộ — hộp xem (§49) mới parse đủ khi mở.
-    TarotCardModel? _firstCard() {
-          final cover = entry['cover_image'];
-          if (cover is! String || cover.isEmpty) return null;
-          return TarotCardModel.fromMap({'deck_id': 0, 'image_path': cover});
+  /// của lá đầu tiên, do server trả). Chỉ tạo model giả để
+  /// `TarotCardImage` vẽ (cùng loader/proxy như trước); không parse
+  /// cả bộ — hộp xem (§49) mới parse đủ khi mở.
+  TarotCardModel? _firstCard() {
+    // Besançon: bìa Junon (II, chỉ Besançon có) để phân biệt với Marseille.
+    final deckName = "${entry["name"] ?? ""} ${entry["deck_key"] ?? ""}"
+        .toLowerCase();
+    if (deckName.contains("besan")) {
+      return TarotCardModel.fromMap({
+        "deck_id": 0,
+        "image_path": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/T1_Tarot.png/500px-T1_Tarot.png",
+      });
     }
-  
+    final cover = entry['cover_image'];
+    if (cover is! String || cover.isEmpty) return null;
+    return TarotCardModel.fromMap({'deck_id': 0, 'image_path': cover});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1479,9 +1548,7 @@ class _SharedDeckCard extends StatelessWidget {
                       foregroundColor: Colors.black,
                       minimumSize: Size.fromHeight(actionHeight),
                       padding: const EdgeInsets.symmetric(horizontal: 8),
-                      textStyle: TextStyle(
-                        fontSize: isDesktop ? 13 : 14,
-                      ),
+                      textStyle: TextStyle(fontSize: isDesktop ? 13 : 14),
                     ),
                     onPressed: onSelect,
                     child: Text(settings.tr('selectDeck.select')),
@@ -1527,14 +1594,13 @@ class _SubmitDeckButtonState extends State<_SubmitDeckButton> {
     }
     setState(() => _isSubmitting = true);
     try {
-      final cards =
-          await DatabaseHelper.instance.getCardsByDeckId(widget.deck.id!);
+      final cards = await DatabaseHelper.instance.getCardsByDeckId(
+        widget.deck.id!,
+      );
       // Shared files must not carry local ids, so `id` is stripped
       // from the deck map and from every card map before sending.
       final deckMap = (widget.deck as TarotDeckModel).toMap()..remove('id');
-      final cardMaps = cards
-          .map((card) => card.toMap()..remove('id'))
-          .toList();
+      final cardMaps = cards.map((card) => card.toMap()..remove('id')).toList();
       final submissionId = await TarotdeskApiService().submitDeck(
         sessionToken,
         <String, dynamic>{'deck': deckMap, 'cards': cardMaps},
@@ -1558,8 +1624,7 @@ class _SubmitDeckButtonState extends State<_SubmitDeckButton> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text('${settings.tr('library.submitFailed')} ${e.message}'),
+          content: Text('${settings.tr('library.submitFailed')} ${e.message}'),
         ),
       );
     } finally {

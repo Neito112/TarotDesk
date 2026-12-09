@@ -36,7 +36,6 @@ enum AppLanguage {
 
 class AppStrings {
   static const Map<String, Map<AppLanguage, String>> values = {
-
     'about.bankBranch': {
       AppLanguage.vi: "BIDV - CN Hà Nội",
       AppLanguage.en: "BIDV - Hanoi Branch",
@@ -62,7 +61,8 @@ class AppStrings {
       AppLanguage.vi: "Bộ slide hướng dẫn từng bước kèm ảnh chụp thực tế của app: trải bài, lá bài ngày, kho bộ bài, tùy chỉnh bàn, nhạc huyền bí…",
       AppLanguage.en: "A step-by-step slide deck with real screenshots of the app: readings, daily card, deck library, table customisation, mystical music…",
       AppLanguage.zh: "配有应用真实截图的分步幻灯片指南：占卜、每日牌、牌组库、牌桌自定义、神秘音乐……",
-      AppLanguage.ko: "앱 실제 스크린샷과 함께하는 단계별 슬라이드 가이드: 리딩, 오늘의 카드, 덱 보관함, 테이블 꾸미기, 신비한 음악……",
+      AppLanguage.ko:
+          "앱 실제 스크린샷과 함께하는 단계별 슬라이드 가이드: 리딩, 오늘의 카드, 덱 보관함, 테이블 꾸미기, 신비한 음악……",
       AppLanguage.ja: "アプリの実際のスクリーンショット付きステップバイステップのスライドガイド：リーディング、今日のカード、デッキライブラリ、テーブルカスタマイズ、神秘的な音楽……",
     },
     'about.guideLinkLabel': {
@@ -110,13 +110,15 @@ class AppStrings {
     'about.para4': {
       AppLanguage.vi: "Trước khi mua bộ bài của riêng mình, bạn có thể vào Kho bộ bài để xem có bộ nào mình muốn mua không — rồi tập luyện với bộ đó trong app trước khi quyết định mua. Thử trước, mua sau.",
       AppLanguage.en: "Before buying a deck of your own, you can browse the Deck Library to see if there is a deck you would like to own — then practise with it in the app before deciding to buy. Try first, buy later.",
-      AppLanguage.zh: "在购买属于自己的牌组之前，你可以先去牌组库看看有没有想买的牌组——然后在应用里先用它练习，再决定是否购买。先试后买。",
+      AppLanguage.zh:
+          "在购买属于自己的牌组之前，你可以先去牌组库看看有没有想买的牌组——然后在应用里先用它练习，再决定是否购买。先试后买。",
       AppLanguage.ko: "자신만의 덱을 사기 전에 덱 보관함에서 갖고 싶은 덱이 있는지 둘러본 뒤, 구매를 결정하기 전에 앱에서 먼저 연습해 보세요. 먼저 써 보고, 나중에 사세요.",
       AppLanguage.ja: "自分のデッキを買う前に、デッキライブラリで欲しいデッキがあるか見てから、購入を決める前にアプリで練習してみてください。まず試して、後で買う。",
     },
     'about.qrHint': {
       AppLanguage.vi: "Chạm vào mã QR để phóng to • Quét bằng app ngân hàng",
-      AppLanguage.en: "Tap the QR code to enlarge it • Scan it with your banking app",
+      AppLanguage.en:
+          "Tap the QR code to enlarge it • Scan it with your banking app",
       AppLanguage.zh: "点击二维码可放大 • 用银行 App 扫码",
       AppLanguage.ko: "QR 코드를 탭하면 확대됩니다 • 은행 앱으로 스캔하세요",
       AppLanguage.ja: "QRコードをタップして拡大 • 銀行アプリでスキャンしてください",
@@ -145,7 +147,8 @@ class AppStrings {
     'about.step2Body': {
       AppLanguage.vi: "Khi đã có bộ bài vật lý, hãy tạo bộ bài của riêng mình trong app: đặt tên bộ bài, thêm từng lá (ảnh + ý nghĩa). Bộ bài của bạn sẽ được lưu lại để dùng cho mọi lần trải bài sau.",
       AppLanguage.en: "Once you have a physical deck, create your own deck in the app: name the deck and add each card (image + meaning). Your deck will be saved for every future reading.",
-      AppLanguage.zh: "有了实体牌组后，就可以在应用里创建属于自己的牌组：给牌组命名，逐张添加卡牌（图片+含义）。你的牌组会被保存下来，供以后每次占卜使用。",
+      AppLanguage.zh:
+          "有了实体牌组后，就可以在应用里创建属于自己的牌组：给牌组命名，逐张添加卡牌（图片+含义）。你的牌组会被保存下来，供以后每次占卜使用。",
       AppLanguage.ko: "실물 덱이 생기면 앱에서 나만의 덱을 만드세요. 덱 이름을 정하고 카드 한 장 한 장(이미지 + 의미)을 추가하세요. 당신의 덱은 저장되어 이후 모든 리딩에 사용됩니다.",
       AppLanguage.ja: "実物のデッキを手に入れたら、アプリで自分のデッキを作りましょう。デッキに名前を付け、カードを1枚ずつ（画像＋意味）追加します。あなたのデッキは保存され、今後のすべてのリーディングで使えます。",
     },
@@ -159,7 +162,8 @@ class AppStrings {
     'about.step3Body': {
       AppLanguage.vi: "Bấm \\\"Trải bài mới\\\" để bắt đầu. Chạm vào xấp bài để rút lá. Lá vừa rút hiện lên sân khấu cùng ý nghĩa của nó. Chạm vào lá trên sân khấu để thu lá xuống khay. Chạm vào lá trong khay để xem lại lá đó.",
       AppLanguage.en: "Tap \\\"New Reading\\\" to begin. Touch the deck stack to draw a card. The card you just drew appears on the stage with its meaning. Tap the card on the stage to collect it down to the tray. Tap a card in the tray to view it again.",
-      AppLanguage.zh: "点击“新的占卜”开始。触摸牌叠抽牌。刚抽到的牌会和它的含义一起出现在舞台上。点击舞台上的牌，将其收进托盘。点击托盘里的牌可再次查看。",
+      AppLanguage.zh:
+          "点击“新的占卜”开始。触摸牌叠抽牌。刚抽到的牌会和它的含义一起出现在舞台上。点击舞台上的牌，将其收进托盘。点击托盘里的牌可再次查看。",
       AppLanguage.ko: "\\\"새로운 리딩\\\"을 눌러 시작하세요. 덱을 터치해 카드를 뽑으세요. 방금 뽑은 카드가 의미와 함께 무대 위에 나타납니다. 무대 위의 카드를 탭하면 트레이로 내려갑니다. 트레이의 카드를 탭하면 다시 볼 수 있습니다.",
       AppLanguage.ja: "「新しいリーディング」をタップして始めます。デッキをタッチしてカードを引きます。引いたばかりのカードが意味とともにステージに現れます。ステージのカードをタップするとトレイに収納されます。トレイのカードをタップするともう一度見られます。",
     },
@@ -175,7 +179,8 @@ class AppStrings {
       AppLanguage.en: "Each day the app picks a card for you. Tap the card to read its meaning — a small prompt to reflect on through the day.",
       AppLanguage.zh: "每天，应用会为你选一张牌。点击这张牌阅读它的含义——这是供你当天细细思索的小小提示。",
       AppLanguage.ko: "매일 앱이 당신을 위해 카드 한 장을 골라 줍니다. 카드를 탭해 그 의미를 읽어 보세요. 하루를 곰곰이 생각해 볼 작은 힌트입니다.",
-      AppLanguage.ja: "毎日、アプリがあなたのために1枚のカードを選びます。カードをタップして意味を読みましょう。その日じっくり考えるための小さなヒントです。",
+      AppLanguage.ja:
+          "毎日、アプリがあなたのために1枚のカードを選びます。カードをタップして意味を読みましょう。その日じっくり考えるための小さなヒントです。",
     },
     'about.step4Title': {
       AppLanguage.vi: "Lá bài ngày",
@@ -201,7 +206,8 @@ class AppStrings {
     'about.step6Body': {
       AppLanguage.vi: "Đổi khăn trải bàn, chọn phụ kiện (pha lê, quả cầu, trầm, nến), bật/tắt nhạc huyền bí trong phần Cài đặt. Bàn trải bài là không gian của riêng bạn — hãy bày biện theo cách bạn thích.",
       AppLanguage.en: "Change the tablecloth, choose accessories (crystal, crystal ball, incense, candle) and turn the mystical music on or off in Settings. The reading table is your own space — arrange it however you like.",
-      AppLanguage.zh: "在设置里更换桌布、选择配饰（水晶、水晶球、线香、蜡烛），开启或关闭神秘音乐。占卜桌是你自己的空间——按你喜欢的方式布置吧。",
+      AppLanguage.zh:
+          "在设置里更换桌布、选择配饰（水晶、水晶球、线香、蜡烛），开启或关闭神秘音乐。占卜桌是你自己的空间——按你喜欢的方式布置吧。",
       AppLanguage.ko: "설정에서 테이블보를 바꾸고, 액세서리(수정, 수정구, 향, 양초)를 고르고, 신비로운 음악을 켜거나 끌 수 있습니다. 리딩 테이블은 당신만의 공간입니다. 마음 가는 대로 꾸며 보세요.",
       AppLanguage.ja: "設定でテーブルクロスを変えたり、アクセサリー（クリスタル、水晶玉、お香、キャンドル）を選んだり、神秘的な音楽のオン／オフを切り替えたりできます。占いテーブルはあなただけの空間です。好きなように飾ってください。",
     },
@@ -346,7 +352,8 @@ class AppStrings {
       AppLanguage.ja: "デッキ名を入力してください！",
     },
     'addDeck.imageHint': {
-      AppLanguage.vi: "Ảnh lá bài (tỉ lệ 5:8). Chưa chọn ảnh thì lá dùng ảnh mặc định.",
+      AppLanguage.vi:
+          "Ảnh lá bài (tỉ lệ 5:8). Chưa chọn ảnh thì lá dùng ảnh mặc định.",
       AppLanguage.en: "Card image (5:8 ratio). If no image is chosen, the card uses the default image.",
       AppLanguage.zh: "牌面图片（比例 5:8）。未选择图片时将使用默认图片。",
       AppLanguage.ko: "카드 이미지 (비율 5:8). 이미지를 선택하지 않으면 기본 이미지가 사용됩니다.",
@@ -535,8 +542,10 @@ class AppStrings {
       AppLanguage.ja: "エラーが発生しました。もう一度お試しください。",
     },
     'auth.errorNetwork': {
-      AppLanguage.vi: "Không có kết nối mạng. Vui lòng kiểm tra mạng rồi thử lại.",
-      AppLanguage.en: "No network connection. Please check your connection and try again.",
+      AppLanguage.vi:
+          "Không có kết nối mạng. Vui lòng kiểm tra mạng rồi thử lại.",
+      AppLanguage.en:
+          "No network connection. Please check your connection and try again.",
       AppLanguage.zh: "没有网络连接，请检查网络后重试。",
       AppLanguage.ko: "네트워크에 연결되어 있지 않습니다. 연결을 확인하고 다시 시도해 주세요.",
       AppLanguage.ja: "ネットワークに接続されていません。接続を確認してもう一度お試しください。",
@@ -553,7 +562,8 @@ class AppStrings {
       AppLanguage.en: "Offline still lets you read, save decks and history on this device. Sign in later to sync and use shared decks.",
       AppLanguage.zh: "离线仍可在本设备上占卜、保存牌组与记录。稍后登录即可同步并使用共享牌组。",
       AppLanguage.ko: "오프라인으로도 이 기기에서 리딩하고 덱과 기록을 저장할 수 있습니다. 나중에 로그인하면 동기화와 공유 덱을 사용할 수 있습니다.",
-      AppLanguage.ja: "オフラインでもこのデバイスでリーディングし、デッキと履歴を保存できます。後でログインすれば同期と共有デッキが使えます。",
+      AppLanguage.ja:
+          "オフラインでもこのデバイスでリーディングし、デッキと履歴を保存できます。後でログインすれば同期と共有デッキが使えます。",
     },
     'auth.intro': {
       AppLanguage.vi: "Đăng nhập bằng Google để đồng bộ dữ liệu của bạn giữa các thiết bị. Dữ liệu được lưu trong kho lưu trữ đám mây riêng tư của chính bạn.",
@@ -605,7 +615,8 @@ class AppStrings {
       AppLanguage.ja: "ログインセッションが一致しません。もう一度お試しください。",
     },
     'auth.webLoginNote': {
-      AppLanguage.vi: "Bạn sẽ được chuyển sang Google để xác nhận, rồi tự quay lại app.",
+      AppLanguage.vi:
+          "Bạn sẽ được chuyển sang Google để xác nhận, rồi tự quay lại app.",
       AppLanguage.en: "You will go to Google to confirm, then come straight back to the app.",
       AppLanguage.zh: "您将前往 Google 进行确认，然后自动返回应用。",
       AppLanguage.ko: "Google에서 확인한 뒤 앱으로 바로 돌아옵니다.",
@@ -675,15 +686,15 @@ class AppStrings {
       AppLanguage.ja: "書籍翻訳・デザイン",
     },
     'bookService.translation': {
-      AppLanguage.vi: "Dịch sách",
-      AppLanguage.en: "Book translation",
+      AppLanguage.vi: "Dịch sách tarot",
+      AppLanguage.en: "Tarot book translation",
       AppLanguage.zh: "书籍翻译",
       AppLanguage.ko: "도서 번역",
       AppLanguage.ja: "書籍翻訳",
     },
     'bookService.physicalDesign': {
-      AppLanguage.vi: "Thiết kế sách vật lý",
-      AppLanguage.en: "Physical book design",
+      AppLanguage.vi: "Thiết kế sách tarot vật lý",
+      AppLanguage.en: "Physical tarot book design",
       AppLanguage.zh: "实体书设计",
       AppLanguage.ko: "실물 도서 디자인",
       AppLanguage.ja: "印刷書籍デザイン",
@@ -858,7 +869,8 @@ class AppStrings {
     },
     'bookService.successQuote': {
       AppLanguage.vi: "Chúng tôi sẽ liên hệ để báo giá sau khi xem sách.",
-      AppLanguage.en: "We will contact you with a quote after reviewing the book.",
+      AppLanguage.en:
+          "We will contact you with a quote after reviewing the book.",
       AppLanguage.zh: "我们查看书籍后会联系您报价。",
       AppLanguage.ko: "도서를 확인한 후 견적을 위해 연락드리겠습니다.",
       AppLanguage.ja: "書籍を確認後、見積もりのためご連絡します。",
@@ -1399,7 +1411,8 @@ class AppStrings {
       AppLanguage.vi: "Đóng panel nhạc vẫn phát nền — chạm nốt nhạc trên thanh trên cùng để mở lại.",
       AppLanguage.en: "Closing the panel keeps the music playing in the background — tap the music note in the top bar to open it again.",
       AppLanguage.zh: "关闭面板后音乐仍会在后台播放 — 点击顶部栏的音符可重新打开。",
-      AppLanguage.ko: "패널을 닫아도 음악은 백그라운드에서 계속 재생됩니다 — 다시 열려면 상단 바의 음표 아이콘을 탭하세요.",
+      AppLanguage.ko:
+          "패널을 닫아도 음악은 백그라운드에서 계속 재생됩니다 — 다시 열려면 상단 바의 음표 아이콘을 탭하세요.",
       AppLanguage.ja: "パネルを閉じても音楽はバックグラウンドで再生を続けます — 再度開くには上部のバーの音符をタップしてください。",
     },
     'music.closeTooltip': {
@@ -1420,8 +1433,10 @@ class AppStrings {
       AppLanguage.vi: "Link YouTube không hợp lệ — hãy dán link video YouTube (hoặc mã video 11 ký tự).",
       AppLanguage.en: "Invalid YouTube link — please paste a YouTube video link (or an 11-character video code).",
       AppLanguage.zh: "YouTube 链接无效 — 请粘贴 YouTube 视频链接（或 11 位视频代码）。",
-      AppLanguage.ko: "유효하지 않은 YouTube 링크입니다 — YouTube 동영상 링크(또는 11자 동영상 코드)를 붙여넣어 주세요.",
-      AppLanguage.ja: "無効なYouTubeリンクです — YouTube動画のリンク（または11文字の動画コード）を貼り付けてください。",
+      AppLanguage.ko:
+          "유효하지 않은 YouTube 링크입니다 — YouTube 동영상 링크(또는 11자 동영상 코드)를 붙여넣어 주세요.",
+      AppLanguage.ja:
+          "無効なYouTubeリンクです — YouTube動画のリンク（または11文字の動画コード）を貼り付けてください。",
     },
     'music.linkHint': {
       AppLanguage.vi: "Dán link YouTube vào đây…",
@@ -1529,20 +1544,20 @@ class AppStrings {
       AppLanguage.ja: "リーディングテーブルを変更",
     },
     'reading.cardUnit': {
-    AppLanguage.vi: "lá",
-    AppLanguage.en: "cards",
-    AppLanguage.zh: "张牌",
-    AppLanguage.ko: "장",
-    AppLanguage.ja: "枚",
-  },
-  'reading.clearAllCards': {
-    AppLanguage.vi: "Xóa hết",
-    AppLanguage.en: "Clear all",
-    AppLanguage.zh: "全部清除",
-    AppLanguage.ko: "모두 지우기",
-    AppLanguage.ja: "すべて消す",
-  },
-  'reading.clearCards': {
+      AppLanguage.vi: "lá",
+      AppLanguage.en: "cards",
+      AppLanguage.zh: "张牌",
+      AppLanguage.ko: "장",
+      AppLanguage.ja: "枚",
+    },
+    'reading.clearAllCards': {
+      AppLanguage.vi: "Xóa hết",
+      AppLanguage.en: "Clear all",
+      AppLanguage.zh: "全部清除",
+      AppLanguage.ko: "모두 지우기",
+      AppLanguage.ja: "すべて消す",
+    },
+    'reading.clearCards': {
       AppLanguage.vi: "Xóa hết lá bài đang chọn",
       AppLanguage.en: "Clear all drawn cards",
       AppLanguage.zh: "清除所有已抽的牌",
@@ -1557,7 +1572,8 @@ class AppStrings {
       AppLanguage.ja: "カード選択パネルを閉じる",
     },
     'reading.clothNote': {
-      AppLanguage.vi: "Đổi ngay trên bàn: khăn là lớp riêng to và phẳng trên mặt gỗ.",
+      AppLanguage.vi:
+          "Đổi ngay trên bàn: khăn là lớp riêng to và phẳng trên mặt gỗ.",
       AppLanguage.en: "Changes right on the table: the cloth is a separate, large, flat layer on the wood.",
       AppLanguage.zh: "直接在桌面上更换：桌布是铺在木面上的独立大块平整图层。",
       AppLanguage.ko: "테이블에서 바로 바뀝니다. 식탁보는 나무 위에 깔린 별도의 크고 평평한 레이어입니다.",
@@ -1587,7 +1603,8 @@ class AppStrings {
     'reading.desktopTableIntro': {
       AppLanguage.vi: "Bản PC là một ảnh cảnh vẽ sẵn: bàn gỗ, khăn, đồ decor và xấp bài đều nằm trong cùng một ảnh. Đổi hình nền ở đây sẽ đổi cả bàn ngay. Chạm vào xấp bài vẽ trong cảnh để rút bài.",
       AppLanguage.en: "On PC the table is a single ready-painted scene: the wood table, cloth, decor and deck are all in one image. Changing the background here changes the whole table right away. Tap the deck painted in the scene to draw a card.",
-      AppLanguage.zh: "PC 版桌面是一幅现成的画：木桌、桌布、配饰和牌堆都在同一张图里。在此更换背景会立即更换整张桌子。点按画面中的牌堆即可抽牌。",
+      AppLanguage.zh:
+          "PC 版桌面是一幅现成的画：木桌、桌布、配饰和牌堆都在同一张图里。在此更换背景会立即更换整张桌子。点按画面中的牌堆即可抽牌。",
       AppLanguage.ko: "PC 버전의 테이블은 미리 그려진 하나의 장면입니다. 나무 테이블, 식탁보, 장식, 덱이 모두 한 장의 이미지에 들어 있습니다. 여기서 배경을 바꾸면 테이블 전체가 바로 바뀝니다. 장면 속 덱을 탭하면 카드를 뽑습니다.",
       AppLanguage.ja: "PC版のテーブルはあらかじめ描かれた一つの場面です。木のテーブル、クロス、装飾、デッキがすべて一枚の画像に入っています。ここで背景を変えるとテーブル全体がすぐ変わります。場面の中のデッキをタップするとカードを引けます。",
     },
@@ -1602,17 +1619,19 @@ class AppStrings {
       AppLanguage.vi: "Đã thu lá xuống khay — chạm vào lá trong khay để xem lại,\\nhoặc chạm xấp bài để rút thêm.",
       AppLanguage.en: "Card collected to the tray — tap a card in the tray to view it again,\\nor tap the deck to draw more.",
       AppLanguage.zh: "已将牌收到牌槽 — 点按牌槽中的牌可再次查看，\\n或点按牌堆继续抽牌。",
-      AppLanguage.ko: "카드가 트레이로 거두어졌습니다 — 트레이의 카드를 탭하면 다시 볼 수 있고,\\n덱을 탭하면 더 뽑을 수 있습니다.",
-      AppLanguage.ja: "カードをトレイにしまいました — トレイのカードをタップするともう一度見られます。\\nデッキをタップするとさらに引けます。",
+      AppLanguage.ko:
+          "카드가 트레이로 거두어졌습니다 — 트레이의 카드를 탭하면 다시 볼 수 있고,\\n덱을 탭하면 더 뽑을 수 있습니다.",
+      AppLanguage.ja:
+          "カードをトレイにしまいました — トレイのカードをタップするともう一度見られます。\\nデッキをタップするとさらに引けます。",
     },
     'reading.deleteCard': {
-    AppLanguage.vi: "Xóa lá này",
-    AppLanguage.en: "Delete this card",
-    AppLanguage.zh: "删除这张牌",
-    AppLanguage.ko: "이 카드 삭제",
-    AppLanguage.ja: "このカードを削除",
-  },
-  'reading.emptyHintDesktop': {
+      AppLanguage.vi: "Xóa lá này",
+      AppLanguage.en: "Delete this card",
+      AppLanguage.zh: "删除这张牌",
+      AppLanguage.ko: "이 카드 삭제",
+      AppLanguage.ja: "このカードを削除",
+    },
+    'reading.emptyHintDesktop': {
       AppLanguage.vi: "Chạm vào xấp bài góc trên-trái để bắt đầu chọn.",
       AppLanguage.en: "Tap the deck in the top-left corner to start choosing.",
       AppLanguage.zh: "点按左上角的牌堆开始选牌。",
@@ -1622,7 +1641,8 @@ class AppStrings {
     'reading.emptyHintPhone': {
       AppLanguage.vi: "Chạm vào xấp bài ở giữa để bắt đầu chọn.\\n\\nKéo các lá bài từ khay lịch sử lên đây hoặc chạm để xem giải nghĩa.\\n\\nKéo lá bài đang chọn xuống hoặc vuốt xuống để thu hồi.",
       AppLanguage.en: "Tap the deck in the middle to start choosing.\\n\\nDrag cards from the history tray up here, or tap one to read its meaning.\\n\\nDrag the selected card down, or swipe down, to collect it.",
-      AppLanguage.zh: "点按中间的牌堆开始选牌。\\n\\n把牌从历史牌槽拖到这里，或点按查看牌义。\\n\\n把选中的牌往下拖或向下滑动即可收回。",
+      AppLanguage.zh:
+          "点按中间的牌堆开始选牌。\\n\\n把牌从历史牌槽拖到这里，或点按查看牌义。\\n\\n把选中的牌往下拖或向下滑动即可收回。",
       AppLanguage.ko: "가운데 덱을 탭하여 선택을 시작하세요.\\n\\n기록 트레이에서 카드를 여기로 드래그하거나 탭하여 의미를 확인하세요.\\n\\n선택한 카드를 아래로 드래그하거나 아래로 스와이프하면 거둘 수 있습니다.",
       AppLanguage.ja: "中央のデッキをタップして選び始めましょう。\\n\\n履歴トレイからカードをここへドラッグするか、タップして意味を見ましょう。\\n\\n選んだカードを下にドラッグするか、下へスワイプするとしまいます。",
     },
@@ -1669,27 +1689,27 @@ class AppStrings {
       AppLanguage.ja: "リーディングの名前を変更",
     },
     'reading.reshuffle': {
-    AppLanguage.vi: "Xáo lại",
-    AppLanguage.en: "Reshuffle",
-    AppLanguage.zh: "重新洗牌",
-    AppLanguage.ko: "다시 섞기",
-    AppLanguage.ja: "シャッフル",
-  },
-  'reading.reversed': {
-    AppLanguage.vi: "Ngược",
-    AppLanguage.en: "Reversed",
-    AppLanguage.zh: "逆位",
-    AppLanguage.ko: "역방향",
-    AppLanguage.ja: "逆位置",
-  },
-  'reading.roundDefault': {
-    AppLanguage.vi: "Lượt",
-    AppLanguage.en: "Round",
-    AppLanguage.zh: "轮",
-    AppLanguage.ko: "라운드",
-    AppLanguage.ja: "ラウンド",
-  },
-  'reading.saveNeedsCard': {
+      AppLanguage.vi: "Xáo lại",
+      AppLanguage.en: "Reshuffle",
+      AppLanguage.zh: "重新洗牌",
+      AppLanguage.ko: "다시 섞기",
+      AppLanguage.ja: "シャッフル",
+    },
+    'reading.reversed': {
+      AppLanguage.vi: "Ngược",
+      AppLanguage.en: "Reversed",
+      AppLanguage.zh: "逆位",
+      AppLanguage.ko: "역방향",
+      AppLanguage.ja: "逆位置",
+    },
+    'reading.roundDefault': {
+      AppLanguage.vi: "Lượt",
+      AppLanguage.en: "Round",
+      AppLanguage.zh: "轮",
+      AppLanguage.ko: "라운드",
+      AppLanguage.ja: "ラウンド",
+    },
+    'reading.saveNeedsCard': {
       AppLanguage.vi: "Vui lòng chọn ít nhất một lá bài trước khi lưu!",
       AppLanguage.en: "Please draw at least one card before saving!",
       AppLanguage.zh: "保存前请至少抽一张牌！",
@@ -1902,7 +1922,8 @@ class AppStrings {
     },
     'selectDeck.emptyState': {
       AppLanguage.vi: "Chưa có bộ bài nào.\\nHãy bấm \\\"Thêm Bộ Bài Mới\\\" bên dưới để tạo!",
-      AppLanguage.en: "No decks yet.\\nTap \\\"Add New Deck\\\" below to create one!",
+      AppLanguage.en:
+          "No decks yet.\\nTap \\\"Add New Deck\\\" below to create one!",
       AppLanguage.zh: "还没有牌组。\\n点击下方的“添加新牌组”来创建吧！",
       AppLanguage.ko: "아직 덱이 없습니다.\\n아래의 \\\"새 덱 추가\\\"를 눌러 만들어 보세요!",
       AppLanguage.ja: "まだデッキがありません。\\n下の「新しいデッキを追加」をタップして作成しましょう！",
@@ -1967,7 +1988,8 @@ class AppStrings {
       AppLanguage.vi: "Đổi ngay trên bàn: khăn là lớp riêng to và phẳng trên mặt gỗ, chuyển màu mượt.",
       AppLanguage.en: "Changes right on the table: the cloth is a separate large, flat layer on the wood, changing colour smoothly.",
       AppLanguage.zh: "直接在桌上更换：桌布是木桌上独立的大块平整图层，颜色切换平滑。",
-      AppLanguage.ko: "테이블에서 바로 바뀝니다. 천은 나무 위에 놓인 별도의 크고 평평한 레이어로, 색이 부드럽게 바뀝니다.",
+      AppLanguage.ko:
+          "테이블에서 바로 바뀝니다. 천은 나무 위에 놓인 별도의 크고 평평한 레이어로, 색이 부드럽게 바뀝니다.",
       AppLanguage.ja: "テーブル上でそのまま変わります。クロスは木の上の大きく平らな別レイヤーで、色がなめらかに変わります。",
     },
     'settings.clothLabel': {
@@ -2104,8 +2126,10 @@ class AppStrings {
       AppLanguage.ja: "紹介",
     },
     'settings.showGuideSubtitle': {
-      AppLanguage.vi: "Hiện lại bảng hướng dẫn mỗi khi đăng nhập hoặc tải lại app",
-      AppLanguage.en: "Show the guide again every time you sign in or reload the app",
+      AppLanguage.vi:
+          "Hiện lại bảng hướng dẫn mỗi khi đăng nhập hoặc tải lại app",
+      AppLanguage.en:
+          "Show the guide again every time you sign in or reload the app",
       AppLanguage.zh: "每次登录或重新加载应用时再次显示指南",
       AppLanguage.ko: "로그인하거나 앱을 다시 로드할 때마다 안내를 다시 표시",
       AppLanguage.ja: "ログインまたはアプリの再読み込みのたびにガイドを再表示",
@@ -2119,7 +2143,8 @@ class AppStrings {
     },
     'settings.showTableSubtitle': {
       AppLanguage.vi: "Bật/Tắt lớp nền chất liệu bàn bên dưới",
-      AppLanguage.en: "Turn the table material background layer underneath on/off",
+      AppLanguage.en:
+          "Turn the table material background layer underneath on/off",
       AppLanguage.zh: "开启/关闭下方的桌面材质背景图层",
       AppLanguage.ko: "아래의 테이블 재질 배경 레이어 켜기/끄기",
       AppLanguage.ja: "下のテーブル素材の背景レイヤーのオン/オフ",
@@ -2133,7 +2158,8 @@ class AppStrings {
     },
     'settings.smokeSubtitle': {
       AppLanguage.vi: "Bật/Tắt các hạt khói bay trên nền",
-      AppLanguage.en: "Turn the drifting smoke particles on the background on/off",
+      AppLanguage.en:
+          "Turn the drifting smoke particles on the background on/off",
       AppLanguage.zh: "开启/关闭背景上飘动的烟雾粒子",
       AppLanguage.ko: "배경에 떠다니는 연기 입자 켜기/끄기",
       AppLanguage.ja: "背景に漂う煙のパーティクルのオン/オフ",
@@ -2257,4 +2283,3 @@ class AppStrings {
     return key;
   }
 }
-

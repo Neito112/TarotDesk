@@ -64,8 +64,10 @@ class _HomeScreenState extends State<HomeScreen> {
     await launchUrl(uri, mode: LaunchMode.externalApplication);
   }
 
-
-  Widget _buildBookServiceLogo(BuildContext context, SettingsProvider settings) {
+  Widget _buildBookServiceLogo(
+    BuildContext context,
+    SettingsProvider settings,
+  ) {
     final label = settings.tr('bookService.title');
     return Tooltip(
       message: label,
@@ -119,11 +121,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const BookStoreScreen(),
-                  ),
-                );
+                _showCenteredBookPanel(const BookStoreScreen());
               },
             ),
             ListTile(
@@ -134,12 +132,8 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const BookServiceScreen(
-                      initialRequestType: 'translation',
-                    ),
-                  ),
+                _showCenteredBookPanel(
+                  const BookServiceScreen(initialRequestType: 'translation'),
                 );
               },
             ),
@@ -151,11 +145,9 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               onTap: () {
                 Navigator.of(sheetContext).pop();
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const BookServiceScreen(
-                      initialRequestType: 'physical_design',
-                    ),
+                _showCenteredBookPanel(
+                  const BookServiceScreen(
+                    initialRequestType: 'physical_design',
                   ),
                 );
               },
@@ -166,7 +158,36 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildDownloadMenu(Color primaryColor, Color backgroundColor, Color textColor, Color secondaryTextColor) {
+  /// Panel sách tarot hiện chính giữa màn hình như hộp thoại trung tâm.
+  void _showCenteredBookPanel(Widget child) {
+    final size = MediaQuery.of(context).size;
+    showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) => Dialog(
+        insetPadding: EdgeInsets.symmetric(
+          horizontal: size.width < 640 ? 12 : 40,
+          vertical: size.height < 640 ? 12 : 32,
+        ),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: 980,
+            maxHeight: size.height * 0.92,
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDownloadMenu(
+    Color primaryColor,
+    Color backgroundColor,
+    Color textColor,
+    Color secondaryTextColor,
+  ) {
     return PopupMenuButton<String>(
       tooltip: 'Tải app',
       position: PopupMenuPosition.under,
@@ -183,37 +204,79 @@ class _HomeScreenState extends State<HomeScreen> {
       onSelected: (url) => _openDownloadLink(url),
       itemBuilder: (context) => [
         PopupMenuItem<String>(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        mouseCursor: SystemMouseCursors.click,
-          value:
-              'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
-          child: SizedBox(width: 252, child: Row(
-            children: [
-              Container(width: 36, height: 36, decoration: BoxDecoration(color: primaryColor.withOpacity(0.15), shape: BoxShape.circle, border: Border.all(color: primaryColor.withOpacity(0.3))), child: Icon(Icons.android, color: primaryColor, size: 20)),
-              SizedBox(width: 14),
-              Expanded(child: Text('Android — APK', style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600))),
-            const SizedBox(width: 8),
-            Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
-            ],
-          ),
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          mouseCursor: SystemMouseCursors.click,
+          value: 'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
+          child: SizedBox(
+            width: 252,
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: primaryColor.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: primaryColor.withOpacity(0.3)),
+                  ),
+                  child: Icon(Icons.android, color: primaryColor, size: 20),
+                ),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    'Android — APK',
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
+              ],
+            ),
           ),
         ),
         PopupMenuItem<String>(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        mouseCursor: SystemMouseCursors.click,
-          value:
-              'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe',
-          child: SizedBox(width: 252, child: Row(
-            children: [
-              Container(width: 36, height: 36, decoration: BoxDecoration(color: primaryColor.withOpacity(0.15), shape: BoxShape.circle, border: Border.all(color: primaryColor.withOpacity(0.3))), child: Icon(Icons.desktop_windows, color: primaryColor, size: 20)),
-              SizedBox(width: 14),
-              Expanded(child: Text('Windows — File cài đặt EXE', style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600))),
-            const SizedBox(width: 8),
-            Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
-            ],
-          ),
+          height: 56,
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          mouseCursor: SystemMouseCursors.click,
+          value: 'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe',
+          child: SizedBox(
+            width: 252,
+            child: Row(
+              children: [
+                Container(
+                  width: 36,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: primaryColor.withOpacity(0.15),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: primaryColor.withOpacity(0.3)),
+                  ),
+                  child: Icon(
+                    Icons.desktop_windows,
+                    color: primaryColor,
+                    size: 20,
+                  ),
+                ),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    'Windows — File cài đặt EXE',
+                    style: TextStyle(
+                      color: textColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
+              ],
+            ),
           ),
         ),
       ],
@@ -270,8 +333,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 valueListenable: progress,
                 builder: (context, value, _) {
                   final fraction = value?.fraction;
-                  final percent =
-                      fraction == null ? null : (fraction * 100).round();
+                  final percent = fraction == null
+                      ? null
+                      : (fraction * 100).round();
                   final receivedMb = value == null
                       ? '0.0'
                       : (value.receivedBytes / 1048576).toStringAsFixed(1);
@@ -368,7 +432,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     versionText +
                     ' (build ' +
                     info.build.toString() +
-                ') đã sẵn sàng. ' +
+                    ') đã sẵn sàng. ' +
                     (isWindowsUpdatePlatform
                         ? 'App sẽ tự tải trong app, kiểm SHA-256, cài im lặng, đóng lại và tự mở lại sau khi cài xong.'
                         : 'App sẽ tự tải trong app, kiểm SHA-256 rồi mở trình cài đặt Android để bạn bấm Cài đặt một lần.'),
@@ -385,19 +449,19 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ],
           ),
-                  actions: [
-          if (!mandatory)
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Để sau'),
-            ),
-          FilledButton(
-            onPressed: () async {
-              final installed = await _downloadAndInstallUpdate(info);
-              if (installed && dialogContext.mounted) {
-                Navigator.of(dialogContext).pop();
-              }
-            },
+          actions: [
+            if (!mandatory)
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: const Text('Để sau'),
+              ),
+            FilledButton(
+              onPressed: () async {
+                final installed = await _downloadAndInstallUpdate(info);
+                if (installed && dialogContext.mounted) {
+                  Navigator.of(dialogContext).pop();
+                }
+              },
               child: const Text('Cập nhật ngay'),
             ),
           ],
@@ -451,9 +515,10 @@ class _HomeScreenState extends State<HomeScreen> {
       var seed = prefs.getString(_guestSeedKey);
       if (seed == null || seed.isEmpty) {
         final random = Random.secure();
-        seed = List<int>.generate(16, (_) => random.nextInt(256))
-            .map((b) => b.toRadixString(16).padLeft(2, '0'))
-            .join();
+        seed = List<int>.generate(
+          16,
+          (_) => random.nextInt(256),
+        ).map((b) => b.toRadixString(16).padLeft(2, '0')).join();
         await prefs.setString(_guestSeedKey, seed);
       }
       if (mounted && seed != _guestSeed) {
@@ -518,9 +583,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final settings = context.read<SettingsProvider>();
     if (deckProvider.currentDeckCards.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(settings.tr('home.selectCardsFirst')),
-        ),
+        SnackBar(content: Text(settings.tr('home.selectCardsFirst'))),
       );
       return;
     }
@@ -532,7 +595,10 @@ class _HomeScreenState extends State<HomeScreen> {
   /// (cuộn được). Mở bằng hộp thoại — bấm ngoài hoặc nút Đóng để
   /// tắt, không vào trải bài, không đổi lá ngày.
   void _showDailyCardDetail(
-      BuildContext context, TarotCardModel card, dynamic theme) {
+    BuildContext context,
+    TarotCardModel card,
+    dynamic theme,
+  ) {
     final width = Responsive.isPhone(context) ? 180.0 : 200.0;
     final settings = context.read<SettingsProvider>();
     showDialog(
@@ -543,7 +609,9 @@ class _HomeScreenState extends State<HomeScreen> {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
             side: BorderSide(
-                color: theme.primaryColor.withOpacity(0.5), width: 1),
+              color: theme.primaryColor.withOpacity(0.5),
+              width: 1,
+            ),
           ),
           title: LocalizedCardName(
             card: card,
@@ -576,7 +644,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: LocalizedCardMeaning(
                     card: card,
                     style: const TextStyle(
-                        color: Colors.white, fontSize: 14, height: 1.6),
+                      color: Colors.white,
+                      fontSize: 14,
+                      height: 1.6,
+                    ),
                   ),
                 ),
               ],
@@ -592,7 +663,6 @@ class _HomeScreenState extends State<HomeScreen> {
       },
     );
   }
-
 
   /// Pop-up hướng dẫn sử dụng: hiện MỘT LẦN duy nhất ở lần mount
   /// đầu tiên của HomeScreen sau khi vào app — đăng nhập Google,
@@ -643,9 +713,11 @@ class _HomeScreenState extends State<HomeScreen> {
             // Desktop: nền bàn gỗ trơn — cùng thế giới bàn trải bài góc
             // nhìn thứ nhất với màn Trải bài mới. Điện thoại/tablet giữ
             // nền sao như cũ.
-            image: AssetImage(isDesktop
-                ? 'assets/images/table_bare_wood.png'
-                : 'assets/images/tarot_main_background.jpg'),
+            image: AssetImage(
+              isDesktop
+                  ? 'assets/images/table_bare_wood.png'
+                  : 'assets/images/tarot_main_background.jpg',
+            ),
             fit: BoxFit.cover,
           ),
         ),
@@ -703,7 +775,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             const SizedBox(height: 16),
                             _buildHistoryFooter(
-                                context, theme, settings, readingProvider),
+                              context,
+                              theme,
+                              settings,
+                              readingProvider,
+                            ),
                             const SizedBox(height: 8),
                           ],
                         ),
@@ -759,8 +835,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 14),
                       _buildPrimaryCta(context, theme, settings, compact: true),
                       const SizedBox(height: 12),
-                      _buildSecondaryActions(context, theme, settings,
-                          horizontal: true),
+                      _buildSecondaryActions(
+                        context,
+                        theme,
+                        settings,
+                        horizontal: true,
+                      ),
                     ],
                   ),
                 ),
@@ -768,10 +848,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 24),
             // Vạch vàng mảnh ngăn với footer lịch sử.
-            Container(
-              height: 1,
-              color: theme.primaryColor.withOpacity(0.25),
-            ),
+            Container(height: 1, color: theme.primaryColor.withOpacity(0.25)),
             const SizedBox(height: 12),
             _buildHistoryFooter(context, theme, settings, readingProvider),
             const SizedBox(height: 8),
@@ -794,7 +871,12 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Row(
           children: [
-            Image.asset('assets/images/tarotdesk_logo_cutout.webp', width: symbolSize, height: symbolSize, fit: BoxFit.contain),
+            Image.asset(
+              'assets/images/tarotdesk_logo_cutout.webp',
+              width: symbolSize,
+              height: symbolSize,
+              fit: BoxFit.contain,
+            ),
             const SizedBox(width: 8),
             settings.userPrefs.enableTwinklingText
                 ? TwinklingTitle(
@@ -815,10 +897,18 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildDownloadMenu(theme.primaryColor, theme.backgroundColor, theme.textColor, theme.secondaryTextColor),
+            _buildDownloadMenu(
+              theme.primaryColor,
+              theme.backgroundColor,
+              theme.textColor,
+              theme.secondaryTextColor,
+            ),
             IconButton(
-              icon: Icon(Icons.info_outline,
-                  color: theme.primaryColor, size: 24),
+              icon: Icon(
+                Icons.info_outline,
+                color: theme.primaryColor,
+                size: 24,
+              ),
               tooltip: settings.tr('home.guideTooltip'),
               onPressed: () {
                 showGuideDialog(context);
@@ -826,8 +916,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             if (context.watch<AuthProvider>().isAdmin)
               IconButton(
-                icon: Icon(Icons.admin_panel_settings,
-                    color: theme.primaryColor, size: 24),
+                icon: Icon(
+                  Icons.admin_panel_settings,
+                  color: theme.primaryColor,
+                  size: 24,
+                ),
                 tooltip: settings.tr('home.adminTooltip'),
                 onPressed: () {
                   tarotPush(context, '/admin');
@@ -1002,10 +1095,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Text(
             dailyCard.keywordsUp,
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: theme.secondaryTextColor,
-              fontSize: 13,
-            ),
+            style: TextStyle(color: theme.secondaryTextColor, fontSize: 13),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -1079,13 +1169,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       );
     }
-    return Column(
-      children: [
-        khoBoBai,
-        const SizedBox(height: 12),
-        traiBaiCu,
-      ],
-    );
+    return Column(children: [khoBoBai, const SizedBox(height: 12), traiBaiCu]);
   }
 
   Widget _buildDeckCard(
@@ -1212,8 +1296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               .replaceAll('{count}', '$count'),
                           placeholder: '{name}',
                           nameWidget: LocalizedReadingName(
-                            name: readingProvider
-                                .readingsHistory.first.name,
+                            name: readingProvider.readingsHistory.first.name,
                             style: TextStyle(
                               color: theme.secondaryTextColor,
                               fontSize: 12,
@@ -1262,7 +1345,10 @@ class _HomeScreenState extends State<HomeScreen> {
         blurAmount: settings.userPrefs.enableGlassmorphism ? 10 : 0,
         backgroundColor: theme.cardBackgroundColor,
         borderColor: theme.glassBorderColor,
-        padding: EdgeInsets.symmetric(horizontal: 14, vertical: isDesktop ? 12 : 16),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: isDesktop ? 12 : 16,
+        ),
         child: Row(
           children: [
             Container(
