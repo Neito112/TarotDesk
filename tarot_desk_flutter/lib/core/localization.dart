@@ -1616,15 +1616,12 @@ class AppStrings {
       AppLanguage.ja: "引いたカード {n}枚",
     },
     'reading.emptyHintCollected': {
-      AppLanguage.vi: "Đã thu lá xuống khay — chạm vào lá trong khay để xem lại,\
-hoặc chạm xấp bài để rút thêm.",
-      AppLanguage.en: "Card collected to the tray — tap a card in the tray to view it again,\
-or tap the deck to draw more.",
+      AppLanguage.vi: "Đã thu lá xuống khay — chạm vào lá trong khay để xem lại, hoặc chạm xấp bài để rút thêm.",
+      AppLanguage.en: "Card collected to the tray — tap a card in the tray to view it again, or tap the deck to draw more.",
       AppLanguage.zh: "已将牌收到牌槽 — 点按牌槽中的牌可再次查看，\
 或点按牌堆继续抽牌。",
       AppLanguage.ko:
-          "카드가 트레이로 거두어졌습니다 — 트레이의 카드를 탭하면 다시 볼 수 있고,\
-덱을 탭하면 더 뽑을 수 있습니다.",
+          "카드가 트레이로 거두어졌습니다 — 트레이의 카드를 탭하면 다시 볼 수 있고, 덱을 탭하면 더 뽑을 수 있습니다.",
       AppLanguage.ja:
           "カードをトレイにしまいました — トレイのカードをタップするともう一度見られます。\
 デッキをタップするとさらに引けます。",
