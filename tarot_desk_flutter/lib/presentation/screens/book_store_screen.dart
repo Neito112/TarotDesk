@@ -1,14 +1,45 @@
-import "package:flutter/material.dart";
-import "package:provider/provider.dart";
+import 'dart:math' as math;
 
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../data/datasources/tarotdesk_api_service.dart';
 import '../../logic/auth_provider.dart';
 import '../../logic/settings_provider.dart';
+import '../widgets/simple_request_form.dart';
 
-import "../../data/datasources/tarotdesk_api_service.dart";
-import "../widgets/simple_request_form.dart";
+/// Bìa thật bản Việt hoá đội soạn (trích trang 1 sách hoàn thiện).
+const fountainBookCoverUrl =
+    'https://neito112.github.io/TarotDesk/images/fountain-book-cover-vi.jpg';
 
-/// Kệ sách tarot đã được đội TarotDesk dịch.
-/// Đặt yêu cầu = 1 khung nhập + nút up file + nút Gửi.
+class _PreviewPage {
+  const _PreviewPage(this.label, this.url);
+  final String label;
+  final String url;
+}
+
+const _fountainPreviewPages = <_PreviewPage>[
+  _PreviewPage('Bìa sách', fountainBookCoverUrl),
+  _PreviewPage(
+    'Lời nói đầu',
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-loi-noi-dau.jpg',
+  ),
+  _PreviewPage(
+    'The Fool',
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-fool.jpg',
+  ),
+  _PreviewPage(
+    'The Magician',
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-magician.jpg',
+  ),
+  _PreviewPage(
+    'The Star',
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-star.jpg',
+  ),
+];
+
+/// Cửa hàng sách tarot đã dịch: bìa thật lớn, thông tin + giá thương lượng,
+/// dải xem trước trang sách thật, 1 nút Đặt yêu cầu mở form tối giản.
 class BookStoreScreen extends StatefulWidget {
   const BookStoreScreen({super.key});
 
@@ -27,189 +58,371 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
   }
 
   Future<List<Map<String, dynamic>>> _loadBooks() {
-    final token = context.read<AuthProvider>().sessionToken ?? "";
+    final token = context.read<AuthProvider>().sessionToken ?? '';
     return TarotdeskApiService().listStoreBooks(token);
   }
 
-  void _reload() {
-    setState(() {
-      _booksFuture = _loadBooks();
-    });
-  }
+  void _reload() => setState(() => _booksFuture = _loadBooks());
+
+  bool _isFountain(Map<String, dynamic> book) =>
+      '${book['title'] ?? ''}'.toLowerCase().contains('fountain');
 
   String _coverFor(Map<String, dynamic> book) {
-    final cover = "${book["cover_url"] ?? ""}".trim();
-    if (cover.isNotEmpty) return cover;
-    final title = "${book["title"] ?? ""}".toLowerCase();
-    if (title.contains("fountain")) {
-      return "https://tarotdesk-oauth.thewolverineking.workers.dev/img?u=https%3A%2F%2Ftarotfans.com%2Fwp-content%2Fthemes%2Ftarotfans-orica-child%2Fassets%2Fimages%2Ffountain-tarot-cards%2F01-the-fool.webp";
-    }
-    return "";
+    // Cuốn Fountain luôn ưu tiên bìa thật bản đội soạn, kể cả khi cover_url
+    // trong D1 còn trống hoặc đang trỏ ảnh cũ (lá Fool).
+    if (_isFountain(book)) return fountainBookCoverUrl;
+    return '${book['cover_url'] ?? ''}'.trim();
   }
 
   String _priceLabel(Map<String, dynamic> book) {
-    final price = book["price_vnd"];
-    final value = price is num ? price : num.tryParse("$price") ?? 0;
-    if (value <= 0) return "Giá thương lượng";
+    final price = book['price_vnd'];
+    final value = price is num ? price : num.tryParse('$price') ?? 0;
+    if (value <= 0) return 'Giá thương lượng';
     final text = value.toInt().toString().replaceAllMapped(
-      RegExp(r"(\d)(?=(\d{3})+$)"),
-      (m) => "${m[1]}.",
-    );
-    return "$text đ";
+          RegExp(r'(\d)(?=(\d{3})+$)'),
+          (m) => '${m[1]}.',
+        );
+    return '$textđ';
   }
 
   String _formatLabel(Object? format) {
-    switch ("$format") {
-      case "both":
-        return "Bản điện tử + sách vật lý";
-      case "physical":
-        return "Sách vật lý";
-      case "ebook":
-        return "Bản điện tử";
+    switch ('$format') {
+      case 'pdf':
+        return 'Bản PDF';
+      case 'physical':
+        return 'Sách in vật lý';
       default:
-        return "Sách tarot đã dịch";
+        return 'Bản số';
     }
+  }
+
+  void _openPreview(List<_PreviewPage> pages, int initialIndex) {
+    var index = initialIndex;
+    final controller = PageController(initialPage: initialIndex);
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) {
+        final size = MediaQuery.sizeOf(dialogContext);
+        final theme = Theme.of(dialogContext);
+        return Dialog(
+          insetPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 24,
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: StatefulBuilder(
+              builder: (context, setDialogState) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              pages[index].label,
+                              style: theme.textTheme.titleMedium,
+                              softWrap: true,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Đóng',
+                            constraints: const BoxConstraints.tightFor(
+                              width: 48,
+                              height: 48,
+                            ),
+                            onPressed: () => Navigator.of(context).pop(),
+                            icon: const Icon(Icons.close),
+                          ),
+                        ],
+                      ),
+                      SizedBox(
+                        height: math.min(640, size.height * 0.66),
+                        child: PageView.builder(
+                          controller: controller,
+                          itemCount: pages.length,
+                          onPageChanged: (i) =>
+                              setDialogState(() => index = i),
+                          itemBuilder: (context, i) => InteractiveViewer(
+                            maxScale: 4,
+                            child: Image.network(
+                              pages[i].url,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stack) =>
+                                  const Center(
+                                child: Icon(
+                                  Icons.broken_image_outlined,
+                                  size: 56,
+                                ),
+                              ),
+                              loadingBuilder: (context, child, progress) =>
+                                  progress == null
+                                      ? child
+                                      : const Center(
+                                          child: CircularProgressIndicator(),
+                                        ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'Trang trước',
+                            constraints: const BoxConstraints.tightFor(
+                              width: 48,
+                              height: 48,
+                            ),
+                            onPressed: index == 0
+                                ? null
+                                : () => controller.previousPage(
+                                      duration:
+                                          const Duration(milliseconds: 250),
+                                      curve: Curves.easeOut,
+                                    ),
+                            icon: const Icon(Icons.chevron_left),
+                          ),
+                          Expanded(
+                            child: Text(
+                              '${index + 1}/${pages.length} · ${pages[index].label}',
+                              textAlign: TextAlign.center,
+                              softWrap: true,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Trang sau',
+                            constraints: const BoxConstraints.tightFor(
+                              width: 48,
+                              height: 48,
+                            ),
+                            onPressed: index >= pages.length - 1
+                                ? null
+                                : () => controller.nextPage(
+                                      duration:
+                                          const Duration(milliseconds: 250),
+                                      curve: Curves.easeOut,
+                                    ),
+                            icon: const Icon(Icons.chevron_right),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    ).whenComplete(controller.dispose);
+  }
+
+  Widget _coverImage(
+    BuildContext context,
+    Map<String, dynamic> book,
+    double width,
+  ) {
+    final cover = _coverFor(book);
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: cover.isEmpty
+          ? null
+          : () => _openPreview(
+                _isFountain(book)
+                    ? _fountainPreviewPages
+                    : [_PreviewPage('Bìa sách', cover)],
+                0,
+              ),
+      borderRadius: BorderRadius.circular(12),
+      child: SizedBox(
+        width: width,
+        child: AspectRatio(
+          aspectRatio: 0.72,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              color: theme.colorScheme.surfaceContainerHighest,
+              child: cover.isEmpty
+                  ? const Center(
+                      child: Icon(Icons.menu_book_outlined, size: 64),
+                    )
+                  : Image.network(
+                      cover,
+                      fit: BoxFit.contain,
+                      width: double.infinity,
+                      height: double.infinity,
+                      errorBuilder: (context, error, stack) => const Center(
+                        child: Icon(Icons.menu_book_outlined, size: 64),
+                      ),
+                      loadingBuilder: (context, child, progress) =>
+                          progress == null
+                              ? child
+                              : const Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _previewStrip(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Xem trước sách', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 140,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: _fountainPreviewPages.length,
+            separatorBuilder: (context, i) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final page = _fountainPreviewPages[i];
+              return SizedBox(
+                width: 92,
+                child: InkWell(
+                  onTap: () => _openPreview(_fountainPreviewPages, i),
+                  borderRadius: BorderRadius.circular(10),
+                  child: Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Container(
+                          width: 76,
+                          height: 106,
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          child: Image.network(
+                            page.url,
+                            fit: BoxFit.contain,
+                            width: 76,
+                            height: 106,
+                            errorBuilder: (context, error, stack) =>
+                                const Center(
+                              child: Icon(Icons.broken_image_outlined),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        page.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _bookCard(BuildContext context, Map<String, dynamic> book) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final id = "${book["id"] ?? ""}";
-    final cover = _coverFor(book);
+    final id = '${book['id'] ?? ''}';
     final open = _openBookId == id;
+    final title = '${book['title'] ?? ''}';
+    final author = '${book['author'] ?? ''}'.trim();
+    final translator = '${book['translator'] ?? ''}'.trim();
+    final description = '${book['description'] ?? ''}'.trim();
+    final details = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+          softWrap: true,
+        ),
+        if (author.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text('Tác giả: $author', softWrap: true),
+        ],
+        if (translator.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text('Dịch giả: $translator', softWrap: true),
+        ],
+        const SizedBox(height: 10),
+        Text(
+          _priceLabel(book),
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.w700,
+          ),
+          softWrap: true,
+        ),
+        const SizedBox(height: 4),
+        Text(_formatLabel(book['format']), softWrap: true),
+        if (description.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Text(description, softWrap: true),
+        ],
+      ],
+    );
     return Card(
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final narrow = constraints.maxWidth < 560;
-                final coverWidget = ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: cover.isEmpty
-                      ? Container(
-                          width: 150,
-                          height: 220,
-                          color: scheme.surfaceContainerHighest,
-                          child: Icon(
-                            Icons.menu_book_outlined,
-                            size: 56,
-                            color: scheme.primary,
-                          ),
-                        )
-                      : Image.network(
-                          cover,
-                          width: 150,
-                          height: 220,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Container(
-                            width: 150,
-                            height: 220,
-                            color: scheme.surfaceContainerHighest,
-                            child: Icon(
-                              Icons.menu_book_outlined,
-                              size: 56,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ),
-                );
-                final details = Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "${book["title"] ?? "Sách tarot đã dịch"}",
-                      style: theme.textTheme.titleLarge,
-                    ),
-                    const SizedBox(height: 6),
-                    if ("${book["author"] ?? ""}".isNotEmpty)
-                      Text(
-                        "Tác giả: ${book["author"]}",
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    if ("${book["translator"] ?? ""}".isNotEmpty)
-                      Text(
-                        "Dịch: ${book["translator"]}",
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        Chip(
-                          avatar: const Icon(Icons.sell_outlined, size: 18),
-                          label: Text(_priceLabel(book)),
-                        ),
-                        Chip(
-                          avatar: const Icon(
-                            Icons.library_books_outlined,
-                            size: 18,
-                          ),
-                          label: Text(_formatLabel(book["format"])),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      "${book["description"] ?? ""}",
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                        height: 1.45,
-                      ),
-                    ),
-                  ],
-                );
-                if (narrow) {
-                  return Column(
+        padding: const EdgeInsets.all(16),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final narrow = constraints.maxWidth < 560;
+            final coverWidth =
+                narrow ? math.min(230.0, constraints.maxWidth) : 210.0;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (narrow) ...[
+                  Center(child: _coverImage(context, book, coverWidth)),
+                  const SizedBox(height: 16),
+                  details,
+                ] else
+                  Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Center(child: coverWidget),
-                      const SizedBox(height: 16),
-                      details,
+                      _coverImage(context, book, coverWidth),
+                      const SizedBox(width: 20),
+                      Expanded(child: details),
                     ],
-                  );
-                }
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    coverWidget,
-                    const SizedBox(width: 20),
-                    Expanded(child: details),
-                  ],
-                );
-              },
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              onPressed: () => setState(() {
-                _openBookId = open ? null : id;
-              }),
-              icon: Icon(open ? Icons.expand_less : Icons.edit_note_outlined),
-              label: Text(open ? "Thu gọn" : "Đặt yêu cầu"),
-              style: FilledButton.styleFrom(
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+                  ),
+                if (_isFountain(book)) ...[
+                  const SizedBox(height: 16),
+                  _previewStrip(context),
+                ],
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () =>
+                      setState(() => _openBookId = open ? null : id),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  child: Text(open ? 'Thu gọn' : 'Đặt yêu cầu'),
                 ),
-              ),
-            ),
-            if (open) ...[
-              const SizedBox(height: 16),
-              SimpleRequestForm(
-                key: ValueKey("store-$id"),
-                requestType: "store_order",
-                bookId: id,
-                submitLabel: "Gửi yêu cầu đặt sách",
-                placeholder:
-                    "Ví dụ: Tôi muốn đặt cuốn ${book["title"] ?? "sách tarot này"}, bản điện tử/sách vật lý, số lượng … . Tôi là … , liên hệ Zalo/email/SĐT … , địa chỉ nhận sách (nếu sách vật lý) …",
-              ),
-            ],
-          ],
+                if (open) ...[
+                  const SizedBox(height: 16),
+                  SimpleRequestForm(
+                    requestType: 'store_order',
+                    bookId: id.isEmpty ? null : id,
+                    placeholder: 'Ghi yêu cầu đặt sách của bạn…',
+                    submitLabel: 'Gửi',
+                  ),
+                ],
+              ],
+            );
+          },
         ),
       ),
     );
@@ -217,351 +430,193 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final language = context.watch<SettingsProvider>().language;
+    final strings = StoreStrings.of(language);
     return Scaffold(
-      appBar: AppBar(title: const Text("Cửa hàng sách tarot đã dịch")),
-      body: FutureBuilder<List<Map<String, dynamic>>>(
-        future: _booksFuture,
-        builder: (context, snapshot) {
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 880),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      "Kệ sách tarot đã dịch",
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      "Những cuốn sách tarot đội TarotDesk đã dịch. Chọn cuốn bạn muốn, bấm Đặt yêu cầu rồi ghi mọi thứ vào một khung — có file thì up kèm.",
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                        height: 1.45,
+      appBar: AppBar(title: Text(strings.title)),
+      body: SafeArea(
+        child: FutureBuilder<List<Map<String, dynamic>>>(
+          future: _booksFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (snapshot.hasError) {
+              return Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Chưa tải được danh sách sách. Kiểm tra kết nối rồi thử lại.',
+                        textAlign: TextAlign.center,
+                        softWrap: true,
                       ),
-                    ),
-                    const SizedBox(height: 20),
-                    if (snapshot.connectionState == ConnectionState.waiting)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 48),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (snapshot.hasError)
-                      Column(
-                        children: [
-                          Text(
-                            "Chưa tải được kệ sách: ${snapshot.error}",
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 12),
-                          OutlinedButton.icon(
-                            onPressed: _reload,
-                            icon: const Icon(Icons.refresh),
-                            label: const Text("Tải lại"),
-                          ),
-                        ],
-                      )
-                    else if ((snapshot.data ?? []).isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 48),
-                        child: Text(
-                          "Kệ sách đang được cập nhật. Bạn vẫn có thể gửi yêu cầu dịch sách tarot ở mục Dịch sách tarot.",
-                          textAlign: TextAlign.center,
+                      const SizedBox(height: 16),
+                      FilledButton(
+                        onPressed: _reload,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(52),
                         ),
-                      )
-                    else
-                      for (final book in snapshot.data!) ...[
-                        _bookCard(context, book),
-                        const SizedBox(height: 18),
-                      ],
-                  ],
+                        child: const Text('Thử lại'),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }
+            final books = snapshot.data ?? const [];
+            if (books.isEmpty) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text(
+                    'Chưa có sách nào trong cửa hàng.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              );
+            }
+            return SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 880),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final book in books) _bookCard(context, book),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }
 }
 
-/// Nhãn cửa hàng sách dịch — 5 ngôn ngữ (vi/en/zh/ko/ja).
-/// Để tại đây thay vì localization.dart để tránh sửa file chuỗi lớn;
-/// vẫn theo đúng ngôn ngữ giao diện hiện tại của [SettingsProvider].
+/// Chuỗi hiển thị shop + form theo ngôn ngữ. Dùng chung cho Admin.
 class StoreStrings {
-  static const Map<String, Map<String, String>> _values = {
-    'store.title': {
-      'vi': 'Cửa hàng sách dịch',
-      'en': 'Translated book store',
-      'zh': '译书商店',
-      'ko': '번역 도서 상점',
-      'ja': '翻訳書籍ストア',
-    },
-    'store.negotiable': {
-      'vi': 'Giá thương lượng',
-      'en': 'Price negotiable',
-      'zh': '价格面议',
-      'ko': '가격 협의',
-      'ja': '価格応相談',
-    },
-    'store.author': {
-      'vi': 'Tác giả',
-      'en': 'Author',
-      'zh': '作者',
-      'ko': '저자',
-      'ja': '著者',
-    },
-    'store.translator': {
-      'vi': 'Dịch giả',
-      'en': 'Translator',
-      'zh': '译者',
-      'ko': '번역자',
-      'ja': '翻訳者',
-    },
-    'store.format': {
-      'vi': 'Định dạng',
-      'en': 'Format',
-      'zh': '形式',
-      'ko': '형식',
-      'ja': '形式',
-    },
-    'store.formatPhysical': {
-      'vi': 'Sách vật lý',
-      'en': 'Physical book',
-      'zh': '实体书',
-      'ko': '실물 도서',
-      'ja': '紙の本',
-    },
-    'store.formatEbook': {
-      'vi': 'Sách điện tử',
-      'en': 'Ebook',
-      'zh': '电子书',
-      'ko': '전자책',
-      'ja': '電子書籍',
-    },
-    'store.formatBoth': {
-      'vi': 'Sách vật lý + điện tử',
-      'en': 'Physical + ebook',
-      'zh': '实体书+电子书',
-      'ko': '실물+전자책',
-      'ja': '紙+電子',
-    },
-    'store.stock': {
-      'vi': 'Tồn kho',
-      'en': 'In stock',
-      'zh': '库存',
-      'ko': '재고',
-      'ja': '在庫',
-    },
-    'store.preview': {
-      'vi': 'Xem thử',
-      'en': 'Preview',
-      'zh': '试读',
-      'ko': '미리보기',
-      'ja': '試し読み',
-    },
-    'store.order': {
-      'vi': 'Đặt yêu cầu',
-      'en': 'Place request',
-      'zh': '提交订购',
-      'ko': '주문 요청',
-      'ja': '注文リクエスト',
-    },
-    'store.empty': {
-      'vi': 'Chưa có sách nào trong cửa hàng.',
-      'en': 'No books in the store yet.',
-      'zh': '商店暂无书籍。',
-      'ko': '상점에 아직 도서가 없습니다.',
-      'ja': 'ストアにまだ書籍がありません。',
-    },
-    'store.address': {
-      'vi': 'Địa chỉ nhận sách',
-      'en': 'Delivery address',
-      'zh': '收货地址',
-      'ko': '배송 주소',
-      'ja': '配送先住所',
-    },
-    'store.orderSent': {
-      'vi': 'Đã gửi yêu cầu đặt sách',
-      'en': 'Book request sent',
-      'zh': '订购请求已发送',
-      'ko': '주문 요청이 전송되었습니다',
-      'ja': '注文リクエストを送信しました',
-    },
-    'store.orderCode': {
-      'vi': 'Mã đơn',
-      'en': 'Order code',
-      'zh': '订单编号',
-      'ko': '주문 코드',
-      'ja': '注文コード',
-    },
-    'store.contactNote': {
-      'vi': 'Chúng tôi sẽ liên hệ để thỏa thuận giá và giao sách. Bạn chưa cần thanh toán ngay.',
-      'en': 'We will contact you to agree the price and delivery. No payment is due now.',
-      'zh': '我们会联系您协商价格与交付，现在无需付款。',
-      'ko': '가격과 배송을 협의하기 위해 연락드리겠습니다. 지금 결제할 필요는 없습니다.',
-      'ja': '価格と配送についてご連絡します。今すぐのお支払いは不要です。',
-    },
-    'store.retry': {
-      'vi': 'Thử lại',
-      'en': 'Retry',
-      'zh': '重试',
-      'ko': '다시 시도',
-      'ja': '再試行',
-    },
-    'store.hidden': {
-      'vi': 'Đang ẩn',
-      'en': 'Hidden',
-      'zh': '已隐藏',
-      'ko': '숨김',
-      'ja': '非表示',
-    },
-    'store.visible': {
-      'vi': 'Đang hiện',
-      'en': 'Visible',
-      'zh': '显示中',
-      'ko': '표시 중',
-      'ja': '表示中',
-    },
-    'store.addBook': {
-      'vi': 'Thêm sách',
-      'en': 'Add book',
-      'zh': '添加书籍',
-      'ko': '도서 추가',
-      'ja': '書籍を追加',
-    },
-    'store.editBook': {
-      'vi': 'Sửa sách',
-      'en': 'Edit book',
-      'zh': '编辑书籍',
-      'ko': '도서 편집',
-      'ja': '書籍を編集',
-    },
-    'store.coverUrl': {
-      'vi': 'Link ảnh bìa',
-      'en': 'Cover image URL',
-      'zh': '封面图片链接',
-      'ko': '표지 이미지 URL',
-      'ja': '表紙画像URL',
-    },
-    'store.previewUrl': {
-      'vi': 'Link xem thử',
-      'en': 'Preview URL',
-      'zh': '试读链接',
-      'ko': '미리보기 URL',
-      'ja': '試し読みURL',
-    },
-    'store.description': {
-      'vi': 'Mô tả',
-      'en': 'Description',
-      'zh': '简介',
-      'ko': '설명',
-      'ja': '説明',
-    },
-    'store.price': {
-      'vi': 'Giá (VNĐ, 0 = thương lượng)',
-      'en': 'Price (VND, 0 = negotiable)',
-      'zh': '价格（越南盾，0=面议）',
-      'ko': '가격(VND, 0=협의)',
-      'ja': '価格（VND、0=応相談）',
-    },
-    'store.orders': {
-      'vi': 'Đơn đặt sách',
-      'en': 'Book orders',
-      'zh': '图书订单',
-      'ko': '도서 주문',
-      'ja': '書籍注文',
-    },
-    'store.noOrders': {
-      'vi': 'Chưa có đơn nào.',
-      'en': 'No orders yet.',
-      'zh': '暂无订单。',
-      'ko': '아직 주문이 없습니다.',
-      'ja': '注文はまだありません。',
-    },
-    'store.save': {
-      'vi': 'Lưu',
-      'en': 'Save',
-      'zh': '保存',
-      'ko': '저장',
-      'ja': '保存',
-    },
-  };
+  const StoreStrings({
+    required this.title,
+    required this.headline,
+    required this.intro,
+    required this.orderButton,
+    required this.orderPlaceholder,
+    required this.sendOrder,
+    required this.sentTitle,
+    required this.sentBody,
+    required this.close,
+    required this.empty,
+    required this.loadError,
+    required this.retry,
+    required this.negotiable,
+    required this.author,
+    required this.translator,
+  });
 
-  static String of(SettingsProvider settings, String key) {
-    final entry = _values[key];
-    if (entry == null) return key;
-    return entry[settings.language.code] ?? entry['vi'] ?? key;
-  }
-}
+  final String title;
+  final String headline;
+  final String intro;
+  final String orderButton;
+  final String orderPlaceholder;
+  final String sendOrder;
+  final String sentTitle;
+  final String sentBody;
+  final String close;
+  final String empty;
+  final String loadError;
+  final String retry;
+  final String negotiable;
+  final String author;
+  final String translator;
 
-/// Đọc field chuỗi đầu tiên có giá trị trong [keys] (backend có thể
-/// dùng vài tên field tương đương).
-String storeField(Map<String, dynamic> item, List<String> keys) {
-  for (final key in keys) {
-    final value = item[key];
-    if (value != null && value.toString().trim().isNotEmpty) {
-      return value.toString().trim();
+  static StoreStrings of(String language) {
+    switch (language) {
+      case 'en':
+        return const StoreStrings(
+          title: 'Translated tarot book store',
+          headline: 'Tarot books translated by TarotDesk',
+          intro:
+              'Browse the translated editions below and place a request. Prices are negotiable; leave your request and we will get back to you.',
+          orderButton: 'Place a request',
+          orderPlaceholder: 'Write your book request here…',
+          sendOrder: 'Send',
+          sentTitle: 'Request sent',
+          sentBody: 'We received your request and will contact you soon.',
+          close: 'Close',
+          empty: 'No books in the store yet.',
+          loadError: 'Could not load the book list.',
+          retry: 'Retry',
+          negotiable: 'Negotiable price',
+          author: 'Author',
+          translator: 'Translator',
+        );
+      case 'zh':
+        return const StoreStrings(
+          title: '已译塔罗书店',
+          headline: 'TarotDesk 翻译的塔罗书籍',
+          intro: '浏览下方译本并提交需求。价格可商议，留下需求后我们会联系你。',
+          orderButton: '提交需求',
+          orderPlaceholder: '写下你的购书需求…',
+          sendOrder: '发送',
+          sentTitle: '需求已发送',
+          sentBody: '我们已收到你的需求，会尽快联系你。',
+          close: '关闭',
+          empty: '书店暂无书籍。',
+          loadError: '无法加载书籍列表。',
+          retry: '重试',
+          negotiable: '价格可商议',
+          author: '作者',
+          translator: '译者',
+        );
+      default:
+        return const StoreStrings(
+          title: 'Cửa hàng sách tarot đã dịch',
+          headline: 'Sách tarot do TarotDesk dịch',
+          intro:
+              'Xem các bản dịch bên dưới và đặt yêu cầu. Giá thương lượng; để lại yêu cầu, đội sẽ liên hệ lại với bạn.',
+          orderButton: 'Đặt yêu cầu',
+          orderPlaceholder: 'Ghi yêu cầu đặt sách của bạn…',
+          sendOrder: 'Gửi',
+          sentTitle: 'Đã gửi yêu cầu',
+          sentBody: 'Đội đã nhận yêu cầu và sẽ liên hệ lại sớm.',
+          close: 'Đóng',
+          empty: 'Chưa có sách nào trong cửa hàng.',
+          loadError: 'Chưa tải được danh sách sách.',
+          retry: 'Thử lại',
+          negotiable: 'Giá thương lượng',
+          author: 'Tác giả',
+          translator: 'Dịch giả',
+        );
     }
   }
-  return '';
 }
 
-int storeNumber(Map<String, dynamic> item, List<String> keys) {
-  for (final key in keys) {
-    final value = item[key];
-    if (value is num) return value.toInt();
-    final parsed = int.tryParse(value?.toString().trim() ?? '');
-    if (parsed != null) return parsed;
+/// Định dạng giá dùng chung cho Admin.
+String formatStorePrice(Object? value) {
+  final number = value is num ? value : num.tryParse('$value') ?? 0;
+  if (number <= 0) return 'Giá thương lượng';
+  final text = number.toInt().toString().replaceAllMapped(
+        RegExp(r'(\d)(?=(\d{3})+$)'),
+        (m) => '${m[1]}.',
+      );
+  return '$textđ';
+}
+
+/// Nhãn định dạng sách dùng chung cho Admin.
+String storeFormatLabel(Object? format) {
+  switch ('$format') {
+    case 'pdf':
+      return 'Bản PDF';
+    case 'physical':
+      return 'Sách in vật lý';
+    default:
+      return 'Bản số';
   }
-  return 0;
 }
-
-bool storeVisible(Map<String, dynamic> book) {
-  for (final key in ['visible', 'is_visible', 'active', 'is_active']) {
-    final value = book[key];
-    if (value is bool) return value;
-    if (value is num) return value != 0;
-    final text = value?.toString().toLowerCase();
-    if (text == 'true' || text == '1') return true;
-    if (text == 'false' || text == '0') return false;
-  }
-  final status = storeField(book, ['status']).toLowerCase();
-  if (status == 'hidden' || status == 'inactive' || status == 'draft') {
-    return false;
-  }
-  return true;
-}
-
-bool storeIsPhysical(Map<String, dynamic> book) {
-  final format = storeField(book, [
-    'format',
-    'book_format',
-    'type',
-  ]).toLowerCase();
-  if (format.isEmpty) return true;
-  return format.contains('physical') ||
-      format.contains('print') ||
-      format.contains('paper') ||
-      format.contains('vật lý') ||
-      format.contains('vat ly');
-}
-
-String storePriceLabel(SettingsProvider settings, Map<String, dynamic> book) {
-  final price = storeNumber(book, ['price_vnd', 'price']);
-  if (price <= 0) return StoreStrings.of(settings, 'store.negotiable');
-  final digits = price.toString();
-  final buffer = StringBuffer();
-  for (var i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
-    buffer.write(digits[i]);
-  }
-  return '$buffer ₫';
-}
-
-/// Cửa hàng sách dịch: bìa / tác giả / dịch giả / định dạng / giá
-/// (0 = giá thương lượng) / tồn kho / xem thử / đặt yêu cầu.
-/// Khách đặt yêu cầu rồi được liên hệ thỏa thuận — không thanh toán ngay.
