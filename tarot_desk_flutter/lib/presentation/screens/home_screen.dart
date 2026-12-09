@@ -19,6 +19,7 @@ import '../../logic/deck_provider.dart';
 import '../../logic/reading_provider.dart';
 import '../../logic/settings_provider.dart';
 import 'book_service_screen.dart';
+import 'book_store_screen.dart';
 import '../widgets/glass_panel.dart';
 import '../widgets/localized_card_text.dart';
 import '../widgets/localized_content_text.dart';
@@ -77,13 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
           cursor: SystemMouseCursors.click,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const BookServiceScreen(),
-                ),
-              );
-            },
+            onTap: () => _showBookMenu(context, settings),
             child: SizedBox(
               width: 48,
               height: 48,
@@ -95,6 +90,79 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  /// Ấn logo N đỏ mở 3 mục: cửa hàng sách dịch, dịch sách,
+  /// thiết kế sách vật lý.
+  void _showBookMenu(BuildContext context, SettingsProvider settings) {
+    final theme = settings.currentThemeData;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: theme.backgroundColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: Icon(Icons.storefront, color: theme.primaryColor),
+              title: Text(
+                StoreStrings.of(settings, 'store.title'),
+                style: TextStyle(color: theme.textColor),
+              ),
+              subtitle: Text(
+                StoreStrings.of(settings, 'store.negotiable'),
+                style: TextStyle(color: theme.secondaryTextColor),
+              ),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const BookStoreScreen(),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.translate, color: theme.primaryColor),
+              title: Text(
+                settings.tr('bookService.translation'),
+                style: TextStyle(color: theme.textColor),
+              ),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const BookServiceScreen(
+                      initialRequestType: 'translation',
+                    ),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: Icon(Icons.menu_book, color: theme.primaryColor),
+              title: Text(
+                settings.tr('bookService.physicalDesign'),
+                style: TextStyle(color: theme.textColor),
+              ),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const BookServiceScreen(
+                      initialRequestType: 'physical_design',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
         ),
       ),
     );
