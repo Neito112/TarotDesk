@@ -176,7 +176,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 _bookServiceCard(
                   theme: theme,
                   icon: Icons.auto_stories,
-                  title: settings.tr('bookService.physical'),
+                  title: settings.tr('bookService.physicalDesign'),
                   subtitle: 'Gửi nội dung, thiết kế bản sách in',
                   onTap: () {
                     Navigator.of(dialogContext).pop();
