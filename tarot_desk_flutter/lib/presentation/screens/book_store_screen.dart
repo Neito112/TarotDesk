@@ -1,5 +1,7 @@
 import "package:flutter/material.dart";
+import "package:provider/provider.dart";
 
+import '../../logic/auth_provider.dart';
 import '../../logic/settings_provider.dart';
 
 import "../../data/datasources/tarotdesk_api_service.dart";
@@ -21,12 +23,17 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
   @override
   void initState() {
     super.initState();
-    _booksFuture = TarotdeskApiService().listStoreBooks();
+    _booksFuture = _loadBooks();
+  }
+
+  Future<List<Map<String, dynamic>>> _loadBooks() {
+    final token = context.read<AuthProvider>().sessionToken ?? "";
+    return TarotdeskApiService().listStoreBooks(token);
   }
 
   void _reload() {
     setState(() {
-      _booksFuture = TarotdeskApiService().listStoreBooks();
+      _booksFuture = _loadBooks();
     });
   }
 
