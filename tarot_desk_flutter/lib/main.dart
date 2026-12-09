@@ -119,12 +119,18 @@ class TarotDeskApp extends StatelessWidget {
               // theo theme + viền vàng, đúng mẫu _showMessage
               // của màn admin (§51). SnackBar nào tự đặt style
               // riêng thì style đó thắng theme, không đổi.
-              snackBarTheme: SnackBarThemeData(
+              dialogTheme: const DialogThemeData(
+            insetPadding: EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 24,
+            ),
+          ),
+          snackBarTheme: SnackBarThemeData(
                 backgroundColor: themeData.cardBackgroundColor,
                 contentTextStyle: TextStyle(color: themeData.textColor),
                 actionTextColor: themeData.primaryColor,
                 behavior: SnackBarBehavior.floating,
-                width: 480,
+                margin: EdgeInsets.all(16),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
