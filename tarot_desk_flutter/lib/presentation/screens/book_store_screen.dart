@@ -35,7 +35,7 @@ class StoreStrings {
     'store.format': {
       'vi': 'Định dạng', 'en': 'Format', 'zh': '形式', 'ko': '형식', 'ja': '形式',
     },
-    'store.stock': {
+    'store.formatPhysical': {'vi': 'Sách vật lý', 'en': 'Physical book', 'zh': '实体书', 'ko': '실물 도서', 'ja': '紙の本'}, 'store.formatEbook': {'vi': 'Sách điện tử', 'en': 'Ebook', 'zh': '电子书', 'ko': '전자책', 'ja': '電子書籍'}, 'store.formatBoth': {'vi': 'Sách vật lý + điện tử', 'en': 'Physical + ebook', 'zh': '实体书+电子书', 'ko': '실물+전자책', 'ja': '紙+電子'}, 'store.stock': {
       'vi': 'Tồn kho', 'en': 'In stock', 'zh': '库存', 'ko': '재고', 'ja': '在庫',
     },
     'store.preview': {
@@ -371,7 +371,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                   Text('${tr('store.translator')}: $translator',
                       style: TextStyle(color: theme.secondaryTextColor)),
                 if (format.isNotEmpty)
-                  Text('${tr('store.format')}: $format',
+                  Text('${tr('store.format')}: ${format.toLowerCase() == 'physical' ? tr('store.formatPhysical') : (format.toLowerCase() == 'ebook' || format.toLowerCase() == 'pdf') ? tr('store.formatEbook') : format.toLowerCase() == 'both' ? tr('store.formatBoth') : format}',
                       style: TextStyle(color: theme.secondaryTextColor)),
                 Text('${tr('store.stock')}: $stock',
                     style: TextStyle(color: theme.secondaryTextColor)),
@@ -482,7 +482,7 @@ class _StoreOrderDialogState extends State<_StoreOrderDialog> {
       );
       if (!mounted) return;
       final id = storeField(result, ['id', 'order_id', 'code']);
-      final shortId = id.length > 8 ? id.substring(0, 8) : id;
+      final shortId = id;
       await showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
