@@ -10,6 +10,7 @@ import '../widgets/glass_panel.dart';
 import '../widgets/localized_card_text.dart';
 import '../widgets/localized_content_text.dart';
 import '../widgets/tarot_card_image.dart';
+import 'book_store_screen.dart';
 
 /// Admin / server management screen.
 ///
@@ -45,6 +46,8 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Future<List<Map<String, dynamic>>>? _pendingFuture;
   Future<List<Map<String, dynamic>>>? _bookServiceFuture;
+  Future<List<Map<String, dynamic>>>? _storeBooksFuture;
+  Future<List<Map<String, dynamic>>>? _storeOrdersFuture;
 
   // Per-item busy state so one running action never disables the
   // whole screen. Keyed by submission / shared-deck id.
@@ -95,6 +98,8 @@ class _AdminScreenState extends State<AdminScreen> {
       // error instead of crashing if it ever happens.
       _pendingFuture = _loadPending();
     _bookServiceFuture = _loadBookServiceRequests();
+    _storeBooksFuture = _api.listStoreBooksAdmin(_sessionToken());
+    _storeOrdersFuture = _api.listStoreOrders(_sessionToken());
     });
   }
 
@@ -342,6 +347,10 @@ class _AdminScreenState extends State<AdminScreen> {
       children: [
         _buildPendingSection(context, theme, settings),
         const SizedBox(height: 24),
+        _buildStoreBooksSection(context, theme, settings),
+        const SizedBox(height: 24),
+        _buildStoreOrdersSection(context, theme, settings),
+        const SizedBox(height: 24),
         _buildBookServiceSection(context, theme, settings),
         const SizedBox(height: 24),
       ],
@@ -466,6 +475,290 @@ class _AdminScreenState extends State<AdminScreen> {
   // --- Section 1: pending deck submissions ------------------------
 
   String _formatBookDate(String raw) { final ms = int.tryParse(raw); if (ms == null) return raw; final d = DateTime.fromMillisecondsSinceEpoch(ms).toLocal(); String two(int n) => n.toString().padLeft(2, '0'); return '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}'; }
+
+
+  // --- Store: sách dịch + đơn đặt sách ---------------------------
+
+  void _reloadStore() {
+    setState(() {
+      _storeBooksFuture = _api.listStoreBooksAdmin(_sessionToken());
+      _storeOrdersFuture = _api.listStoreOrders(_sessionToken());
+    });
+  }
+
+  Future<void> _editStoreBook(
+    SettingsProvider settings, [
+    Map<String, dynamic>? book,
+  ]) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _StoreBookDialog(api: _api, book: book),
+    );
+    if (saved == true && mounted) _reloadStore();
+  }
+
+  Future<void> _toggleStoreBook(
+    SettingsProvider settings,
+    Map<String, dynamic> book,
+  ) async {
+    try {
+      final visible = !storeVisible(book);
+      await _api.upsertStoreBook(
+        _sessionToken(),
+        body: {
+          'id': int.tryParse(storeField(book, ['id'])) ??
+              storeField(book, ['id']),
+          'title': storeField(book, ['title', 'name', 'book_title']),
+          'author': storeField(book, ['author']),
+          'translator': storeField(book, ['translator']),
+          'format': storeField(book, ['format', 'book_format', 'type']),
+          'price_vnd': storeNumber(book, ['price_vnd', 'price']),
+          'stock': storeNumber(book, ['stock', 'inventory']),
+          'cover_url': storeField(book, ['cover_url', 'cover']),
+          'preview_url': storeField(book, ['preview_url', 'preview']),
+          'description': storeField(book, ['description']),
+          'visible': visible,
+          'is_visible': visible,
+          'active': visible,
+          'status': visible ? 'visible' : 'hidden',
+        },
+      );
+      if (mounted) _reloadStore();
+    } catch (_) {
+      if (mounted) _showMessage(settings.tr('bookService.error'));
+    }
+  }
+
+  Future<void> _updateStoreOrderStatus(
+    SettingsProvider settings,
+    Map<String, dynamic> order,
+    String? status,
+  ) async {
+    if (status == null) return;
+    try {
+      await _api.updateStoreOrderStatus(
+        _sessionToken(),
+        id: storeField(order, ['id', 'order_id']),
+        status: status,
+      );
+      if (mounted) _reloadStore();
+    } catch (_) {
+      if (mounted) _showMessage(settings.tr('bookService.error'));
+    }
+  }
+
+  Widget _buildStoreBooksSection(
+    BuildContext context,
+    dynamic theme,
+    SettingsProvider settings,
+  ) {
+    String tr(String key) => StoreStrings.of(settings, key);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: _sectionHeader(theme, settings, tr('store.title')),
+            ),
+            FilledButton.icon(
+              onPressed: () => _editStoreBook(settings),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(tr('store.addBook')),
+            ),
+          ],
+        ),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: _storeBooksFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return _loadingIndicator(theme);
+            }
+            if (snapshot.hasError) {
+              return _errorBox(theme, settings, snapshot.error!);
+            }
+            final items = snapshot.data ?? const [];
+            if (items.isEmpty) return _emptyText(theme, tr('store.empty'));
+            return Column(
+              children: [
+                for (final book in items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: GlassPanel(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              storeField(
+                                  book, ['title', 'name', 'book_title']),
+                              style: TextStyle(
+                                color: theme.textColor,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${storeField(book, ['author'])} · '
+                              '${storeField(book, ['translator'])} · '
+                              '${storeField(book, ['format', 'type'])}',
+                              style: TextStyle(color: theme.textColor),
+                            ),
+                            Text(
+                              '${storePriceLabel(settings, book)} · '
+                              '${tr('store.stock')}: '
+                              '${storeNumber(book, ['stock', 'inventory'])} · '
+                              '${storeVisible(book) ? tr('store.visible') : tr('store.hidden')}',
+                              style: TextStyle(color: theme.textColor),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              children: [
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      _editStoreBook(settings, book),
+                                  icon: const Icon(Icons.edit, size: 18),
+                                  label: Text(tr('store.editBook')),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      _toggleStoreBook(settings, book),
+                                  icon: Icon(
+                                    storeVisible(book)
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    size: 18,
+                                  ),
+                                  label: Text(storeVisible(book)
+                                      ? tr('store.hidden')
+                                      : tr('store.visible')),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStoreOrdersSection(
+    BuildContext context,
+    dynamic theme,
+    SettingsProvider settings,
+  ) {
+    String tr(String key) => StoreStrings.of(settings, key);
+    const statuses = [
+      'new',
+      'contacted',
+      'confirmed',
+      'shipped',
+      'done',
+      'cancelled',
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sectionHeader(theme, settings, tr('store.orders')),
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: _storeOrdersFuture,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return _loadingIndicator(theme);
+            }
+            if (snapshot.hasError) {
+              return _errorBox(theme, settings, snapshot.error!);
+            }
+            final items = snapshot.data ?? const [];
+            if (items.isEmpty) return _emptyText(theme, tr('store.noOrders'));
+            return Column(
+              children: [
+                for (final order in items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: GlassPanel(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${tr('store.orderCode')}: '
+                              '${storeField(order, ['id', 'order_id'])} · '
+                              '${storeField(order, ['book_title', 'title'])}',
+                              style: TextStyle(
+                                color: theme.textColor,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${storeField(order, ['customer_name', 'name'])} · '
+                              '${storeField(order, ['contact'])} · '
+                              '${settings.tr('bookService.quantity')}: '
+                              '${storeField(order, ['quantity'])}',
+                              style: TextStyle(color: theme.textColor),
+                            ),
+                            if (storeField(order,
+                                    ['address', 'shipping_address'])
+                                .isNotEmpty)
+                              Text(
+                                storeField(
+                                    order, ['address', 'shipping_address']),
+                                style: TextStyle(color: theme.textColor),
+                              ),
+                            if (storeField(order, ['note']).isNotEmpty)
+                              Text(
+                                storeField(order, ['note']),
+                                style: TextStyle(color: theme.textColor),
+                              ),
+                            if (storeField(order, ['created_at']).isNotEmpty)
+                              Text(
+                                _formatBookDate(
+                                    storeField(order, ['created_at'])),
+                                style: TextStyle(color: theme.textColor),
+                              ),
+                            const SizedBox(height: 10),
+                            DropdownButton<String>(
+                              dropdownColor: settings
+                                  .currentThemeData.backgroundColor,
+                              value: statuses.contains(
+                                      storeField(order, ['status']))
+                                  ? storeField(order, ['status'])
+                                  : 'new',
+                              items: [
+                                for (final status in statuses)
+                                  DropdownMenuItem(
+                                    value: status,
+                                    child: Text(status),
+                                  ),
+                              ],
+                              onChanged: (status) =>
+                                  _updateStoreOrderStatus(
+                                      settings, order, status),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
 
   Widget _buildBookServiceSection(
     BuildContext context,
@@ -1162,6 +1455,182 @@ class _PendingDeckCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Form thêm/sửa sách trong cửa hàng (Admin). Giá 0 = giá thương lượng.
+class _StoreBookDialog extends StatefulWidget {
+  const _StoreBookDialog({required this.api, this.book});
+
+  final TarotdeskApiService api;
+  final Map<String, dynamic>? book;
+
+  @override
+  State<_StoreBookDialog> createState() => _StoreBookDialogState();
+}
+
+class _StoreBookDialogState extends State<_StoreBookDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final TextEditingController _title;
+  late final TextEditingController _author;
+  late final TextEditingController _translator;
+  late final TextEditingController _format;
+  late final TextEditingController _price;
+  late final TextEditingController _stock;
+  late final TextEditingController _cover;
+  late final TextEditingController _preview;
+  late final TextEditingController _description;
+  late bool _visible;
+  bool _saving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final book = widget.book ?? const <String, dynamic>{};
+    _title = TextEditingController(
+        text: storeField(book, ['title', 'name', 'book_title']));
+    _author = TextEditingController(text: storeField(book, ['author']));
+    _translator =
+        TextEditingController(text: storeField(book, ['translator']));
+    _format = TextEditingController(
+        text: storeField(book, ['format', 'book_format', 'type']));
+    _price = TextEditingController(
+        text: storeNumber(book, ['price_vnd', 'price']).toString());
+    _stock = TextEditingController(
+        text: storeNumber(book, ['stock', 'inventory']).toString());
+    _cover =
+        TextEditingController(text: storeField(book, ['cover_url', 'cover']));
+    _preview = TextEditingController(
+        text: storeField(book, ['preview_url', 'preview']));
+    _description =
+        TextEditingController(text: storeField(book, ['description']));
+    _visible = widget.book == null ? true : storeVisible(book);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [
+      _title, _author, _translator, _format, _price,
+      _stock, _cover, _preview, _description,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save(SettingsProvider settings) async {
+    if (_saving || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() => _saving = true);
+    try {
+      final token = context.read<AuthProvider>().sessionToken;
+      if (token == null || token.isEmpty) {
+        throw const TarotdeskApiException('unauthorized', 'Not logged in');
+      }
+      final id = widget.book == null
+          ? ''
+          : storeField(widget.book!, ['id', 'book_id']);
+      await widget.api.upsertStoreBook(
+        token,
+        body: {
+          if (id.isNotEmpty) 'id': int.tryParse(id) ?? id,
+          'title': _title.text.trim(),
+          'author': _author.text.trim(),
+          'translator': _translator.text.trim(),
+          'format': _format.text.trim(),
+          'price_vnd': int.tryParse(_price.text.trim()) ?? 0,
+          'stock': int.tryParse(_stock.text.trim()) ?? 0,
+          'cover_url': _cover.text.trim(),
+          'preview_url': _preview.text.trim(),
+          'description': _description.text.trim(),
+          'visible': _visible,
+          'is_visible': _visible,
+          'active': _visible,
+          'status': _visible ? 'visible' : 'hidden',
+        },
+      );
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(settings.tr('bookService.error'))),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    String tr(String key) => StoreStrings.of(settings, key);
+    Widget field(TextEditingController c, String label,
+        {bool number = false, bool required = false, int maxLines = 1}) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: TextFormField(
+          controller: c,
+          keyboardType: number ? TextInputType.number : null,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            labelText: required ? '$label *' : label,
+            border: const OutlineInputBorder(),
+          ),
+          validator: required
+              ? (v) => (v == null || v.trim().isEmpty)
+                  ? settings.tr('bookService.required')
+                  : null
+              : null,
+        ),
+      );
+    }
+
+    return AlertDialog(
+      title: Text(widget.book == null
+          ? tr('store.addBook')
+          : tr('store.editBook')),
+      content: SizedBox(
+        width: 480,
+        child: SingleChildScrollView(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                field(_title, settings.tr('bookService.bookTitle'),
+                    required: true),
+                field(_author, tr('store.author')),
+                field(_translator, tr('store.translator')),
+                field(_format, tr('store.format')),
+                field(_price, tr('store.price'), number: true),
+                field(_stock, tr('store.stock'), number: true),
+                field(_cover, tr('store.coverUrl')),
+                field(_preview, tr('store.previewUrl')),
+                field(_description, tr('store.description'), maxLines: 3),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _visible,
+                  onChanged: (v) => setState(() => _visible = v),
+                  title: Text(_visible
+                      ? tr('store.visible')
+                      : tr('store.hidden')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.of(context).pop(),
+          child: Text(settings.tr('common.cancel')),
+        ),
+        FilledButton(
+          onPressed: _saving ? null : () => _save(settings),
+          child: Text(tr('store.save')),
+        ),
+      ],
     );
   }
 }
