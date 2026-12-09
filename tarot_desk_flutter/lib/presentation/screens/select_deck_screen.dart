@@ -1383,7 +1383,7 @@ class _SharedDeckCard extends StatelessWidget {
     if (deckName.contains("besan")) {
       return TarotCardModel.fromMap({
         "deck_id": 0,
-        "image_path": "https://tarotdesk-oauth.thewolverineking.workers.dev/img?u=https%3A%2F%2Fupload.wikimedia.org%2Fwikipedia%2Fcommons%2Fthumb%2F9%2F97%2FT1_Tarot.png%2F500px-T1_Tarot.png",
+        "image_path": "https://upload.wikimedia.org/wikipedia/commons/thumb/9/97/T1_Tarot.png/500px-T1_Tarot.png",
       });
     }
     final cover = entry['cover_image'];
