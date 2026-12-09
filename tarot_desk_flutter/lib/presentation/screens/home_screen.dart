@@ -166,40 +166,51 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildDownloadMenu(Color primaryColor) {
+  Widget _buildDownloadMenu(Color primaryColor, Color backgroundColor, Color textColor, Color secondaryTextColor) {
     return PopupMenuButton<String>(
       tooltip: 'Tải app',
       position: PopupMenuPosition.under,
-      color: const Color(0xFF211D33),
+      color: backgroundColor,
       surfaceTintColor: Colors.transparent,
       elevation: 8,
+      shadowColor: Colors.black.withOpacity(0.45),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: const BorderSide(color: Color(0x33FFFFFF)),
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: primaryColor.withOpacity(0.35)),
       ),
       constraints: const BoxConstraints(minWidth: 240, maxWidth: 280),
-      icon: Icon(Icons.download, color: primaryColor, size: 24),
+      icon: Icon(Icons.download_rounded, color: primaryColor, size: 24),
       onSelected: (url) => _openDownloadLink(url),
-      itemBuilder: (context) => const [
+      itemBuilder: (context) => [
         PopupMenuItem<String>(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        mouseCursor: SystemMouseCursors.click,
           value:
               'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
           child: Row(
             children: [
-              Icon(Icons.android),
-              SizedBox(width: 12),
-              Text('Android — APK'),
+              Container(width: 36, height: 36, decoration: BoxDecoration(color: primaryColor.withOpacity(0.15), shape: BoxShape.circle, border: Border.all(color: primaryColor.withOpacity(0.3))), child: Icon(Icons.android, color: primaryColor, size: 20)),
+              SizedBox(width: 14),
+              Flexible(child: Text('Android — APK', style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600))),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
             ],
           ),
         ),
         PopupMenuItem<String>(
+        height: 56,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        mouseCursor: SystemMouseCursors.click,
           value:
               'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe',
           child: Row(
             children: [
-              Icon(Icons.desktop_windows),
-              SizedBox(width: 12),
-              Text('Windows — File cài đặt EXE'),
+              Container(width: 36, height: 36, decoration: BoxDecoration(color: primaryColor.withOpacity(0.15), shape: BoxShape.circle, border: Border.all(color: primaryColor.withOpacity(0.3))), child: Icon(Icons.desktop_windows, color: primaryColor, size: 20)),
+              SizedBox(width: 14),
+              Flexible(child: Text('Windows — File cài đặt EXE', style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.w600))),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
             ],
           ),
         ),
@@ -802,7 +813,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            _buildDownloadMenu(theme.primaryColor),
+            _buildDownloadMenu(theme.primaryColor, theme.backgroundColor, theme.textColor, theme.secondaryTextColor),
             IconButton(
               icon: Icon(Icons.info_outline,
                   color: theme.primaryColor, size: 24),

@@ -100,6 +100,13 @@ class TarotDeskApp extends StatelessWidget {
               brightness: Brightness.dark,
               scaffoldBackgroundColor: themeData.backgroundColor,
               primaryColor: themeData.primaryColor,
+        hoverColor: themeData.primaryColor.withOpacity(0.08),
+        focusColor: themeData.primaryColor.withOpacity(0.12),
+        splashColor: themeData.primaryColor.withOpacity(0.12),
+        highlightColor: themeData.primaryColor.withOpacity(0.08),
+        popupMenuTheme: PopupMenuThemeData(color: themeData.backgroundColor, surfaceTintColor: Colors.transparent, elevation: 8, shadowColor: Colors.black.withOpacity(0.45), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: themeData.primaryColor.withOpacity(0.35))), textStyle: TextStyle(color: themeData.textColor, fontSize: 14, fontWeight: FontWeight.w600)),
+        filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(backgroundColor: themeData.primaryColor, foregroundColor: themeData.backgroundColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold), padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12))),
+        textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: themeData.primaryColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
               colorScheme: ColorScheme.dark(
                 primary: themeData.primaryColor,
                 secondary: themeData.accentColor,
