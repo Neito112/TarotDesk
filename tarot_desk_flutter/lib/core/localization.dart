@@ -1618,13 +1618,11 @@ class AppStrings {
     'reading.emptyHintCollected': {
       AppLanguage.vi: "Đã thu lá xuống khay — chạm vào lá trong khay để xem lại, hoặc chạm xấp bài để rút thêm.",
       AppLanguage.en: "Card collected to the tray — tap a card in the tray to view it again, or tap the deck to draw more.",
-      AppLanguage.zh: "已将牌收到牌槽 — 点按牌槽中的牌可再次查看，\
-或点按牌堆继续抽牌。",
+      AppLanguage.zh: "已将牌收到牌槽 — 点按牌槽中的牌可再次查看， 或点按牌堆继续抽牌。",
       AppLanguage.ko:
           "카드가 트레이로 거두어졌습니다 — 트레이의 카드를 탭하면 다시 볼 수 있고, 덱을 탭하면 더 뽑을 수 있습니다.",
       AppLanguage.ja:
-          "カードをトレイにしまいました — トレイのカードをタップするともう一度見られます。\
-デッキをタップするとさらに引けます。",
+          "カードをトレイにしまいました — トレイのカードをタップするともう一度見られます。 デッキをタップするとさらに引けます。",
     },
     'reading.deleteCard': {
       AppLanguage.vi: "Xóa lá này",
@@ -1641,32 +1639,12 @@ class AppStrings {
       AppLanguage.ja: "左上のデッキをタップして選び始めましょう。",
     },
     'reading.emptyHintPhone': {
-      AppLanguage.vi: "Chạm vào xấp bài ở giữa để bắt đầu chọn.\
-\
-Kéo các lá bài từ khay lịch sử lên đây hoặc chạm để xem giải nghĩa.\
-\
-Kéo lá bài đang chọn xuống hoặc vuốt xuống để thu hồi.",
-      AppLanguage.en: "Tap the deck in the middle to start choosing.\
-\
-Drag cards from the history tray up here, or tap one to read its meaning.\
-\
-Drag the selected card down, or swipe down, to collect it.",
+      AppLanguage.vi: "Chạm vào xấp bài ở giữa để bắt đầu chọn.  Kéo các lá bài từ khay lịch sử lên đây hoặc chạm để xem giải nghĩa.  Kéo lá bài đang chọn xuống hoặc vuốt xuống để thu hồi.",
+      AppLanguage.en: "Tap the deck in the middle to start choosing.  Drag cards from the history tray up here, or tap one to read its meaning.  Drag the selected card down, or swipe down, to collect it.",
       AppLanguage.zh:
-          "点按中间的牌堆开始选牌。\
-\
-把牌从历史牌槽拖到这里，或点按查看牌义。\
-\
-把选中的牌往下拖或向下滑动即可收回。",
-      AppLanguage.ko: "가운데 덱을 탭하여 선택을 시작하세요.\
-\
-기록 트레이에서 카드를 여기로 드래그하거나 탭하여 의미를 확인하세요.\
-\
-선택한 카드를 아래로 드래그하거나 아래로 스와이프하면 거둘 수 있습니다.",
-      AppLanguage.ja: "中央のデッキをタップして選び始めましょう。\
-\
-履歴トレイからカードをここへドラッグするか、タップして意味を見ましょう。\
-\
-選んだカードを下にドラッグするか、下へスワイプするとしまいます。",
+          "点按中间的牌堆开始选牌。  把牌从历史牌槽拖到这里，或点按查看牌义。  把选中的牌往下拖或向下滑动即可收回。",
+      AppLanguage.ko: "가운데 덱을 탭하여 선택을 시작하세요.  기록 트레이에서 카드를 여기로 드래그하거나 탭하여 의미를 확인하세요.  선택한 카드를 아래로 드래그하거나 아래로 스와이프하면 거둘 수 있습니다.",
+      AppLanguage.ja: "中央のデッキをタップして選び始めましょう。  履歴トレイからカードをここへドラッグするか、タップして意味を見ましょう。  選んだカードを下にドラッグするか、下へスワイプするとしまいます。",
     },
     'reading.maxDecor': {
       AppLanguage.vi: "Chỉ được chọn tối đa {n} món trang trí!",
@@ -1929,16 +1907,11 @@ Drag the selected card down, or swipe down, to collect it.",
       AppLanguage.ja: "選択中",
     },
     'selectDeck.deleteConfirm': {
-      AppLanguage.vi: "Bạn có chắc muốn xóa bộ bài \\\"{name}\\\"?\
-Hành động này không thể hoàn tác.",
-      AppLanguage.en: "Are you sure you want to delete the deck \\\"{name}\\\"?\
-This cannot be undone.",
-      AppLanguage.zh: "确定要删除牌组“{name}”吗？\
-此操作无法撤销。",
-      AppLanguage.ko: "덱 \\\"{name}\\\"을(를) 삭제하시겠습니까?\
-이 작업은 되돌릴 수 없습니다。",
-      AppLanguage.ja: "デッキ「{name}」を削除してもよろしいですか？\
-この操作は元に戻せません。",
+      AppLanguage.vi: "Bạn có chắc muốn xóa bộ bài \\\"{name}\\\"? Hành động này không thể hoàn tác.",
+      AppLanguage.en: "Are you sure you want to delete the deck \\\"{name}\\\"? This cannot be undone.",
+      AppLanguage.zh: "确定要删除牌组“{name}”吗？ 此操作无法撤销。",
+      AppLanguage.ko: "덱 \\\"{name}\\\"을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다。",
+      AppLanguage.ja: "デッキ「{name}」を削除してもよろしいですか？ この操作は元に戻せません。",
     },
     'selectDeck.deleteTitle': {
       AppLanguage.vi: "Xóa Bộ Bài",
@@ -1948,17 +1921,12 @@ This cannot be undone.",
       AppLanguage.ja: "デッキを削除",
     },
     'selectDeck.emptyState': {
-      AppLanguage.vi: "Chưa có bộ bài nào.\
-Hãy bấm \\\"Thêm Bộ Bài Mới\\\" bên dưới để tạo!",
+      AppLanguage.vi: "Chưa có bộ bài nào. Hãy bấm \\\"Thêm Bộ Bài Mới\\\" bên dưới để tạo!",
       AppLanguage.en:
-          "No decks yet.\
-Tap \\\"Add New Deck\\\" below to create one!",
-      AppLanguage.zh: "还没有牌组。\
-点击下方的“添加新牌组”来创建吧！",
-      AppLanguage.ko: "아직 덱이 없습니다.\
-아래의 \\\"새 덱 추가\\\"를 눌러 만들어 보세요!",
-      AppLanguage.ja: "まだデッキがありません。\
-下の「新しいデッキを追加」をタップして作成しましょう！",
+          "No decks yet. Tap \\\"Add New Deck\\\" below to create one!",
+      AppLanguage.zh: "还没有牌组。 点击下方的“添加新牌组”来创建吧！",
+      AppLanguage.ko: "아직 덱이 없습니다. 아래의 \\\"새 덱 추가\\\"를 눌러 만들어 보세요!",
+      AppLanguage.ja: "まだデッキがありません。 下の「新しいデッキを追加」をタップして作成しましょう！",
     },
     'selectDeck.select': {
       AppLanguage.vi: "Chọn",
