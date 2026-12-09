@@ -40,6 +40,7 @@ const _fountainPreviewPages = <_PreviewPage>[
 
 /// Cửa hàng sách tarot đã dịch: bìa thật lớn, thông tin + giá thương lượng,
 /// dải xem trước trang sách thật, 1 nút Đặt yêu cầu mở form tối giản.
+/// Không chip/nhãn phụ chồng chéo; điện thoại xếp 1 cột, desktop cân giữa.
 class BookStoreScreen extends StatefulWidget {
   const BookStoreScreen({super.key});
 
@@ -48,21 +49,21 @@ class BookStoreScreen extends StatefulWidget {
 }
 
 class _BookStoreScreenState extends State<BookStoreScreen> {
-  late Future<List<Map<String, dynamic>>> _booksFuture;
+  late Future<List<dynamic>> _future;
   String? _openBookId;
 
   @override
   void initState() {
     super.initState();
-    _booksFuture = _loadBooks();
+    _future = _load();
   }
 
-  Future<List<Map<String, dynamic>>> _loadBooks() {
-    final token = context.read<AuthProvider>().sessionToken ?? '';
-    return TarotdeskApiService().listStoreBooks(token);
+  Future<List<dynamic>> _load() {
+    final token = context.read<AuthProvider>().sessionToken;
+    return TarotdeskApiService().fetchStoreBooks(sessionToken: token);
   }
 
-  void _reload() => setState(() => _booksFuture = _loadBooks());
+  void _retry() => setState(() => _future = _load());
 
   bool _isFountain(Map<String, dynamic> book) =>
       '${book['title'] ?? ''}'.toLowerCase().contains('fountain');
@@ -72,28 +73,6 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     // trong D1 còn trống hoặc đang trỏ ảnh cũ (lá Fool).
     if (_isFountain(book)) return fountainBookCoverUrl;
     return '${book['cover_url'] ?? ''}'.trim();
-  }
-
-  String _priceLabel(Map<String, dynamic> book) {
-    final price = book['price_vnd'];
-    final value = price is num ? price : num.tryParse('$price') ?? 0;
-    if (value <= 0) return 'Giá thương lượng';
-    final text = value.toInt().toString().replaceAllMapped(
-          RegExp(r'(\d)(?=(\d{3})+$)'),
-          (m) => '${m[1]}.',
-        );
-    return '$textđ';
-  }
-
-  String _formatLabel(Object? format) {
-    switch ('$format') {
-      case 'pdf':
-        return 'Bản PDF';
-      case 'physical':
-        return 'Sách in vật lý';
-      default:
-        return 'Bản số';
-    }
   }
 
   void _openPreview(List<_PreviewPage> pages, int initialIndex) {
@@ -330,14 +309,20 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     );
   }
 
-  Widget _bookCard(BuildContext context, Map<String, dynamic> book) {
+  Widget _bookCard(
+    BuildContext context,
+    SettingsProvider settings,
+    Map<String, dynamic> book,
+  ) {
     final theme = Theme.of(context);
     final id = '${book['id'] ?? ''}';
     final open = _openBookId == id;
     final title = '${book['title'] ?? ''}';
     final author = '${book['author'] ?? ''}'.trim();
-    final translator = '${book['translator'] ?? ''}'.trim();
+    final translator = '${book['translator_name'] ?? ''}'.trim();
     final description = '${book['description'] ?? ''}'.trim();
+    final formatLabel = '${book['format_label'] ?? ''}'.trim();
+    String t(String key) => StoreStrings.of(settings, key);
     final details = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -350,23 +335,25 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
         ),
         if (author.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Text('Tác giả: $author', softWrap: true),
+          Text('${t('store.author')}: $author', softWrap: true),
         ],
         if (translator.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text('Dịch giả: $translator', softWrap: true),
+          Text('${t('store.translator')}: $translator', softWrap: true),
         ],
         const SizedBox(height: 10),
         Text(
-          _priceLabel(book),
+          storePriceLabel(settings, book),
           style: theme.textTheme.titleMedium?.copyWith(
             color: theme.colorScheme.primary,
             fontWeight: FontWeight.w700,
           ),
           softWrap: true,
         ),
-        const SizedBox(height: 4),
-        Text(_formatLabel(book['format']), softWrap: true),
+        if (formatLabel.isNotEmpty) ...[
+          const SizedBox(height: 4),
+          Text(formatLabel, softWrap: true),
+        ],
         if (description.isNotEmpty) ...[
           const SizedBox(height: 10),
           Text(description, softWrap: true),
@@ -409,15 +396,18 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(52),
                   ),
-                  child: Text(open ? 'Thu gọn' : 'Đặt yêu cầu'),
+                  child: Text(open ? 'Thu gọn' : t('store.orderButton')),
                 ),
                 if (open) ...[
                   const SizedBox(height: 16),
                   SimpleRequestForm(
                     requestType: 'store_order',
                     bookId: id.isEmpty ? null : id,
-                    placeholder: 'Ghi yêu cầu đặt sách của bạn…',
-                    submitLabel: 'Gửi',
+                    hint: t('store.orderPlaceholder'),
+                    submitLabel: t('store.sendOrder'),
+                    sentTitle: t('store.sentTitle'),
+                    sentBody: t('store.sentBody'),
+                    closeLabel: t('store.close'),
                   ),
                 ],
               ],
@@ -430,13 +420,13 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final language = context.watch<SettingsProvider>().language;
-    final strings = StoreStrings.of(language);
+    final settings = context.watch<SettingsProvider>();
+    String t(String key) => StoreStrings.of(settings, key);
     return Scaffold(
-      appBar: AppBar(title: Text(strings.title)),
+      appBar: AppBar(title: Text(t('store.title'))),
       body: SafeArea(
-        child: FutureBuilder<List<Map<String, dynamic>>>(
-          future: _booksFuture,
+        child: FutureBuilder<List<dynamic>>(
+          future: _future,
           builder: (context, snapshot) {
             if (snapshot.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
@@ -450,17 +440,17 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'Chưa tải được danh sách sách. Kiểm tra kết nối rồi thử lại.',
+                        t('store.loadError'),
                         textAlign: TextAlign.center,
                         softWrap: true,
                       ),
                       const SizedBox(height: 16),
                       FilledButton(
-                        onPressed: _reload,
+                        onPressed: _retry,
                         style: FilledButton.styleFrom(
                           minimumSize: const Size.fromHeight(52),
                         ),
-                        child: const Text('Thử lại'),
+                        child: Text(t('store.retry')),
                       ),
                     ],
                   ),
@@ -469,13 +459,10 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
             }
             final books = snapshot.data ?? const [];
             if (books.isEmpty) {
-              return const Center(
+              return Center(
                 child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    'Chưa có sách nào trong cửa hàng.',
-                    textAlign: TextAlign.center,
-                  ),
+                  padding: const EdgeInsets.all(24),
+                  child: Text(t('store.empty'), textAlign: TextAlign.center),
                 ),
               );
             }
@@ -487,7 +474,12 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final book in books) _bookCard(context, book),
+                      for (final raw in books)
+                        _bookCard(
+                          context,
+                          settings,
+                          Map<String, dynamic>.from(raw as Map),
+                        ),
                     ],
                   ),
                 ),
@@ -502,99 +494,71 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
 
 /// Chuỗi hiển thị shop + form theo ngôn ngữ. Dùng chung cho Admin.
 class StoreStrings {
-  const StoreStrings({
-    required this.title,
-    required this.headline,
-    required this.intro,
-    required this.orderButton,
-    required this.orderPlaceholder,
-    required this.sendOrder,
-    required this.sentTitle,
-    required this.sentBody,
-    required this.close,
-    required this.empty,
-    required this.loadError,
-    required this.retry,
-    required this.negotiable,
-    required this.author,
-    required this.translator,
-  });
+  const StoreStrings._();
 
-  final String title;
-  final String headline;
-  final String intro;
-  final String orderButton;
-  final String orderPlaceholder;
-  final String sendOrder;
-  final String sentTitle;
-  final String sentBody;
-  final String close;
-  final String empty;
-  final String loadError;
-  final String retry;
-  final String negotiable;
-  final String author;
-  final String translator;
+  static const _vi = <String, String>{
+    'store.title': 'Cửa hàng sách tarot đã dịch',
+    'store.headline': 'Sách tarot do TarotDesk dịch',
+    'store.intro':
+        'Xem các bản dịch bên dưới và đặt yêu cầu. Giá thương lượng; để lại yêu cầu, đội sẽ liên hệ lại với bạn.',
+    'store.orderButton': 'Đặt yêu cầu',
+    'store.orderPlaceholder': 'Ghi yêu cầu đặt sách của bạn…',
+    'store.sendOrder': 'Gửi',
+    'store.sentTitle': 'Đã gửi yêu cầu',
+    'store.sentBody': 'Đội đã nhận yêu cầu và sẽ liên hệ lại sớm.',
+    'store.close': 'Đóng',
+    'store.empty': 'Chưa có sách nào trong cửa hàng.',
+    'store.loadError': 'Chưa tải được danh sách sách. Kiểm tra kết nối rồi thử lại.',
+    'store.retry': 'Thử lại',
+    'store.negotiable': 'Giá thương lượng',
+    'store.author': 'Tác giả',
+    'store.translator': 'Dịch giả',
+  };
 
-  static StoreStrings of(String language) {
-    switch (language) {
-      case 'en':
-        return const StoreStrings(
-          title: 'Translated tarot book store',
-          headline: 'Tarot books translated by TarotDesk',
-          intro:
-              'Browse the translated editions below and place a request. Prices are negotiable; leave your request and we will get back to you.',
-          orderButton: 'Place a request',
-          orderPlaceholder: 'Write your book request here…',
-          sendOrder: 'Send',
-          sentTitle: 'Request sent',
-          sentBody: 'We received your request and will contact you soon.',
-          close: 'Close',
-          empty: 'No books in the store yet.',
-          loadError: 'Could not load the book list.',
-          retry: 'Retry',
-          negotiable: 'Negotiable price',
-          author: 'Author',
-          translator: 'Translator',
-        );
-      case 'zh':
-        return const StoreStrings(
-          title: '已译塔罗书店',
-          headline: 'TarotDesk 翻译的塔罗书籍',
-          intro: '浏览下方译本并提交需求。价格可商议，留下需求后我们会联系你。',
-          orderButton: '提交需求',
-          orderPlaceholder: '写下你的购书需求…',
-          sendOrder: '发送',
-          sentTitle: '需求已发送',
-          sentBody: '我们已收到你的需求，会尽快联系你。',
-          close: '关闭',
-          empty: '书店暂无书籍。',
-          loadError: '无法加载书籍列表。',
-          retry: '重试',
-          negotiable: '价格可商议',
-          author: '作者',
-          translator: '译者',
-        );
-      default:
-        return const StoreStrings(
-          title: 'Cửa hàng sách tarot đã dịch',
-          headline: 'Sách tarot do TarotDesk dịch',
-          intro:
-              'Xem các bản dịch bên dưới và đặt yêu cầu. Giá thương lượng; để lại yêu cầu, đội sẽ liên hệ lại với bạn.',
-          orderButton: 'Đặt yêu cầu',
-          orderPlaceholder: 'Ghi yêu cầu đặt sách của bạn…',
-          sendOrder: 'Gửi',
-          sentTitle: 'Đã gửi yêu cầu',
-          sentBody: 'Đội đã nhận yêu cầu và sẽ liên hệ lại sớm.',
-          close: 'Đóng',
-          empty: 'Chưa có sách nào trong cửa hàng.',
-          loadError: 'Chưa tải được danh sách sách.',
-          retry: 'Thử lại',
-          negotiable: 'Giá thương lượng',
-          author: 'Tác giả',
-          translator: 'Dịch giả',
-        );
-    }
+  static const _en = <String, String>{
+    'store.title': 'Translated tarot book store',
+    'store.headline': 'Tarot books translated by TarotDesk',
+    'store.intro':
+        'Browse the translated editions below and place a request. Prices are negotiable; leave your request and we will get back to you.',
+    'store.orderButton': 'Place a request',
+    'store.orderPlaceholder': 'Write your book request here…',
+    'store.sendOrder': 'Send',
+    'store.sentTitle': 'Request sent',
+    'store.sentBody': 'We received your request and will contact you soon.',
+    'store.close': 'Close',
+    'store.empty': 'No books in the store yet.',
+    'store.loadError': 'Could not load the book list.',
+    'store.retry': 'Retry',
+    'store.negotiable': 'Negotiable price',
+    'store.author': 'Author',
+    'store.translator': 'Translator',
+  };
+
+  static const _zh = <String, String>{
+    'store.title': '已译塔罗书店',
+    'store.headline': 'TarotDesk 翻译的塔罗书籍',
+    'store.intro': '浏览下方译本并提交需求。价格可商议，留下需求后我们会联系你。',
+    'store.orderButton': '提交需求',
+    'store.orderPlaceholder': '写下你的购书需求…',
+    'store.sendOrder': '发送',
+    'store.sentTitle': '需求已发送',
+    'store.sentBody': '我们已收到你的需求，会尽快联系你。',
+    'store.close': '关闭',
+    'store.empty': '书店暂无书籍。',
+    'store.loadError': '无法加载书籍列表。',
+    'store.retry': '重试',
+    'store.negotiable': '价格可商议',
+    'store.author': '作者',
+    'store.translator': '译者',
+  };
+
+  static String of(SettingsProvider settings, String key) {
+    final table = switch (settings.language) {
+      'en' => _en,
+      'zh' => _zh,
+      _ => _vi,
+    };
+    return table[key] ?? _vi[key] ?? key;
   }
 }
 
@@ -607,6 +571,23 @@ String formatStorePrice(Object? value) {
         (m) => '${m[1]}.',
       );
   return '$textđ';
+}
+
+/// Nhãn giá hiển thị: ưu tiên price_label từ backend, không có thì
+/// định dạng price_vnd; cả hai trống/0 thì hiện giá thương lượng.
+String storePriceLabel(SettingsProvider settings, Map<String, dynamic> book) {
+  final label = '${book['price_label'] ?? ''}'.trim();
+  if (label.isNotEmpty) return label;
+  final price = book['price_vnd'];
+  final value = price is num ? price : num.tryParse('$price') ?? 0;
+  if (value <= 0) return StoreStrings.of(settings, 'store.negotiable');
+  return formatStorePrice(value);
+}
+
+/// Số nguyên từ dữ liệu backend (num hoặc chuỗi), mặc định 0.
+int storeNumber(Object? value) {
+  if (value is num) return value.toInt();
+  return int.tryParse('$value') ?? 0;
 }
 
 /// Nhãn định dạng sách dùng chung cho Admin.
