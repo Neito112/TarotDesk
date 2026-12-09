@@ -110,7 +110,7 @@ class _SimpleRequestFormState extends State<SimpleRequestForm> {
         _sending = false;
         _sent = true;
       });
-    } on ApiException catch (e) {
+    } on TarotdeskApiException catch (e) {
       if (!mounted) return;
       setState(() {
         _sending = false;
