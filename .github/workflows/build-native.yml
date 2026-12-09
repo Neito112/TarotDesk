@@ -42,6 +42,11 @@ jobs:
           if 'android.permission.REQUEST_INSTALL_PACKAGES' not in s:
             s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application', 1)
           p.write_text(s)
+          g = Path('android/app/build.gradle.kts')
+          if g.exists():
+              t = g.read_text()
+              t = t.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
+              g.write_text(t)
           PY
       - name: Install dependencies
         working-directory: tarot_desk_flutter
