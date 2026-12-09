@@ -38,3 +38,6 @@ flutter:
     - assets/i18n/
 shaders:
   - lib/presentation/widgets/shaders/mist.frag
+
+dependency_overrides:
+  flutter_plugin_android_lifecycle: 2.0.17
