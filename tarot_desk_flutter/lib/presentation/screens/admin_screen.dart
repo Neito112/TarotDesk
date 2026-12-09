@@ -515,7 +515,8 @@ class _AdminScreenState extends State<AdminScreen> {
           'price_vnd': storeNumber(book, ['price_vnd', 'price']),
           'stock': storeNumber(book, ['stock', 'inventory']),
           'cover_url': storeField(book, ['cover_url', 'cover']),
-          'preview_url': storeField(book, ['preview_url', 'preview']),
+          'preview_url': storeField(book, ['preview_url', 'sample_url']),
+          'sample_url': storeField(book, ['sample_url', 'preview_url']),
           'description': storeField(book, ['description']),
           'visible': visible,
           'is_visible': visible,
@@ -1502,7 +1503,7 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
     _cover =
         TextEditingController(text: storeField(book, ['cover_url', 'cover']));
     _preview = TextEditingController(
-        text: storeField(book, ['preview_url', 'preview']));
+        text: storeField(book, ['preview_url', 'sample_url']));
     _description =
         TextEditingController(text: storeField(book, ['description']));
     _visible = widget.book == null ? true : storeVisible(book);
@@ -1542,6 +1543,7 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
           'stock': int.tryParse(_stock.text.trim()) ?? 0,
           'cover_url': _cover.text.trim(),
           'preview_url': _preview.text.trim(),
+          'sample_url': _preview.text.trim(),
           'description': _description.text.trim(),
           'visible': _visible,
           'is_visible': _visible,
@@ -1586,6 +1588,7 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
     }
 
     return AlertDialog(
+      backgroundColor: settings.currentThemeData.backgroundColor,
       title: Text(widget.book == null
           ? tr('store.addBook')
           : tr('store.editBook')),
