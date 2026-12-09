@@ -14,7 +14,7 @@ class SimpleRequestForm extends StatefulWidget {
   const SimpleRequestForm({
     super.key,
     required this.requestType,
-    required this.hint,
+    required this.placeholder,
     this.bookId,
     this.submitLabel = 'Gửi',
     this.sentTitle = 'Đã gửi yêu cầu',
@@ -24,7 +24,7 @@ class SimpleRequestForm extends StatefulWidget {
 
   /// 'translation' | 'physical_design' | 'store_order'
   final String requestType;
-  final String hint;
+  final String placeholder;
   final String? bookId;
   final String submitLabel;
   final String sentTitle;
@@ -165,7 +165,7 @@ class _SimpleRequestFormState extends State<SimpleRequestForm> {
           maxLines: 9,
           textInputAction: TextInputAction.newline,
           decoration: InputDecoration(
-            hintText: widget.hint,
+            hintText: widget.placeholder,
             alignLabelWithHint: true,
             border: const OutlineInputBorder(),
           ),
