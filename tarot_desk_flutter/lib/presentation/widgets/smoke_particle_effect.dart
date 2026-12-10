@@ -13,12 +13,12 @@ import 'package:flutter/material.dart';
 /// khong phai sua gi.
 class SmokeParticleEffect extends StatefulWidget {
   final Widget child;
-  final bool enableSmoke;
+  final bool enableSmoke; final double intensity;
 
   const SmokeParticleEffect({
     Key? key,
     required this.child,
-    this.enableSmoke = true,
+    this.enableSmoke = true, this.intensity = 1.0,
   }) : super(key: key);
 
   @override
@@ -70,8 +70,8 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
         
         return CustomPaint(
           foregroundPainter: program == null
-              ? _MistFallbackPainter(time)
-          : _MistShaderPainter(program, time),
+              ? _MistFallbackPainter(time, widget.intensity)
+          : _MistShaderPainter(program, time, widget.intensity),
       child: child,
         );
       },
@@ -81,9 +81,9 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
 }
 
 class _MistShaderPainter extends CustomPainter {
-  _MistShaderPainter(this.program, this.time);
+  _MistShaderPainter(this.program, this.time, this.intensity);
 
-  final ui.FragmentProgram program;
+  final ui.FragmentProgram program; final double intensity;
   final double time;
 
     @override
@@ -92,7 +92,7 @@ class _MistShaderPainter extends CustomPainter {
     final shader = program.fragmentShader();
     shader.setFloat(0, time);
     shader.setFloat(1, size.width);
-    shader.setFloat(2, size.height);
+    shader.setFloat(2, size.height); shader.setFloat(3, intensity);
     canvas.drawRect(
       Offset.zero & size,
       Paint()..shader = shader,
@@ -101,11 +101,11 @@ class _MistShaderPainter extends CustomPainter {
 
     @override
   bool shouldRepaint(covariant _MistShaderPainter oldDelegate) =>
-      oldDelegate.time != time;
+      oldDelegate.time != time || oldDelegate.intensity != intensity;
 }
 
-class _MistFallbackPainter extends CustomPainter {
-  _MistFallbackPainter(this.time);
+class _MistFallbackPainter extends CustomPainter { final double intensity;
+  _MistFallbackPainter(this.time, this.intensity);
 
   final double time;
 
@@ -126,7 +126,7 @@ class _MistFallbackPainter extends CustomPainter {
       final paint = Paint()
         ..shader = RadialGradient(
         colors: [
-          Color.fromRGBO(200, 205, 235, opacity),
+          Color.fromRGBO(200, 205, 235, opacity * intensity),
           Color.fromRGBO(200, 205,  235, 0),
         ],
         ).createShader(Rect.fromCircle(center: center, radius: radius));
@@ -136,10 +136,10 @@ class _MistFallbackPainter extends CustomPainter {
     @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    _blob(canvas, size, 0.22, 0.80, 0.55, 0.07, 0.0);
-    _blob(canvas, size, 0.68, 0.88, 0.62, 0.08, 2.0);
-    _blob(canvas, size, 0.45, 0.55, 0.50, 0.05, 4.0);
-    _blob(canvas, size, 0.88, 0.35, 0.45, 0.05, 1.0);
+    _blob(canvas, size, 0.22, 0.80, 0.55, 0.22, 0.0);
+    _blob(canvas, size, 0.68, 0.88, 0.62, 0.25, 2.0);
+    _blob(canvas, size, 0.45, 0.55, 0.50, 0.18, 4.0);
+    _blob(canvas, size, 0.88, 0.35, 0.45, 0.18, 1.0);
   }
 
     @override

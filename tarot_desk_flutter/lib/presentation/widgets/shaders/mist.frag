@@ -5,7 +5,7 @@
 
 uniform float uTime;
 uniform float uResX;
-uniform float uResY;
+uniform float uResY; uniform float uIntensity;
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -40,7 +40,7 @@ float hash(vec2 p) {
                       vec2 p = uv;
                       p.x *= uResX / uResY;
                       // Chuyen dong CHAM: thoi gian nhan 0.02.
-                      float t = uTime * 0.02;
+                      float t = uTime * 0.05;
                       // Domain-warp nhe: 2 lan fbm lam vet khoi uon luon.
                       vec2 q = vec2(
                       fbm(p * 1.6 + vec2(t * 0.6, 0.0)),
@@ -49,9 +49,9 @@ float hash(vec2 p) {
                       float f = fbm(p * 1.6 + q * 0.9 + vec2(t * 0.35, -t * 0.15));
                       // Dam o duoi (y tang xuong duoi nen uv.y = 1 o day), nhat dan len tren.
                       float vertical = uv.y;
-                      float mist = smoothstep(0.30, 0.75, f) * (0.35 + 0.65 * vertical);
+                      float f2 = fbm(p * 2.7 - q * 0.7 + vec2(-t * 0.5, t * 0.3)); float mist = (smoothstep(0.22, 0.78, f) * 0.85 + smoothstep(0.26, 0.82, f2) * 0.55) * (0.62 + 0.48 * vertical);
                       // Mau oai huong nhat, do mo tong thap.
                       vec3 col = vec3(0.78, 0.80, 0.92);
-                      float alpha = mist * 0.20;
+                      float alpha = clamp(mist * 0.42, 0.0, 0.48) * uIntensity;
                       return vec4(col, alpha);
                       }

@@ -20,7 +20,7 @@ jobs:
           channel: stable
       - run: flutter pub get
         working-directory: tarot_desk_flutter
-      - run: flutter test test/update_service_test.dart
+      - run: flutter test
         working-directory: tarot_desk_flutter
       - run: flutter build web --release --base-href /TarotDesk/
         working-directory: tarot_desk_flutter
