@@ -294,17 +294,16 @@ class SettingsScreen extends StatelessWidget {
         var doneBefore = 0;
         for (var d = 0; d < deckCardsList.length; d++) {
           final cards = deckCardsList[d];
-          await translation.warmCache(
+          unawaited(translation.warmCache( /* background: only missing meanings */
             cards,
             deckName: deckNames[d],
             targetLang: targetLang.code,
             onProgress: (doneStrings, _) {
               // Mỗi lá = 2 chuỗi (tên + ý nghĩa), lô 20 chuỗi
               // luôn khớp ranh giới lá nên chia 2 là chính xác.
-              doneCards.value = doneBefore + doneStrings /* 1 meaning string per card; names never translated */;
+              if (dialogOpen) doneCards.value = doneBefore + doneStrings /* 1 meaning string per card; names never translated */;
             },
-          );
-          doneBefore += cards.length;
+          )); doneBefore += cards.length;
           // Đảm bảo tiến độ không kẹt nếu warmCache về sớm.
           doneCards.value = doneBefore;
         }
