@@ -79,7 +79,7 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
   }
 
   void _onRouteChanged() {
-    WidgetsBinding.instance.addPostFrameCallback((_) => _tryFlushPending());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _tryFlushPending());    WidgetsBinding.instance.scheduleFrame();
   }
 
   Future<void> _check() async {
