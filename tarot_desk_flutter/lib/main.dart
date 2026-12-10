@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/tarot_router.dart';
+import 'presentation/widgets/update_prompt_host.dart';
 import 'logic/auth_provider.dart';
 import 'logic/deck_provider.dart';
 import 'logic/reading_provider.dart';
@@ -94,6 +95,14 @@ class TarotDeskApp extends StatelessWidget {
           return MaterialApp.router(
             routerDelegate: _routerDelegate,
             routeInformationParser: _routeParser,
+        builder: (context, child) {
+          return UpdatePromptHost(
+            currentPath: () => _routerDelegate.currentPath,
+            routeChanges: _routerDelegate,
+            blockingRouteDepth: _routerDelegate.blockingRouteDepth,
+            child: child ?? const SizedBox.shrink(),
+          );
+        },
             title: 'TarotDesk - Không Gian Giải Nghĩa Bài Tarot',
             debugShowCheckedModeBanner: false,
             theme: ThemeData(

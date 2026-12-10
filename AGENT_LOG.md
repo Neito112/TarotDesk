@@ -5,7 +5,7 @@
 > first before touching the repo. It is the project's memory; keep it updated
 > when you land a meaningful change.
 >
-> Last updated: 2026-11-22 (main HEAD `026c0a6`, PR #44 merged; V2 permanent translations LIVE and verified).
+> Last updated: 2026-12-10 (update prompts now go through one app-level gate: check at startup and every 45 minutes, queue while a reading/card screen or popup is open, show only on a safe screen).
 > Language note: the app UI is Vietnamese-first (plus EN/ZH/KO/JA). This log
 > is written in English so any agent can read it; Vietnamese proper nouns,
 > user quotes and UI strings are kept verbatim.

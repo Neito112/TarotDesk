@@ -1,4 +1,7 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+import 'package:tarot_desk_flutter/core/update_prompt_gate.dart';
+import 'package:tarot_desk_flutter/presentation/widgets/update_prompt_host.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tarot_desk_flutter/core/update_service.dart';
 
@@ -16,7 +19,315 @@ void main() {
   "windows": {
     "url": "https://example.com/TarotDesk-Windows.zip",
     "sha256": "bbb222"
-  }
+  group('UpdatePromptGate', () {
+    UpdateInfo info(int build) => UpdateInfo(
+          version: '1.0.1',
+          build: build,
+          minBuild: 0,
+          notes: '',
+          androidUrl: 'https://example.com/TarotDesk-Android.apk',
+          windowsUrl: 'https://example.com/TarotDesk-Windows.zip',
+        );
+
+    test('không hiện khi đang trải bài, hiện khi rời về trang chủ', () {
+      final gate = UpdatePromptGate();
+      expect(gate.offer(info(1901), '/reading/new'), isNull);
+      expect(gate.pending?.build, 1901);
+      expect(gate.takePendingIfSafe('/reading/new'), isNull);
+      expect(gate.takePendingIfSafe('/history/detail/abc'), isNull);
+      expect(gate.takePendingIfSafe('/')?.build, 1901);
+      expect(gate.pending, isNull);
+    });
+
+    test('chỉ hiện ở màn an toàn và khi không có hộp thoại đè', () {
+      for (final path in [
+        '/reading/new',
+        '/history/detail/1',
+        '/deck/detail/1/view',
+        '/deck/edit-card/1/2',
+        '/man-la',
+      ]) {
+        expect(UpdatePromptGate.isSafeRoute(path), isFalse, reason: path);
+      }
+      for (final path in ['/', '/deck', '/history', '/book', '/settings']) {
+        expect(UpdatePromptGate.isSafeRoute(path), isTrue, reason: path);
+      }
+      final gate = UpdatePromptGate();
+      expect(
+        gate.offer(info(1901), '/', hasBlockingRouteOnTop: true),
+        isNull,
+      );
+      expect(
+        gate.takePendingIfSafe('/', hasBlockingRouteOnTop: true),
+        isNull,
+      );
+      expect(gate.takePendingIfSafe('/settings')?.build, 1901);
+    });
+
+    test('đã hiện một bản thì không nhắc lại trong cùng phiên', () {
+      final gate = UpdatePromptGate();
+      final first = gate.offer(info(1901), '/');
+      expect(first?.build, 1901);
+      gate.markShowing(first!);
+      gate.markClosed();
+      expect(gate.offer(info(1901), '/'), isNull);
+      expect(gate.offer(info(1902), '/')?.build, 1902);
+    });
+
+    test('kiểm tra định kỳ mỗi 45 phút', () {
+      expect(
+        UpdatePromptGate().checkInterval,
+        const Duration(minutes: 45),
+      );
+    });
+  });
+
+  group('UpdatePromptHost', () {
+    UpdateInfo info() => const UpdateInfo(
+          version: '1.0.1',
+          build: 1901,
+          minBuild: 0,
+          notes: 'Bản thử nghiệm',
+          androidUrl: 'https://example.com/TarotDesk-Android.apk',
+          windowsUrl: 'https://example.com/TarotDesk-Windows.zip',
+        );
+
+    for (final width in [360.0, 390.0]) {
+      testWidgets(
+        'bản mới lúc trải bài không hiện, rời màn hiện vừa $width px',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final path = ValueNotifier<String>('/reading/new');
+          addTearDown(path.dispose);
+          var checks = 0;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: UpdatePromptHost(
+                currentPath: () => path.value,
+                routeChanges: path,
+                gate: UpdatePromptGate(
+                  startupDelay: const Duration(milliseconds: 10),
+                ),
+                checker: () async {
+                  checks++;
+                  return info();
+                },
+                child: const Scaffold(body: Text('Màn trải bài')),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.pump();
+          expect(checks, 1);
+          expect(find.text('Có bản mới'), findsNothing);
+
+          path.value = '/';
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.text('Có bản mới'), findsOneWidget);
+          final rect = tester.getRect(find.byType(AlertDialog));
+          expect(rect.width, lessThanOrEqualTo(width - 32));
+          expect(rect.center.dx, closeTo(width / 2, 1));
+          expect(rect.left, greaterThanOrEqualTo(16));
+          expect(rect.right, lessThanOrEqualTo(width - 16));
+
+          await tester.tap(find.text('Để sau'));
+          await tester.pumpAndSettle();
+          expect(find.text('Có bản mới'), findsNothing);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
+
+    testWidgets('kiểm tra lại định kỳ khi app đang mở', (tester) async {
+      final path = ValueNotifier<String>('/reading/new');
+      addTearDown(path.dispose);
+      var checks = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UpdatePromptHost(
+            currentPath: () => path.value,
+            routeChanges: path,
+            gate: UpdatePromptGate(
+              startupDelay: const Duration(milliseconds: 10),
+              checkInterval: const Duration(milliseconds: 50),
+            ),
+            checker: () async {
+              checks++;
+              return info();
+            },
+            child: const Scaffold(body: Text('Màn trải bài')),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 130));
+      await tester.pump();
+      expect(checks, greaterThanOrEqualTo(3));
+      expect(find.text('Có bản mới'), findsNothing);
+      path.value = '/settings';
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Có bản mới'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
+}
+group('UpdatePromptGate', () {
+    UpdateInfo info(int build) => UpdateInfo(
+          version: '1.0.1',
+          build: build,
+          minBuild: 0,
+          notes: '',
+          androidUrl: 'https://example.com/TarotDesk-Android.apk',
+          windowsUrl: 'https://example.com/TarotDesk-Windows.zip',
+        );
+
+    test('không hiện khi đang trải bài, hiện khi rời về trang chủ', () {
+      final gate = UpdatePromptGate();
+      expect(gate.offer(info(1901), '/reading/new'), isNull);
+      expect(gate.pending?.build, 1901);
+      expect(gate.takePendingIfSafe('/reading/new'), isNull);
+      expect(gate.takePendingIfSafe('/history/detail/abc'), isNull);
+      expect(gate.takePendingIfSafe('/')?.build, 1901);
+      expect(gate.pending, isNull);
+    });
+
+    test('chỉ hiện ở màn an toàn và khi không có hộp thoại đè', () {
+      for (final path in [
+        '/reading/new',
+        '/history/detail/1',
+        '/deck/detail/1/view',
+        '/deck/edit-card/1/2',
+        '/man-la',
+      ]) {
+        expect(UpdatePromptGate.isSafeRoute(path), isFalse, reason: path);
+      }
+      for (final path in ['/', '/deck', '/history', '/book', '/settings']) {
+        expect(UpdatePromptGate.isSafeRoute(path), isTrue, reason: path);
+      }
+      final gate = UpdatePromptGate();
+      expect(
+        gate.offer(info(1901), '/', hasBlockingRouteOnTop: true),
+        isNull,
+      );
+      expect(
+        gate.takePendingIfSafe('/', hasBlockingRouteOnTop: true),
+        isNull,
+      );
+      expect(gate.takePendingIfSafe('/settings')?.build, 1901);
+    });
+
+    test('đã hiện một bản thì không nhắc lại trong cùng phiên', () {
+      final gate = UpdatePromptGate();
+      final first = gate.offer(info(1901), '/');
+      expect(first?.build, 1901);
+      gate.markShowing(first!);
+      gate.markClosed();
+      expect(gate.offer(info(1901), '/'), isNull);
+      expect(gate.offer(info(1902), '/')?.build, 1902);
+    });
+
+    test('kiểm tra định kỳ mỗi 45 phút', () {
+      expect(
+        UpdatePromptGate().checkInterval,
+        const Duration(minutes: 45),
+      );
+    });
+  });
+
+  group('UpdatePromptHost', () {
+    UpdateInfo info() => const UpdateInfo(
+          version: '1.0.1',
+          build: 1901,
+          minBuild: 0,
+          notes: 'Bản thử nghiệm',
+          androidUrl: 'https://example.com/TarotDesk-Android.apk',
+          windowsUrl: 'https://example.com/TarotDesk-Windows.zip',
+        );
+
+    for (final width in [360.0, 390.0]) {
+      testWidgets(
+        'bản mới lúc trải bài không hiện, rời màn hiện vừa $width px',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final path = ValueNotifier<String>('/reading/new');
+          addTearDown(path.dispose);
+          var checks = 0;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: UpdatePromptHost(
+                currentPath: () => path.value,
+                routeChanges: path,
+                gate: UpdatePromptGate(
+                  startupDelay: const Duration(milliseconds: 10),
+                ),
+                checker: () async {
+                  checks++;
+                  return info();
+                },
+                child: const Scaffold(body: Text('Màn trải bài')),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.pump();
+          expect(checks, 1);
+          expect(find.text('Có bản mới'), findsNothing);
+
+          path.value = '/';
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.text('Có bản mới'), findsOneWidget);
+          final rect = tester.getRect(find.byType(AlertDialog));
+          expect(rect.width, lessThanOrEqualTo(width - 32));
+          expect(rect.center.dx, closeTo(width / 2, 1));
+          expect(rect.left, greaterThanOrEqualTo(16));
+          expect(rect.right, lessThanOrEqualTo(width - 16));
+
+          await tester.tap(find.text('Để sau'));
+          await tester.pumpAndSettle();
+          expect(find.text('Có bản mới'), findsNothing);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
+
+    testWidgets('kiểm tra lại định kỳ khi app đang mở', (tester) async {
+      final path = ValueNotifier<String>('/reading/new');
+      addTearDown(path.dispose);
+      var checks = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UpdatePromptHost(
+            currentPath: () => path.value,
+            routeChanges: path,
+            gate: UpdatePromptGate(
+              startupDelay: const Duration(milliseconds: 10),
+              checkInterval: const Duration(milliseconds: 50),
+            ),
+            checker: () async {
+              checks++;
+              return info();
+            },
+            child: const Scaffold(body: Text('Màn trải bài')),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 130));
+      await tester.pump();
+      expect(checks, greaterThanOrEqualTo(3));
+      expect(find.text('Có bản mới'), findsNothing);
+      path.value = '/settings';
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Có bản mới'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
+  });
 }
 ''';
 
@@ -111,5 +422,159 @@ void main() {
   test('bản web không kiểm tra cập nhật', () async {
     expect(await checkForUpdate(currentBuild: 201, isWeb: true), isNull);
     expect(await checkForUpdate(currentBuild: 0, isWeb: false), isNull);
+  });
+group('UpdatePromptGate', () {
+    UpdateInfo info(int build) => UpdateInfo(
+          version: '1.0.1',
+          build: build,
+          minBuild: 0,
+          notes: '',
+          androidUrl: 'https://example.com/TarotDesk-Android.apk',
+          windowsUrl: 'https://example.com/TarotDesk-Windows.zip',
+        );
+
+    test('không hiện khi đang trải bài, hiện khi rời về trang chủ', () {
+      final gate = UpdatePromptGate();
+      expect(gate.offer(info(1901), '/reading/new'), isNull);
+      expect(gate.pending?.build, 1901);
+      expect(gate.takePendingIfSafe('/reading/new'), isNull);
+      expect(gate.takePendingIfSafe('/history/detail/abc'), isNull);
+      expect(gate.takePendingIfSafe('/')?.build, 1901);
+      expect(gate.pending, isNull);
+    });
+
+    test('chỉ hiện ở màn an toàn và khi không có hộp thoại đè', () {
+      for (final path in [
+        '/reading/new',
+        '/history/detail/1',
+        '/deck/detail/1/view',
+        '/deck/edit-card/1/2',
+        '/man-la',
+      ]) {
+        expect(UpdatePromptGate.isSafeRoute(path), isFalse, reason: path);
+      }
+      for (final path in ['/', '/deck', '/history', '/book', '/settings']) {
+        expect(UpdatePromptGate.isSafeRoute(path), isTrue, reason: path);
+      }
+      final gate = UpdatePromptGate();
+      expect(
+        gate.offer(info(1901), '/', hasBlockingRouteOnTop: true),
+        isNull,
+      );
+      expect(
+        gate.takePendingIfSafe('/', hasBlockingRouteOnTop: true),
+        isNull,
+      );
+      expect(gate.takePendingIfSafe('/settings')?.build, 1901);
+    });
+
+    test('đã hiện một bản thì không nhắc lại trong cùng phiên', () {
+      final gate = UpdatePromptGate();
+      final first = gate.offer(info(1901), '/');
+      expect(first?.build, 1901);
+      gate.markShowing(first!);
+      gate.markClosed();
+      expect(gate.offer(info(1901), '/'), isNull);
+      expect(gate.offer(info(1902), '/')?.build, 1902);
+    });
+
+    test('kiểm tra định kỳ mỗi 45 phút', () {
+      expect(
+        UpdatePromptGate().checkInterval,
+        const Duration(minutes: 45),
+      );
+    });
+  });
+
+  group('UpdatePromptHost', () {
+    UpdateInfo info() => const UpdateInfo(
+          version: '1.0.1',
+          build: 1901,
+          minBuild: 0,
+          notes: 'Bản thử nghiệm',
+          androidUrl: 'https://example.com/TarotDesk-Android.apk',
+          windowsUrl: 'https://example.com/TarotDesk-Windows.zip',
+        );
+
+    for (final width in [360.0, 390.0]) {
+      testWidgets(
+        'bản mới lúc trải bài không hiện, rời màn hiện vừa $width px',
+        (tester) async {
+          tester.view.physicalSize = Size(width, 800);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final path = ValueNotifier<String>('/reading/new');
+          addTearDown(path.dispose);
+          var checks = 0;
+          await tester.pumpWidget(
+            MaterialApp(
+              home: UpdatePromptHost(
+                currentPath: () => path.value,
+                routeChanges: path,
+                gate: UpdatePromptGate(
+                  startupDelay: const Duration(milliseconds: 10),
+                ),
+                checker: () async {
+                  checks++;
+                  return info();
+                },
+                child: const Scaffold(body: Text('Màn trải bài')),
+              ),
+            ),
+          );
+          await tester.pump(const Duration(milliseconds: 20));
+          await tester.pump();
+          expect(checks, 1);
+          expect(find.text('Có bản mới'), findsNothing);
+
+          path.value = '/';
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 300));
+          expect(find.text('Có bản mới'), findsOneWidget);
+          final rect = tester.getRect(find.byType(AlertDialog));
+          expect(rect.width, lessThanOrEqualTo(width - 32));
+          expect(rect.center.dx, closeTo(width / 2, 1));
+          expect(rect.left, greaterThanOrEqualTo(16));
+          expect(rect.right, lessThanOrEqualTo(width - 16));
+
+          await tester.tap(find.text('Để sau'));
+          await tester.pumpAndSettle();
+          expect(find.text('Có bản mới'), findsNothing);
+          await tester.pumpWidget(const SizedBox());
+        },
+      );
+    }
+
+    testWidgets('kiểm tra lại định kỳ khi app đang mở', (tester) async {
+      final path = ValueNotifier<String>('/reading/new');
+      addTearDown(path.dispose);
+      var checks = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: UpdatePromptHost(
+            currentPath: () => path.value,
+            routeChanges: path,
+            gate: UpdatePromptGate(
+              startupDelay: const Duration(milliseconds: 10),
+              checkInterval: const Duration(milliseconds: 50),
+            ),
+            checker: () async {
+              checks++;
+              return info();
+            },
+            child: const Scaffold(body: Text('Màn trải bài')),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 130));
+      await tester.pump();
+      expect(checks, greaterThanOrEqualTo(3));
+      expect(find.text('Có bản mới'), findsNothing);
+      path.value = '/settings';
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Có bản mới'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

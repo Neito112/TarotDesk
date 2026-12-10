@@ -11,7 +11,6 @@ import '../../core/guide_dialog.dart';
 import '../../core/guide_view.dart';
 import '../../core/responsive.dart';
 import '../../core/tarot_router_api.dart';
-import '../../core/update_service.dart';
 import '../../data/datasources/preferences_service.dart';
 import '../../data/models/tarot_card.dart';
 import '../../logic/auth_provider.dart';
@@ -57,8 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// của HomeScreen: bật ngay khi [_maybeShowGuidePopup] chạy lần
   /// đầu, dù cờ cài đặt có cho hiện hay không.
   bool _guidePopupShown = false;
-  bool _updateCheckDone = false;
-
+  
   Future<void> _openDownloadLink(String url) async {
     final uri = Uri.parse(url);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -396,193 +394,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Hiện tiến trình tải trong app; tải lỗi hoặc SHA lệch thì báo lỗi,
-  /// không cài. Trả true khi Android đã mở trình cài hệ thống;
-  /// Windows app tự đóng để installer im lặng thay file và mở lại app.
-  Future<bool> _downloadAndInstallUpdate(UpdateInfo info) async {
-    final progress = ValueNotifier<UpdateDownloadProgress?>(null);
-    final errorText = ValueNotifier<String?>(null);
-    var started = false;
-    var succeeded = false;
-
-    Future<void> run(BuildContext dialogContext) async {
-      errorText.value = null;
-      progress.value = null;
-      try {
-        await downloadAndInstallUpdate(
-          info,
-          onProgress: (value) => progress.value = value,
-        );
-        succeeded = true;
-        if (dialogContext.mounted) Navigator.of(dialogContext).pop();
-      } on UpdateInstallException catch (error) {
-        errorText.value = error.message;
-      } catch (error) {
-        errorText.value = 'Không cập nhật được: $error';
-      }
-    }
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) {
-        if (!started) {
-          started = true;
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (dialogContext.mounted) unawaited(run(dialogContext));
-          });
-        }
-        return AlertDialog(
-          title: const Text('Đang cập nhật TarotDesk'),
-          content: ValueListenableBuilder<String?>(
-            valueListenable: errorText,
-            builder: (context, error, _) {
-              if (error != null) {
-                return Text(
-                  '$error\n\nChưa cài bản mới. Bạn có thể thử lại, hoặc đóng để lần mở app sau tự kiểm tra lại.',
-                );
-              }
-              return ValueListenableBuilder<UpdateDownloadProgress?>(
-                valueListenable: progress,
-                builder: (context, value, _) {
-                  final fraction = value?.fraction;
-                  final percent = fraction == null
-                      ? null
-                      : (fraction * 100).round();
-                  final receivedMb = value == null
-                      ? '0.0'
-                      : (value.receivedBytes / 1048576).toStringAsFixed(1);
-                  final totalMb = value?.totalBytes == null
-                      ? null
-                      : (value!.totalBytes! / 1048576).toStringAsFixed(1);
-                  return Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      LinearProgressIndicator(value: fraction),
-                      const SizedBox(height: 12),
-                      Text(
-                        percent == null
-                            ? 'Đang tải trong app… $receivedMb MB'
-                            : 'Đang tải trong app… $percent% ($receivedMb/$totalMb MB)',
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        isWindowsUpdatePlatform
-                            ? 'Tải xong app sẽ kiểm SHA-256, cài im lặng, đóng lại và tự mở lại.'
-                            : 'Tải xong app sẽ kiểm SHA-256 rồi mở trình cài đặt Android để bạn bấm Cài đặt.',
-                      ),
-                    ],
-                  );
-                },
-              );
-            },
-          ),
-          actions: [
-            ValueListenableBuilder<String?>(
-              valueListenable: errorText,
-              builder: (context, error, _) {
-                if (error == null) return const SizedBox.shrink();
-                return Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextButton(
-                      onPressed: () => Navigator.of(dialogContext).pop(),
-                      child: const Text('Đóng'),
-                    ),
-                    FilledButton(
-                      onPressed: () {
-                        unawaited(run(dialogContext));
-                      },
-                      child: const Text('Thử lại'),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ],
-        );
-      },
-    );
-    progress.dispose();
-    errorText.dispose();
-    return succeeded;
-  }
-
-  void _scheduleUpdateCheck() {
-    // Chỉ app native Android/Windows mới tự cập nhật trong app; web bỏ qua.
-    // Không ghi nhớ 'Để sau': lần mở app sau vẫn tự kiểm tra lại.
-    if (!supportsInAppUpdate || _updateCheckDone) return;
-    _updateCheckDone = true;
-    Future<void>.delayed(const Duration(seconds: 3), () async {
-      final info = await checkForUpdate();
-      if (!mounted || info == null) return;
-      final mandatory = info.isMandatoryFor(APP_BUILD);
-      if (!mounted) return;
-      await _showUpdateDialog(info, mandatory: mandatory);
-    });
-  }
-
-  Future<void> _showUpdateDialog(
-    UpdateInfo info, {
-    required bool mandatory,
-  }) async {
-    final url = info.urlForPlatform(Theme.of(context).platform);
-    if (url == null) return;
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: !mandatory,
-      builder: (dialogContext) {
-        final versionText = info.version.isEmpty ? APP_VERSION : info.version;
-        return AlertDialog(
-          title: const Text('Có bản mới'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Phiên bản ' +
-                    versionText +
-                    ' (build ' +
-                    info.build.toString() +
-                    ') đã sẵn sàng. ' +
-                    (isWindowsUpdatePlatform
-                        ? 'App sẽ tự tải trong app, kiểm SHA-256, cài im lặng, đóng lại và tự mở lại sau khi cài xong.'
-                        : 'App sẽ tự tải trong app, kiểm SHA-256 rồi mở trình cài đặt Android để bạn bấm Cài đặt một lần.'),
-              ),
-              if (info.notes.trim().isNotEmpty) ...[
-                const SizedBox(height: 12),
-                Text(info.notes.trim()),
-              ],
-              if (mandatory) ...[
-                const SizedBox(height: 12),
-                const Text(
-                  'Bản hiện tại đã quá cũ, bạn cần cập nhật để tiếp tục.',
-                ),
-              ],
-            ],
-          ),
-          actions: [
-            if (!mandatory)
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: const Text('Để sau'),
-              ),
-            FilledButton(
-              onPressed: () async {
-                final installed = await _downloadAndInstallUpdate(info);
-                if (installed && dialogContext.mounted) {
-                  Navigator.of(dialogContext).pop();
-                }
-              },
-              child: const Text('Cập nhật ngay'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   /// Seed ổn định cho khách (không đăng nhập): một UUID lưu trong
   /// SharedPreferences, tạo một lần duy nhất ở lần chạy đầu tiên và
   /// không bao giờ tạo lại trừ khi người dùng xóa dữ liệu app. Nhờ
@@ -609,7 +420,6 @@ class _HomeScreenState extends State<HomeScreen> {
       context.read<DeckProvider>().fetchDecks();
       context.read<ReadingProvider>().fetchReadingsHistory();
       _maybeShowGuidePopup();
-      _scheduleUpdateCheck();
     });
   }
 

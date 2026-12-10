@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -47,27 +48,45 @@ import '../presentation/screens/settings_screen.dart';
 class _RouteStackObserver extends NavigatorObserver {
   final List<Route<dynamic>> _stack = <Route<dynamic>>[];
 
+  /// Số hộp thoại/bottom sheet/trang phụ đang đè lên màn chính.
+  /// Lớn hơn 0 thì thông báo cập nhật phải xếp hàng chờ.
+  final ValueNotifier<int> blockingRouteDepth = ValueNotifier<int>(0);
+
+  void _syncBlockingRouteDepth() {
+    blockingRouteDepth.value = _stack.where(_isBlockingRoute).length;
+  }
+
+  static bool _isBlockingRoute(Route<dynamic> route) {
+    // Trang của router luôn có tên là đường dẫn; hộp thoại và trang
+    // phụ đẩy bằng Navigator.push thì không.
+    return route is PopupRoute || route.settings.name == null;
+  }
+
   bool get topIsPopup => _stack.isNotEmpty && _stack.last is PopupRoute;
 
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
     _stack.add(route);
+    _syncBlockingRouteDepth();
   }
 
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     _stack.remove(route);
+    _syncBlockingRouteDepth();
   }
 
   @override
   void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) {
     _stack.remove(route);
+    _syncBlockingRouteDepth();
   }
 
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (oldRoute != null) _stack.remove(oldRoute);
     if (newRoute != null) _stack.add(newRoute);
+    _syncBlockingRouteDepth();
   }
 }
 
@@ -117,6 +136,10 @@ class TarotDeskRouterDelegate extends RouterDelegate<String>
   /// Đường dẫn hiện tại (trang trên cùng) — cũng là URL trên
   /// thanh địa chỉ.
   String get currentPath => _stack.isEmpty ? '/' : _stack.last.path;
+
+  /// Số hộp thoại/trang phụ đang đè lên màn chính (cổng cập nhật).
+  ValueListenable<int> get blockingRouteDepth =>
+      _observer.blockingRouteDepth;
 
   @override
   String get currentConfiguration => currentPath;
