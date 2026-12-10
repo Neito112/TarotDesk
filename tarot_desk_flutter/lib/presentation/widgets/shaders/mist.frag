@@ -52,6 +52,6 @@ float hash(vec2 p) {
                       float f2 = fbm(p * 2.7 - q * 0.7 + vec2(-t * 0.5, t * 0.3)); float mist = (smoothstep(0.22, 0.78, f) * 0.85 + smoothstep(0.26, 0.82, f2) * 0.55) * (0.62 + 0.48 * vertical);
                       // Mau oai huong nhat, do mo tong thap.
                       vec3 col = vec3(0.78, 0.80, 0.92);
-                      float alpha = clamp(mist * 0.42, 0.0, 0.48) * uIntensity;
+                      float alpha = clamp(mist * 0.22, 0.0, 0.26) * uIntensity;
                       return vec4(col, alpha);
                       }

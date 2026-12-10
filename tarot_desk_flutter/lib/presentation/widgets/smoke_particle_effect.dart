@@ -136,10 +136,10 @@ class _MistFallbackPainter extends CustomPainter { final double intensity;
     @override
   void paint(Canvas canvas, Size size) {
     if (size.isEmpty) return;
-    _blob(canvas, size, 0.22, 0.80, 0.55, 0.22, 0.0);
-    _blob(canvas, size, 0.68, 0.88, 0.62, 0.25, 2.0);
-    _blob(canvas, size, 0.45, 0.55, 0.50, 0.18, 4.0);
-    _blob(canvas, size, 0.88, 0.35, 0.45, 0.18, 1.0);
+    _blob(canvas, size, 0.22, 0.80, 0.55, 0.13, 0.0);
+    _blob(canvas, size, 0.68, 0.88, 0.62, 0.15, 2.0);
+    _blob(canvas, size, 0.45, 0.55, 0.50, 0.11, 4.0);
+    _blob(canvas, size, 0.88, 0.35, 0.45, 0.11, 1.0);
   }
 
     @override

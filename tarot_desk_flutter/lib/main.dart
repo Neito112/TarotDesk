@@ -100,7 +100,7 @@ class TarotDeskApp extends StatelessWidget {
             currentPath: () => _routerDelegate.currentPath,
             routeChanges: _routerDelegate,
             blockingRouteDepth: _routerDelegate.blockingRouteDepth,
-            child: Stack(children: [child ?? const SizedBox.shrink(), if (settings.userPrefs.enableSmokeParticles) const Positioned.fill(child: IgnorePointer(child: SmokeParticleEffect(intensity: 0.9, child: SizedBox.expand())))]),
+            child: Stack(children: [child ?? const SizedBox.shrink(), if (settings.userPrefs.enableSmokeParticles) const Positioned.fill(child: IgnorePointer(child: SmokeParticleEffect(intensity: 0.6, child: SizedBox.expand())))]),
           );
         },
             title: 'TarotDesk - Không Gian Giải Nghĩa Bài Tarot',
