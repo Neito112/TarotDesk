@@ -301,7 +301,7 @@ class SettingsScreen extends StatelessWidget {
             onProgress: (doneStrings, _) {
               // Mỗi lá = 2 chuỗi (tên + ý nghĩa), lô 20 chuỗi
               // luôn khớp ranh giới lá nên chia 2 là chính xác.
-              doneCards.value = doneBefore + (doneStrings ~/ 2);
+              doneCards.value = doneBefore + doneStrings /* 1 meaning string per card; names never translated */;
             },
           );
           doneBefore += cards.length;
