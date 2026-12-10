@@ -892,7 +892,7 @@ class TranslationService {
       final card = cards[i];
       final cardSource =
           deckSource ?? detectLanguage('${card.name} ${card.meaning}') ?? 'auto';
-      seedText(card.name, name, cardSource);
+      // Card names are proper nouns: never seed a translated name.
       seedText(card.meaning, meaning, cardSource);
     }
   }
@@ -956,7 +956,7 @@ class TranslationService {
     // §65: base deck — seed from the bundled pack first (instant,
     // offline). The server fetch below still runs to fill any gaps
     // (rows newer than the bundle).
-    if (deckKey == kBaseDeckKey) {
+    {
       await _seedBaseBundle(
         cards: cards,
         deckName: deckName,
@@ -966,7 +966,7 @@ class TranslationService {
         seedText: seedText,
       );
     }
-    final stored = await fetchDeckTranslations(
+    if (loaded > 0) return loaded; final stored = await fetchDeckTranslations(
       deckKey: deckKey,
       sharedId: sharedId,
       lang: target,
@@ -985,7 +985,7 @@ class TranslationService {
       final card = cards[row.cardId];
       final cardSource =
           deckSource ?? detectLanguage('${card.name} ${card.meaning}') ?? 'auto';
-      seedText(card.name, row.name, cardSource);
+      // Card names are proper nouns: never seed a translated name.
       seedText(card.meaning, row.meaning, cardSource);
     }
     return loaded;

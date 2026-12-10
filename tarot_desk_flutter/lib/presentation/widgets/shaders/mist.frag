@@ -40,7 +40,7 @@ float hash(vec2 p) {
                       vec2 p = uv;
                       p.x *= uResX / uResY;
                       // Chuyen dong CHAM: thoi gian nhan 0.02.
-                      float t = uTime * 0.05;
+                      float t = uTime * 0.11;
                       // Domain-warp nhe: 2 lan fbm lam vet khoi uon luon.
                       vec2 q = vec2(
                       fbm(p * 1.6 + vec2(t * 0.6, 0.0)),
