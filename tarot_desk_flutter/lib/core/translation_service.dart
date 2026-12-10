@@ -550,11 +550,7 @@ class TranslationService {
         translated: false,
       );
     }
-    final nameResult = await translate(
-      card.name,
-      sourceLang: source,
-      targetLang: target,
-    );
+    // Card names are proper nouns: never translated.
     final meaningResult = await translate(
       card.meaning,
       sourceLang: source,
@@ -562,13 +558,13 @@ class TranslationService {
     );
     return LocalizedCard(
       card: card,
-      name: nameResult.text,
+      name: card.name, // Proper noun: original name, never translated.
       meaning: meaningResult.text,
       sourceLang: meaningResult.sourceLang.isNotEmpty
           ? meaningResult.sourceLang
           : (source ?? kBaseDeckSourceLanguage),
       targetLang: target,
-      translated: nameResult.translated || meaningResult.translated,
+      translated: meaningResult.translated,
     );
   }
 
@@ -603,7 +599,7 @@ class TranslationService {
     // few Worker calls as possible: one call per 20 strings.
     final texts = <String>[];
     for (final card in cards) {
-      texts.add(card.name);
+      // Card names are proper nouns: never warmed/translated.
       texts.add(card.meaning);
     }
     const batchSize = 20;
@@ -872,17 +868,7 @@ class TranslationService {
     if (langs is! Map) return;
     final rows = langs[target];
     if (rows is! Map) return;
-    final nameRow = rows['-1'];
-    if (deckName != null &&
-        nameRow is Map &&
-        nameRow['name'] is String &&
-        (nameRow['name'] as String).isNotEmpty) {
-      seedText(
-        deckName,
-        nameRow['name'] as String,
-        deckSource ?? detectLanguage(deckName) ?? 'auto',
-      );
-    }
+    // Deck names are proper nouns: never seed a translated name.
     for (var i = 0; i < cards.length; i++) {
       final row = rows['$i'];
       if (row is! Map) continue;
@@ -973,13 +959,7 @@ class TranslationService {
     );
     if (stored == null) return loaded;
 
-    if (deckName != null && stored.deckName.isNotEmpty) {
-      seedText(
-        deckName,
-        stored.deckName,
-        deckSource ?? detectLanguage(deckName) ?? 'auto',
-      );
-    }
+    // Deck names are proper nouns: never seed a translated name.
     for (final row in stored.cards) {
       if (row.cardId < 0 || row.cardId >= cards.length) continue;
       final card = cards[row.cardId];
@@ -1027,10 +1007,7 @@ class TranslationService {
         onTimeout: () => 0,
       );
     } catch (_) {
-      return 0;
-    }
-  }
-
+      return preloadDeckTranslations(cards: cards, deckName: deckName, lang: lang); // Guest/shared deck: bundled saved translations, no re-translation. } }
   Future<int> _preloadLocalDeckInner({
     required int? deckId,
     required String deckName,
@@ -1071,6 +1048,4 @@ class TranslationService {
         lang: lang,
       );
     }
-    return 0;
-  }
-}
+    return preloadDeckTranslations(cards: cards, deckName: deckName, lang: lang); // Guest/shared deck: bundled saved translations, no re-translation. } }
