@@ -163,7 +163,7 @@ class AppStrings {
       AppLanguage.vi: "Bấm \\\"Trải bài mới\\\" để bắt đầu. Chạm nút “Chọn lá bài” ở giữa màn hình để rút lá. Lá vừa rút hiện lên sân khấu cùng ý nghĩa của nó. Chạm vào lá trên sân khấu để thu lá xuống khay. Chạm vào lá trong khay để xem lại lá đó.",
       AppLanguage.en: "Tap \\\"New Reading\\\" to begin. Tap the “Choose a card” button in the center of the screen to draw a card. The card you just drew appears on the stage with its meaning. Tap the card on the stage to collect it down to the tray. Tap a card in the tray to view it again.",
       AppLanguage.zh:
-          "点击“新的占卜”开始。点击屏幕中央的“选牌”按钮抽牌。刚抽到的牌会和它的含义一起出现在舞台上。点击舞台上的牌，将其收进托盘。点击托盘里的牌可再次查看。",
+          "点击“新的占卜”开始。点击屏幕中央的“选一张牌”按钮抽牌。刚抽到的牌会和它的含义一起出现在舞台上。点击舞台上的牌，将其收进托盘。点击托盘里的牌可再次查看。",
       AppLanguage.ko: "\\\"새로운 리딩\\\"을 눌러 시작하세요. 화면 중앙의 “카드 선택” 버튼을 눌러 카드를 뽑으세요. 방금 뽑은 카드가 의미와 함께 무대 위에 나타납니다. 무대 위의 카드를 탭하면 트레이로 내려갑니다. 트레이의 카드를 탭하면 다시 볼 수 있습니다.",
       AppLanguage.ja: "「新しいリーディング」をタップして始めます。画面中央の「カードを選ぶ」ボタンをタップしてカードを引きます。引いたばかりのカードが意味とともにステージに現れます。ステージのカードをタップするとトレイに収納されます。トレイのカードをタップするともう一度見られます。",
     },
@@ -1604,7 +1604,7 @@ class AppStrings {
       AppLanguage.vi: "Bản PC là một ảnh cảnh vẽ sẵn: bàn gỗ, khăn, đồ decor và xấp bài đều nằm trong cùng một ảnh. Đổi hình nền ở đây sẽ đổi cả bàn ngay. Chạm nút “Chọn lá bài” ở giữa màn hình để rút bài.",
       AppLanguage.en: "On PC the table is a single ready-painted scene: the wood table, cloth, decor and deck are all in one image. Changing the background here changes the whole table right away. Tap the deck painted in the scene to draw a card.",
       AppLanguage.zh:
-          "PC 版桌面是一幅现成的画：木桌、桌布、配饰和牌堆都在同一张图里。在此更换背景会立即更换整张桌子。点击屏幕中央的“选牌”按钮即可抽牌。",
+          "PC 版桌面是一幅现成的画：木桌、桌布、配饰和牌堆都在同一张图里。在此更换背景会立即更换整张桌子。点击屏幕中央的“选一张牌”按钮即可抽牌。",
       AppLanguage.ko: "PC 버전의 테이블은 미리 그려진 하나의 장면입니다. 나무 테이블, 식탁보, 장식, 덱이 모두 한 장의 이미지에 들어 있습니다. 여기서 배경을 바꾸면 테이블 전체가 바로 바뀝니다. 장면 속 덱을 탭하면 카드를 뽑습니다.",
       AppLanguage.ja: "PC版のテーブルはあらかじめ描かれた一つの場面です。木のテーブル、クロス、装飾、デッキがすべて一枚の画像に入っています。ここで背景を変えるとテーブル全体がすぐ変わります。場面の中のデッキをタップするとカードを引けます。",
     },
@@ -1618,7 +1618,7 @@ class AppStrings {
     'reading.emptyHintCollected': {
       AppLanguage.vi: "Đã thu lá xuống khay — chạm vào lá trong khay để xem lại, hoặc chạm nút “Chọn lá bài” ở giữa màn hình để rút thêm.",
       AppLanguage.en: "Card collected to the tray — tap a card in the tray to view it again, or tap the “Choose a card” button in the center of the screen to draw more.",
-      AppLanguage.zh: "已将牌收到牌槽 — 点按牌槽中的牌可再次查看， 或点击屏幕中央的“选牌”按钮继续抽牌。",
+      AppLanguage.zh: "已将牌收到牌槽 — 点按牌槽中的牌可再次查看， 或点击屏幕中央的“选一张牌”按钮继续抽牌。",
       AppLanguage.ko:
           "카드가 트레이로 거두어졌습니다 — 트레이의 카드를 탭하면 다시 볼 수 있고, 화면 중앙의 “카드 선택” 버튼을 누르면 더 뽑을 수 있습니다.",
       AppLanguage.ja:
@@ -1634,7 +1634,7 @@ class AppStrings {
     'reading.emptyHintDesktop': {
       AppLanguage.vi: "Chạm nút “Chọn lá bài” ở giữa màn hình để bắt đầu chọn.",
       AppLanguage.en: "Tap the “Choose a card” button in the center of the screen to start picking.",
-      AppLanguage.zh: "点击屏幕中央的“选牌”按钮开始选牌。",
+      AppLanguage.zh: "点击屏幕中央的“选一张牌”按钮开始选牌。",
       AppLanguage.ko: "화면 중앙의 “카드 선택” 버튼을 눌러 선택을 시작하세요.",
       AppLanguage.ja: "画面中央の「カードを選ぶ」ボタンをタップして選び始めましょう。",
     },
@@ -1867,7 +1867,7 @@ class AppStrings {
     'reading.trayEmpty': {
       AppLanguage.vi: "Chưa rút lá nào — chạm nút “Chọn lá bài” ở giữa màn hình để chọn.",
       AppLanguage.en: "No cards drawn yet — tap the “Choose a card” button in the center of the screen to choose.",
-      AppLanguage.zh: "尚未抽牌 — 点击屏幕中央的“选牌”按钮选牌。",
+      AppLanguage.zh: "尚未抽牌 — 点击屏幕中央的“选一张牌”按钮选牌。",
       AppLanguage.ko: "아직 뽑은 카드가 없습니다 — 화면 중앙의 “카드 선택” 버튼을 눌러 선택하세요.",
       AppLanguage.ja: "まだカードを引いていません — 画面中央の「カードを選ぶ」ボタンをタップして選びましょう。",
     },
