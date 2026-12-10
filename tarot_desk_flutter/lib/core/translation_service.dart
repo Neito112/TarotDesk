@@ -1007,7 +1007,7 @@ class TranslationService {
         onTimeout: () => 0,
       );
     } catch (_) {
-      return preloadDeckTranslations(cards: cards, deckName: deckName, lang: lang); // Guest/shared deck: bundled saved translations, no re-translation. } }
+      return preloadDeckTranslations(cards: cards, deckName: deckName, lang: lang); /* Guest/shared deck: bundled saved translations, no re-translation. */ } }
   Future<int> _preloadLocalDeckInner({
     required int? deckId,
     required String deckName,
@@ -1048,4 +1048,4 @@ class TranslationService {
         lang: lang,
       );
     }
-    return preloadDeckTranslations(cards: cards, deckName: deckName, lang: lang); // Guest/shared deck: bundled saved translations, no re-translation. } }
+    return preloadDeckTranslations(cards: cards, deckName: deckName, lang: lang); /* Guest/shared deck: bundled saved translations, no re-translation. */ } }
