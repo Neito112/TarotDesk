@@ -271,10 +271,10 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
 
   String _progressLabel(UpdateDownloadProgress? value) {
     if (value == null) return 'Đang chuẩn bị tải...';
-    if (value.totalBytes > 0) {
+    if ((value.totalBytes ?? 0) > 0) {
       final percent = ((value.fraction ?? 0) * 100).round();
       return 'Đã tải ${_formatBytes(value.receivedBytes)} / ' 
-          '${_formatBytes(value.totalBytes)} ($percent%)';
+          '${_formatBytes((value.totalBytes ?? 0))} ($percent%)';
     }
     return 'Đã tải ${_formatBytes(value.receivedBytes)}';
   }
