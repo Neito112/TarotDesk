@@ -122,7 +122,9 @@ void main() {
           minBuild: 0,
           notes: '',
           androidUrl: 'https://example.com/TarotDesk-Android.apk',
+          androidSha256: '',
           windowsUrl: 'https://example.com/TarotDesk-Windows.zip',
+          windowsSha256: '',
         );
 
     test('không hiện khi đang trải bài, hiện khi rời về trang chủ', () {
@@ -185,7 +187,9 @@ void main() {
           minBuild: 0,
           notes: 'Bản thử nghiệm',
           androidUrl: 'https://example.com/TarotDesk-Android.apk',
+          androidSha256: '',
           windowsUrl: 'https://example.com/TarotDesk-Windows.zip',
+          windowsSha256: '',
         );
 
     for (final width in [360.0, 390.0]) {
