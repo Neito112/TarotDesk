@@ -119,7 +119,7 @@ class _MistFallbackPainter extends CustomPainter { final double intensity;
       double phase,
     ) {
       final center = Offset(
-        size.width * (xFrac + 0.05 * sin(time * 0.05 + phase)),
+        size.width * (xFrac + 0.05 * sin(time * 0.35 + phase) /* continuous seamless drift, visible in seconds */),
         size.height * yFrac,
       );
       final radius = size.shortestSide * rFrac;
