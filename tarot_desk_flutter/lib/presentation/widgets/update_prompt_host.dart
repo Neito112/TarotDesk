@@ -319,7 +319,7 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
   }
 
   Future<void> _openDownloadPage(UpdateInfo info) async {
-    final uri = Uri.tryParse(info.urlForPlatform(defaultTargetPlatform));
+    final url = info.urlForPlatform(defaultTargetPlatform);    if (url == null) return;    final uri = Uri.tryParse(url);
     if (uri != null) {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
     }
