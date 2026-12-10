@@ -227,7 +227,7 @@ void main() {
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 300));
           expect(find.text('Có bản mới'), findsOneWidget);
-          final rect = tester.getRect(find.byType(AlertDialog));
+          final rect = tester.getRect(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first);
           expect(rect.width, lessThanOrEqualTo(width - 32));
           expect(rect.center.dx, closeTo(width / 2, 1));
           expect(rect.left, greaterThanOrEqualTo(16));
