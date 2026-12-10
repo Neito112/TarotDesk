@@ -115,7 +115,6 @@ void main() {
     expect(await checkForUpdate(currentBuild: 201, isWeb: true), isNull);
     expect(await checkForUpdate(currentBuild: 0, isWeb: false), isNull);
   });
-  }
   group('UpdatePromptGate', () {
     UpdateInfo info(int build) => UpdateInfo(
           version: '1.0.1',
