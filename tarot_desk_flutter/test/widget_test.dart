@@ -48,7 +48,7 @@ void main() {
     // Man trai bai: nen ban ngoai, khoi giua, noi dung trong.
     expect(reading,
         contains('_buildTableBackground(prefs, SmokeParticleEffect'));
-    expect(pubspec, contains('mist.frag'));
+    expect(pubspec, contains('  shaders:')); expect(pubspec, contains('    - lib/presentation/widgets/shaders/mist.frag')); final home = File('lib/presentation/screens/home_screen.dart').readAsStringSync(); expect(home, contains('table_bare_wood.png')); expect(home, isNot(contains('withOpacity(isDesktop ? 0.82'))); expect(home, contains('errorBuilder')); final cardImage = File('lib/presentation/widgets/tarot_card_image.dart').readAsStringSync(); expect(cardImage, contains("assets/images/")); expect(cardImage, isNot(contains('color: Colors.black')));
   });
 
   testWidgets('app khoi dong duoc', (tester) async {
