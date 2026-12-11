@@ -33,14 +33,20 @@ const _fountainPreviewPages = <_PreviewPage>[
     'https://neito112.github.io/TarotDesk/images/fountain-preview-the-magician.jpg',
   ),
   _PreviewPage(
-    'The Star',
-    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-star.jpg',
+    'Ace of Cups',
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-ace-of-cups.jpg',
   ),
 ];
 
-/// Cửa hàng sách tarot đã dịch: bìa thật lớn, thông tin + giá thương lượng,
-/// dải xem trước trang sách thật, 1 nút Đặt yêu cầu mở form tối giản.
-/// Không chip/nhãn phụ chồng chéo; điện thoại xếp 1 cột, desktop cân giữa.
+bool _isFountainBook(Map<String, dynamic> book) =>
+    '${book['title'] ?? ''}'.toLowerCase().contains('fountain');
+
+/// Cửa hàng sách thật: lưới kệ sách (desktop nhiều cột, điện thoại
+/// 390/360 hai cột, hẹp hơn một cột), tìm kiếm, lọc định dạng, sắp xếp.
+/// Thẻ bìa thật; ấn thẻ mở chi tiết bìa lớn + lời nói đầu/trang mẫu thật
+/// (nếu có) + đặt yêu cầu một khung, tải file mọi định dạng.
+/// Chỉ sách thật đang hiển thị từ máy chủ: không sách mẫu, không bịa,
+/// không dữ liệu thử. Hiện tại đúng một cuốn Fountain đã dịch.
 class BookStoreScreen extends StatefulWidget {
   const BookStoreScreen({super.key});
 
@@ -49,617 +55,853 @@ class BookStoreScreen extends StatefulWidget {
 }
 
 class _BookStoreScreenState extends State<BookStoreScreen> {
-  late Future<List<Map<String, dynamic>>> _future;
-  String? _openBookId;
+  List<Map<String, dynamic>> _books = const [];
+  bool _loading = true;
+  String? _error;
+  String _query = '';
+  String _formatFilter = 'all';
+  String _sort = 'featured';
+  Map<String, dynamic>? _selectedBook;
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _future = _load();
+    _load();
   }
 
-  Future<List<Map<String, dynamic>>> _load() {
-    final token = context.read<AuthProvider>().sessionToken;
-    return TarotdeskApiService().listStoreBooks(token ?? '');
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
-  void _retry() => setState(() => _future = _load());
-
-  bool _isFountain(Map<String, dynamic> book) =>
-      '${book['title'] ?? ''}'.toLowerCase().contains('fountain');
-
-  String _coverFor(Map<String, dynamic> book) {
-    // Cuốn Fountain luôn ưu tiên bìa thật bản đội soạn, kể cả khi cover_url
-    // trong D1 còn trống hoặc đang trỏ ảnh cũ (lá Fool).
-    if (_isFountain(book)) return fountainBookCoverUrl;
-    return '${book['cover_url'] ?? ''}'.trim();
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final books = await TarotDeskApiService.instance.listStoreBooks();
+      if (!mounted) return;
+      setState(() {
+        // Chỉ sách thật đang hiển thị; sách ẩn/thử không lên kệ.
+        _books = books.where(storeVisible).toList();
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = '$e';
+        _loading = false;
+      });
+    }
   }
 
-  void _openPreview(List<_PreviewPage> pages, int initialIndex) {
-    var index = initialIndex;
-    final controller = PageController(initialPage: initialIndex);
-    showDialog<void>(
-      context: context,
-      builder: (dialogContext) {
-        final size = MediaQuery.sizeOf(dialogContext);
-        final theme = Theme.of(dialogContext);
-        return Dialog(
-          backgroundColor: theme.colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          clipBehavior: Clip.antiAlias,
-          insetPadding: const EdgeInsets.symmetric(
-            horizontal: 16,
-            vertical: 24,
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: StatefulBuilder(
-              builder: (context, setDialogState) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              pages[index].label,
-                              style: theme.textTheme.titleMedium,
-                              softWrap: true,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Đóng',
-                            constraints: const BoxConstraints.tightFor(
-                              width: 48,
-                              height: 48,
-                            ),
-                            onPressed: () => Navigator.of(context).pop(),
-                            icon: const Icon(Icons.close),
-                          ),
-                        ],
-                      ),
-                      SizedBox(
-                        height: math.min(640, size.height * 0.66),
-                        child: PageView.builder(
-                          controller: controller,
-                          itemCount: pages.length,
-                          onPageChanged: (i) =>
-                              setDialogState(() => index = i),
-                          itemBuilder: (context, i) => InteractiveViewer(
-                            maxScale: 4,
-                            child: Image.network(
-                              pages[i].url,
-                              fit: BoxFit.contain,
-                              errorBuilder: (context, error, stack) =>
-                                  const Center(
-                                child: Icon(
-                                  Icons.broken_image_outlined,
-                                  size: 56,
-                                ),
-                              ),
-                              loadingBuilder: (context, child, progress) =>
-                                  progress == null
-                                      ? child
-                                      : const Center(
-                                          child: CircularProgressIndicator(),
-                                        ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      Row(
-                        children: [
-                          IconButton(
-                            tooltip: 'Trang trước',
-                            constraints: const BoxConstraints.tightFor(
-                              width: 48,
-                              height: 48,
-                            ),
-                            onPressed: index == 0
-                                ? null
-                                : () => controller.previousPage(
-                                      duration:
-                                          const Duration(milliseconds: 250),
-                                      curve: Curves.easeOut,
-                                    ),
-                            icon: const Icon(Icons.chevron_left),
-                          ),
-                          Expanded(
-                            child: Text(
-                              '${index + 1}/${pages.length} · ${pages[index].label}',
-                              textAlign: TextAlign.center,
-                              softWrap: true,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Trang sau',
-                            constraints: const BoxConstraints.tightFor(
-                              width: 48,
-                              height: 48,
-                            ),
-                            onPressed: index >= pages.length - 1
-                                ? null
-                                : () => controller.nextPage(
-                                      duration:
-                                          const Duration(milliseconds: 250),
-                                      curve: Curves.easeOut,
-                                    ),
-                            icon: const Icon(Icons.chevron_right),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                );
-              },
+  String _field(Map<String, dynamic> book, String key) =>
+      '${book[key] ?? ''}'.trim();
+
+  num _price(Map<String, dynamic> book) =>
+      storeNumber(book['price_vnd'] ?? book['price']);
+
+  bool _matchesFormat(Map<String, dynamic> book) {
+    if (_formatFilter == 'all') return true;
+    final f = _field(book, 'format').toLowerCase();
+    final isBoth = f == 'both' || f.contains('both');
+    switch (_formatFilter) {
+      case 'pdf':
+        return isBoth || f.contains('pdf');
+      case 'print':
+        return isBoth ||
+            f.contains('print') ||
+            f.contains('physical') ||
+            f.contains('paper');
+      case 'digital':
+        return isBoth ||
+            f.isEmpty ||
+            f.contains('digital') ||
+            f.contains('ebook') ||
+            f.contains('pdf');
+      case 'both':
+        return isBoth;
+      default:
+        return true;
+    }
+  }
+
+  List<Map<String, dynamic>> get _visibleBooks {
+    final q = _query.trim().toLowerCase();
+    final list = _books.where((book) {
+      if (!_matchesFormat(book)) return false;
+      if (q.isEmpty) return true;
+      final haystack = [
+        _field(book, 'title'),
+        _field(book, 'author'),
+        _field(book, 'translator'),
+        _field(book, 'description'),
+        _field(book, 'format'),
+      ].join(' ').toLowerCase();
+      return haystack.contains(q);
+    }).toList();
+    switch (_sort) {
+      case 'titleAsc':
+        list.sort((a, b) => _field(a, 'title')
+            .toLowerCase()
+            .compareTo(_field(b, 'title').toLowerCase()));
+        break;
+      case 'authorAsc':
+        list.sort((a, b) => _field(a, 'author')
+            .toLowerCase()
+            .compareTo(_field(b, 'author').toLowerCase()));
+        break;
+      case 'priceAsc':
+        list.sort((a, b) {
+          final pa = _price(a);
+          final pb = _price(b);
+          if (pa <= 0 && pb <= 0) return 0;
+          if (pa <= 0) return 1;
+          if (pb <= 0) return -1;
+          return pa.compareTo(pb);
+        });
+        break;
+      case 'priceDesc':
+        list.sort((a, b) {
+          final pa = _price(a);
+          final pb = _price(b);
+          if (pa <= 0 && pb <= 0) return 0;
+          if (pa <= 0) return 1;
+          if (pb <= 0) return -1;
+          return pb.compareTo(pa);
+        });
+        break;
+    }
+    return list;
+  }
+
+  void _clearFilters() {
+    setState(() {
+      _query = '';
+      _formatFilter = 'all';
+      _sort = 'featured';
+      _searchController.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = StoreStrings.of(context);
+    final selected = _selectedBook;
+    return Scaffold(
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1280),
+              child: selected != null
+                  ? _detail(context, s, selected)
+                  : _shelf(context, s),
             ),
           ),
-        );
-      },
-    ).whenComplete(controller.dispose);
+        ),
+      ),
+    );
+  }
+
+  Widget _shelf(BuildContext context, StoreStrings s) {
+    final theme = Theme.of(context);
+    final books = _visibleBooks;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(s.headline, style: theme.textTheme.headlineMedium),
+        const SizedBox(height: 8),
+        Text(s.intro, style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 20),
+        TextField(
+          controller: _searchController,
+          onChanged: (value) => setState(() => _query = value),
+          decoration: InputDecoration(
+            prefixIcon: const Icon(Icons.search),
+            hintText: s.searchHint,
+            border: const OutlineInputBorder(),
+            suffixIcon: _query.isEmpty
+                ? null
+                : IconButton(
+                    icon: const Icon(Icons.clear),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _query = '');
+                    },
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final fieldWidth = constraints.maxWidth < 560
+                ? (constraints.maxWidth - 12) / 2
+                : 260.0;
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                SizedBox(
+                  width: fieldWidth,
+                  child: DropdownButtonFormField<String>(
+                    value: _formatFilter,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: s.format,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                          value: 'all', child: Text(s.allFormats)),
+                      DropdownMenuItem(
+                          value: 'pdf', child: Text(s.formatPdf)),
+                      DropdownMenuItem(
+                          value: 'print', child: Text(s.formatPrint)),
+                      DropdownMenuItem(
+                          value: 'digital', child: Text(s.formatDigital)),
+                      DropdownMenuItem(
+                          value: 'both', child: Text(s.formatBoth)),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _formatFilter = value ?? 'all'),
+                  ),
+                ),
+                SizedBox(
+                  width: fieldWidth,
+                  child: DropdownButtonFormField<String>(
+                    value: _sort,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: s.sort,
+                      border: const OutlineInputBorder(),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                          value: 'featured', child: Text(s.sortFeatured)),
+                      DropdownMenuItem(
+                          value: 'titleAsc', child: Text(s.sortTitle)),
+                      DropdownMenuItem(
+                          value: 'authorAsc', child: Text(s.sortAuthor)),
+                      DropdownMenuItem(
+                          value: 'priceAsc', child: Text(s.sortPriceAsc)),
+                      DropdownMenuItem(
+                          value: 'priceDesc', child: Text(s.sortPriceDesc)),
+                    ],
+                    onChanged: (value) =>
+                        setState(() => _sort = value ?? 'featured'),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 20),
+        if (_loading)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(40),
+              child: CircularProgressIndicator(),
+            ),
+          )
+        else if (_error != null)
+          _messageCard(
+            context,
+            icon: Icons.cloud_off,
+            text: '${s.loadFailed}\n$_error',
+            actionLabel: s.retry,
+            onAction: _load,
+          )
+        else if (_books.isEmpty)
+          _messageCard(context, icon: Icons.menu_book, text: s.empty)
+        else if (books.isEmpty)
+          _messageCard(
+            context,
+            icon: Icons.search_off,
+            text: s.noResults,
+            actionLabel: s.clearFilters,
+            onAction: _clearFilters,
+          )
+        else ...[
+          Text('${books.length} ${s.booksCount}',
+              style: theme.textTheme.titleSmall),
+          const SizedBox(height: 12),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final width = constraints.maxWidth;
+              // Desktop nhiều cột; điện thoại 390/360 hai cột; hẹp hơn một cột.
+              final columns = width >= 1100
+                  ? 5
+                  : width >= 860
+                      ? 4
+                      : width >= 640
+                          ? 3
+                          : width >= 340
+                              ? 2
+                              : 1;
+              const spacing = 16.0;
+              final cardWidth =
+                  (width - spacing * (columns - 1)) / columns;
+              final cardHeight = cardWidth / 0.72 + 132;
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisExtent: cardHeight,
+                  crossAxisSpacing: spacing,
+                  mainAxisSpacing: spacing,
+                ),
+                itemCount: books.length,
+                itemBuilder: (context, index) =>
+                    _shelfCard(context, s, books[index]),
+              );
+            },
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _shelfCard(
+      BuildContext context, StoreStrings s, Map<String, dynamic> book) {
+    final theme = Theme.of(context);
+    final title = _field(book, 'title');
+    final author = _field(book, 'author');
+    final price = _price(book);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => setState(() => _selectedBook = book),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 0.72,
+              child: _coverImage(context, book, s, tapToPreview: false),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title.isEmpty ? s.untitled : title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  if (author.isNotEmpty)
+                    Text(
+                      author,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  const SizedBox(height: 6),
+                  Text(
+                    price > 0 ? '${formatVnd(price)} đ' : s.negotiable,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  Text(
+                    storeFormatLabel(book, s),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _detail(
+      BuildContext context, StoreStrings s, Map<String, dynamic> book) {
+    final theme = Theme.of(context);
+    final title = _field(book, 'title');
+    final author = _field(book, 'author');
+    final translator = _field(book, 'translator');
+    final description = _field(book, 'description');
+    final price = _price(book);
+    final id = '${book['id'] ?? ''}';
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title.isEmpty ? s.untitled : title,
+            style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 8),
+        if (author.isNotEmpty)
+          Text('${s.author}: $author', style: theme.textTheme.bodyLarge),
+        if (translator.isNotEmpty)
+          Text('${s.translator}: $translator',
+              style: theme.textTheme.bodyLarge),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            Chip(label: Text(storeFormatLabel(book, s))),
+            if (_field(book, 'language').isNotEmpty)
+              Chip(label: Text(_field(book, 'language'))),
+            if (storeNumber(book['pages']) > 0)
+              Chip(label: Text('${book['pages']} ${s.pages}')), 
+          ],
+        ),
+        const SizedBox(height: 16),
+        Text(
+          price > 0 ? '${formatVnd(price)} đ' : s.negotiable,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+        if (description.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Text(description, style: theme.textTheme.bodyLarge),
+        ],
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        TextButton.icon(
+          onPressed: () => setState(() => _selectedBook = null),
+          icon: const Icon(Icons.arrow_back),
+          label: Text(s.backToShelf),
+        ),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cover = ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 340),
+              child: AspectRatio(
+                aspectRatio: 0.72,
+                child: _coverImage(context, book, s, tapToPreview: true),
+              ),
+            );
+            if (constraints.maxWidth < 720) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [cover, const SizedBox(height: 20), info],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                cover,
+                const SizedBox(width: 28),
+                Expanded(child: info),
+              ],
+            );
+          },
+        ),
+        if (_isFountainBook(book)) ...[
+          const SizedBox(height: 24),
+          Text(s.previewTitle, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text(s.previewHint, style: theme.textTheme.bodySmall),
+          const SizedBox(height: 12),
+          _previewStrip(context, s),
+        ],
+        const SizedBox(height: 28),
+        // Đặt yêu cầu đúng một khung; form tải file mọi định dạng.
+        SimpleRequestForm(
+          key: ValueKey('store-$id'),
+          title: s.orderTitle,
+          hint: s.orderHint,
+          submitLabel: s.orderSubmit,
+          onSubmit: (payload) async {
+            final auth = context.read<AuthProvider>();
+            await TarotDeskApiService.instance.createStoreOrder(
+              token: auth.token,
+              bookId: id,
+              payload: payload,
+            );
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _messageCard(
+    BuildContext context, {
+    required IconData icon,
+    required String text,
+    String? actionLabel,
+    VoidCallback? onAction,
+  }) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          children: [
+            Icon(icon, size: 40),
+            const SizedBox(height: 12),
+            Text(text, textAlign: TextAlign.center),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 16),
+              FilledButton(onPressed: onAction, child: Text(actionLabel)),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 
   Widget _coverImage(
     BuildContext context,
     Map<String, dynamic> book,
-    double width,
-  ) {
-    final cover = _coverFor(book);
+    StoreStrings s, {
+    required bool tapToPreview,
+  }) {
+    final url = storeCoverUrl(book);
     final theme = Theme.of(context);
-    return InkWell(
-      onTap: cover.isEmpty
-          ? null
-          : () => _openPreview(
-                _isFountain(book)
-                    ? _fountainPreviewPages
-                    : [_PreviewPage('Bìa sách', cover)],
-                0,
-              ),
-      borderRadius: BorderRadius.circular(12),
-      child: SizedBox(
-        width: width,
-        child: AspectRatio(
-          aspectRatio: 0.72,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              color: theme.colorScheme.surfaceContainerHighest,
-              child: cover.isEmpty
-                  ? const Center(
-                      child: Icon(Icons.menu_book_outlined, size: 64),
-                    )
-                  : Image.network(
-                      cover,
-                      fit: BoxFit.contain,
-                      width: double.infinity,
-                      height: double.infinity,
-                      errorBuilder: (context, error, stack) => const Center(
-                        child: Icon(Icons.menu_book_outlined, size: 64),
-                      ),
-                      loadingBuilder: (context, child, progress) =>
-                          progress == null
-                              ? child
-                              : const Center(
-                                  child: CircularProgressIndicator(),
-                                ),
-                    ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _previewStrip(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Xem trước sách', style: theme.textTheme.titleSmall),
-        const SizedBox(height: 8),
-        SizedBox(
-          height: 140,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: _fountainPreviewPages.length,
-            separatorBuilder: (context, i) => const SizedBox(width: 12),
-            itemBuilder: (context, i) {
-              final page = _fountainPreviewPages[i];
-              return SizedBox(
-                width: 92,
-                child: InkWell(
-                  onTap: () => _openPreview(_fountainPreviewPages, i),
-                  borderRadius: BorderRadius.circular(10),
-                  child: Column(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Container(
-                          width: 76,
-                          height: 106,
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          child: Image.network(
-                            page.url,
-                            fit: BoxFit.contain,
-                            width: 76,
-                            height: 106,
-                            errorBuilder: (context, error, stack) =>
-                                const Center(
-                              child: Icon(Icons.broken_image_outlined),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        page.label,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _bookCard(
-    BuildContext context,
-    SettingsProvider settings,
-    Map<String, dynamic> book,
-  ) {
-    final theme = Theme.of(context);
-    final id = '${book['id'] ?? ''}';
-    final open = _openBookId == id;
-    final title = '${book['title'] ?? ''}';
-    final author = '${book['author'] ?? ''}'.trim();
-    final translator = '${book['translator'] ?? ''}'.trim();
-    final description = '${book['description'] ?? ''}'.trim();
-    final formatLabel = storeFormatLabel(settings, book);
-    String t(String key) => StoreStrings.of(settings, key);
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-          softWrap: true,
-        ),
-        if (author.isNotEmpty) ...[
-          const SizedBox(height: 6),
-          Text('${t('store.author')}: $author', softWrap: true),
-        ],
-        if (translator.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text('${t('store.translator')}: $translator', softWrap: true),
-        ],
-        const SizedBox(height: 10),
-        Text(
-          storePriceLabel(settings, book),
-          style: theme.textTheme.titleMedium?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.w700,
-          ),
-          softWrap: true,
-        ),
-        if (formatLabel.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(formatLabel, softWrap: true),
-        ],
-        if (description.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(description, softWrap: true),
-        ],
-      ],
-    );
-    return Card(
-      margin: const EdgeInsets.only(bottom: 16),
-      child: Padding(
+    Widget child;
+    if (url.isEmpty) {
+      child = Container(
+        color: theme.colorScheme.surfaceContainerHighest,
+        alignment: Alignment.center,
         padding: const EdgeInsets.all(16),
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final narrow = constraints.maxWidth < 560;
-            final coverWidth =
-                narrow ? math.min(230.0, constraints.maxWidth) : 210.0;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (narrow) ...[
-                  Center(child: _coverImage(context, book, coverWidth)),
-                  const SizedBox(height: 16),
-                  details,
-                ] else
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _coverImage(context, book, coverWidth),
-                      const SizedBox(width: 20),
-                      Expanded(child: details),
-                    ],
-                  ),
-                if (_isFountain(book)) ...[
-                  const SizedBox(height: 16),
-                  _previewStrip(context),
-                ],
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () =>
-                      setState(() => _openBookId = open ? null : id),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                  child: Text(open ? 'Thu gọn' : t('store.orderButton')),
-                ),
-                if (open) ...[
-                  const SizedBox(height: 16),
-                  SimpleRequestForm(
-                    requestType: 'store_order',
-                    bookId: id.isEmpty ? null : id,
-                    placeholder: t('store.orderPlaceholder'),
-                    submitLabel: t('store.sendOrder'),
-                    sentTitle: t('store.sentTitle'),
-                    sentBody: t('store.sentBody'),
-                    closeLabel: t('store.close'),
-                  ),
-                ],
-              ],
-            );
-          },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.menu_book, size: 44),
+            const SizedBox(height: 8),
+            Text(
+              _field(book, 'title'),
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
         ),
-      ),
+      );
+    } else {
+      child = Image.network(
+        url,
+        fit: BoxFit.contain,
+        errorBuilder: (_, __, ___) => Container(
+          color: theme.colorScheme.surfaceContainerHighest,
+          alignment: Alignment.center,
+          child: const Icon(Icons.broken_image, size: 40),
+        ),
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : const Center(child: CircularProgressIndicator()),
+      );
+    }
+    final framed = Container(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: child,
+    );
+    if (!tapToPreview || url.isEmpty) return framed;
+    return InkWell(
+      onTap: () => _showPreview(context, s, url, _field(book, 'title')),
+      child: framed,
     );
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final settings = context.watch<SettingsProvider>();
-    String t(String key) => StoreStrings.of(settings, key);
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          t('store.title'),
-          style: const TextStyle(fontSize: 17),
-          softWrap: true,
-        ),
-      ),
-      body: SafeArea(
-        child: FutureBuilder<List<Map<String, dynamic>>>(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        t('store.loadError'),
-                        textAlign: TextAlign.center,
-                        softWrap: true,
+  Widget _previewStrip(BuildContext context, StoreStrings s) {
+    return SizedBox(
+      height: 190,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _fountainPreviewPages.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, index) {
+          final page = _fountainPreviewPages[index];
+          return Column(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () =>
+                      _showPreview(context, s, page.url, page.label),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8),
+                    child: Image.network(
+                      page.url,
+                      width: 118,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => Container(
+                        width: 118,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        child: const Icon(Icons.broken_image),
                       ),
-                      const SizedBox(height: 16),
-                      FilledButton(
-                        onPressed: _retry,
-                        style: FilledButton.styleFrom(
-                          minimumSize: const Size.fromHeight(52),
-                        ),
-                        child: Text(t('store.retry')),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }
-            final books = snapshot.data ?? const [];
-            if (books.isEmpty) {
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Text(t('store.empty'), textAlign: TextAlign.center),
-                ),
-              );
-            }
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 880),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final raw in books)
-                        _bookCard(
-                          context,
-                          settings,
-                          Map<String, dynamic>.from(raw as Map),
-                        ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-            );
-          },
+              const SizedBox(height: 6),
+              Text(page.label,
+                  style: Theme.of(context).textTheme.bodySmall),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showPreview(
+      BuildContext context, StoreStrings s, String url, String title) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: math.min(760, MediaQuery.sizeOf(context).width * 0.94),
+            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: Text(title.isEmpty ? s.previewTitle : title),
+                trailing: IconButton(
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              Flexible(
+                child: InteractiveViewer(
+                  child: Image.network(url, fit: BoxFit.contain),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// Chuỗi hiển thị shop + form theo ngôn ngữ. Dùng chung cho Admin.
-class StoreStrings {
-  const StoreStrings._();
+// ===== Dùng chung với Admin (giữ nguyên hợp đồng cũ) =====
 
-  static const _vi = <String, String>{
-    'store.title': 'Cửa hàng sách tarot đã dịch',
-    'store.headline': 'Sách tarot do TarotDesk dịch',
-    'store.intro':
-        'Xem các bản dịch bên dưới và đặt yêu cầu. Giá thương lượng; để lại yêu cầu, đội sẽ liên hệ lại với bạn.',
-    'store.orderButton': 'Đặt yêu cầu',
-    'store.orderPlaceholder': 'Ghi yêu cầu đặt sách của bạn…',
-    'store.sendOrder': 'Gửi',
-    'store.sentTitle': 'Đã gửi yêu cầu',
-    'store.sentBody': 'Đội đã nhận yêu cầu và sẽ liên hệ lại sớm.',
-    'store.close': 'Đóng',
-    'store.empty': 'Chưa có sách nào trong cửa hàng.',
-    'store.loadError': 'Chưa tải được danh sách sách. Kiểm tra kết nối rồi thử lại.',
-    'store.retry': 'Thử lại',
-    'store.negotiable': 'Giá thương lượng',
-    'store.author': 'Tác giả',
-    'store.translator': 'Dịch giả',
-    'store.addBook': 'Thêm sách',
-    'store.editBook': 'Sửa sách',
-    'store.deleteBook': 'Xóa sách',
-    'store.bookTitle': 'Tên sách',
-    'store.format': 'Định dạng',
-    'store.price': 'Giá (VNĐ, 0 = thương lượng)',
-    'store.stock': 'Tồn kho',
-    'store.coverUrl': 'Link ảnh bìa',
-    'store.previewUrl': 'Link xem trước',
-    'store.description': 'Mô tả',
-    'store.visible': 'Đang hiển thị',
-    'store.hidden': 'Đang ẩn',
-    'store.save': 'Lưu',
-    'store.cancel': 'Hủy',
-    'store.orders': 'Đơn đặt sách',
-    'store.noOrders': 'Chưa có đơn đặt sách nào.',
-  };
-
-  static const _en = <String, String>{
-    'store.title': 'Translated tarot book store',
-    'store.headline': 'Tarot books translated by TarotDesk',
-    'store.intro':
-        'Browse the translated editions below and place a request. Prices are negotiable; leave your request and we will get back to you.',
-    'store.orderButton': 'Place a request',
-    'store.orderPlaceholder': 'Write your book request here…',
-    'store.sendOrder': 'Send',
-    'store.sentTitle': 'Request sent',
-    'store.sentBody': 'We received your request and will contact you soon.',
-    'store.close': 'Close',
-    'store.empty': 'No books in the store yet.',
-    'store.loadError': 'Could not load the book list.',
-    'store.retry': 'Retry',
-    'store.negotiable': 'Negotiable price',
-    'store.author': 'Author',
-    'store.translator': 'Translator',
-  };
-
-  static const _zh = <String, String>{
-    'store.title': '已译塔罗书店',
-    'store.headline': 'TarotDesk 翻译的塔罗书籍',
-    'store.intro': '浏览下方译本并提交需求。价格可商议，留下需求后我们会联系你。',
-    'store.orderButton': '提交需求',
-    'store.orderPlaceholder': '写下你的购书需求…',
-    'store.sendOrder': '发送',
-    'store.sentTitle': '需求已发送',
-    'store.sentBody': '我们已收到你的需求，会尽快联系你。',
-    'store.close': '关闭',
-    'store.empty': '书店暂无书籍。',
-    'store.loadError': '无法加载书籍列表。',
-    'store.retry': '重试',
-    'store.negotiable': '价格可商议',
-    'store.author': '作者',
-    'store.translator': '译者',
-  };
-
-  static String of(SettingsProvider settings, String key) {
-    final table = switch (settings.language) {
-      'en' => _en,
-      'zh' => _zh,
-      _ => _vi,
-    };
-    return table[key] ?? _vi[key] ?? key;
-  }
+bool storeVisible(Map<String, dynamic> book) {
+  final v = book['visible'] ?? book['is_visible'] ?? book['published'];
+  if (v == null) return true;
+  if (v is bool) return v;
+  final t = '$v'.toLowerCase();
+  return t == 'true' || t == '1' || t == 'yes';
 }
 
-/// Lấy trường chữ đầu tiên không trống theo danh sách khóa.
-String storeField(Map<String, dynamic> book, List<String> keys) {
-  for (final key in keys) {
-    final value = book[key];
-    if (value != null && value.toString().trim().isNotEmpty) {
-      return value.toString().trim();
-    }
+num storeNumber(Object? value) {
+  if (value is num) return value;
+  return num.tryParse('${value ?? ''}'.replaceAll(',', '').trim()) ?? 0;
+}
+
+String formatVnd(num value) {
+  final digits = value.round().abs().toString();
+  final buf = StringBuffer();
+  for (var i = 0; i < digits.length; i++) {
+    if (i > 0 && (digits.length - i) % 3 == 0) buf.write('.');
+    buf.write(digits[i]);
   }
+  return (value < 0 ? '-' : '') + buf.toString();
+}
+
+String storeCoverUrl(Map<String, dynamic> book) {
+  final raw = '${book['cover_url'] ?? book['coverUrl'] ?? ''}'.trim();
+  if (raw.isNotEmpty) return raw;
+  if (_isFountainBook(book)) return fountainBookCoverUrl;
   return '';
 }
 
-/// Lấy số nguyên đầu tiên đọc được theo danh sách khóa.
-int storeNumber(Map<String, dynamic> book, List<String> keys) {
-  for (final key in keys) {
-    final value = book[key];
-    if (value is num) return value.toInt();
-    final parsed = int.tryParse(value?.toString() ?? '');
-    if (parsed != null) return parsed;
+String storeFormatLabel(Map<String, dynamic> book, StoreStrings s) {
+  final f = '${book['format'] ?? ''}'.toLowerCase();
+  if (f == 'both' || f.contains('both')) return s.formatBoth;
+  if (f.contains('pdf')) return s.formatPdf;
+  if (f.contains('print') || f.contains('physical') || f.contains('paper')) {
+    return s.formatPrint;
   }
-  return 0;
+  return s.formatDigital;
 }
 
-/// Sách có đang hiển thị trong cửa hàng không.
-bool storeVisible(Map<String, dynamic> book) {
-  final value = book['visible'] ?? book['is_visible'] ?? book['published'];
-  if (value is bool) return value;
-  if (value is num) return value != 0;
-  final text = value?.toString().toLowerCase();
-  return text != 'false' && text != '0';
-}
+class StoreStrings {
+  const StoreStrings({
+    required this.headline,
+    required this.intro,
+    required this.empty,
+    required this.loadFailed,
+    required this.retry,
+    required this.untitled,
+    required this.negotiable,
+    required this.author,
+    required this.translator,
+    required this.pages,
+    required this.format,
+    required this.formatPdf,
+    required this.formatPrint,
+    required this.formatDigital,
+    required this.formatBoth,
+    required this.previewTitle,
+    required this.previewHint,
+    required this.orderTitle,
+    required this.orderHint,
+    required this.orderSubmit,
+    required this.searchHint,
+    required this.allFormats,
+    required this.sort,
+    required this.sortFeatured,
+    required this.sortTitle,
+    required this.sortAuthor,
+    required this.sortPriceAsc,
+    required this.sortPriceDesc,
+    required this.backToShelf,
+    required this.noResults,
+    required this.clearFilters,
+    required this.booksCount,
+  });
 
-/// Định dạng giá dùng chung cho Admin.
-String formatStorePrice(Object? value) {
-  final number = value is num ? value : num.tryParse(value?.toString() ?? '') ?? 0;
-  if (number <= 0) return 'Giá thương lượng';
-  final text = number.toInt().toString().replaceAllMapped(
-        RegExp(r'(\d)(?=(\d{3})+$)'),
-        (m) => m[1].toString() + '.',
-      );
-  return text + 'đ';
-}
+  final String headline;
+  final String intro;
+  final String empty;
+  final String loadFailed;
+  final String retry;
+  final String untitled;
+  final String negotiable;
+  final String author;
+  final String translator;
+  final String pages;
+  final String format;
+  final String formatPdf;
+  final String formatPrint;
+  final String formatDigital;
+  final String formatBoth;
+  final String previewTitle;
+  final String previewHint;
+  final String orderTitle;
+  final String orderHint;
+  final String orderSubmit;
+  final String searchHint;
+  final String allFormats;
+  final String sort;
+  final String sortFeatured;
+  final String sortTitle;
+  final String sortAuthor;
+  final String sortPriceAsc;
+  final String sortPriceDesc;
+  final String backToShelf;
+  final String noResults;
+  final String clearFilters;
+  final String booksCount;
 
-/// Nhãn giá: ưu tiên price_label, không có thì price_vnd/price,
-/// cả hai trống thì giá thương lượng.
-String storePriceLabel(SettingsProvider settings, Map<String, dynamic> book) {
-  final label = storeField(book, ['price_label']);
-  if (label.isNotEmpty) return label;
-  final price = storeNumber(book, ['price_vnd', 'price']);
-  if (price <= 0) return StoreStrings.of(settings, 'store.negotiable');
-  return formatStorePrice(price);
-}
-
-/// Nhãn định dạng sách dùng chung cho Admin.
-String storeFormatLabel(SettingsProvider settings, Map<String, dynamic> book) {
-  final label = storeField(book, ['format_label']);
-  if (label.isNotEmpty) return label;
-  final format = storeField(book, ['format']).toLowerCase();
-  switch (format) {
-    case 'pdf':
-      return 'Bản PDF';
-    case 'physical':
-    case 'print':
-    case 'paperback':
-    case 'hardcover':
-      return 'Sách in vật lý';
-    case 'both':
-      return 'Bản số + sách in';
-    case 'ebook':
-    case 'digital':
-      return 'Bản số';
-    default:
-      return format.isEmpty ? 'Bản số' : format;
+  static StoreStrings of(BuildContext context) {
+    final lang = context.watch<SettingsProvider>().languageCode;
+    return switch (lang) {
+      'en' => const StoreStrings(
+          headline: 'Book store',
+          intro: 'Translated tarot books from the TarotDesk team.',
+          empty: 'No books are on the shelf yet.',
+          loadFailed: 'Could not load the book store.',
+          retry: 'Retry',
+          untitled: 'Untitled',
+          negotiable: 'Price on request',
+          author: 'Author',
+          translator: 'Translator',
+          pages: 'pages',
+          format: 'Format',
+          formatPdf: 'PDF edition',
+          formatPrint: 'Printed book',
+          formatDigital: 'Digital edition',
+          formatBoth: 'Digital + printed',
+          previewTitle: 'Foreword and sample pages',
+          previewHint: 'Tap a page to view it larger.',
+          orderTitle: 'Order this book',
+          orderHint:
+              'One form only: leave your contact and request; you can attach a file in any format.',
+          orderSubmit: 'Send order request',
+          searchHint: 'Search by title, author, translator...',
+          allFormats: 'All formats',
+          sort: 'Sort',
+          sortFeatured: 'Featured',
+          sortTitle: 'Title A-Z',
+          sortAuthor: 'Author A-Z',
+          sortPriceAsc: 'Price low to high',
+          sortPriceDesc: 'Price high to low',
+          backToShelf: 'Back to shelf',
+          noResults: 'No book matches your search or filter.',
+          clearFilters: 'Clear search and filters',
+          booksCount: 'book(s) on the shelf',
+        ),
+      'zh' => const StoreStrings(
+          headline: '书店',
+          intro: 'TarotDesk 团队翻译的塔罗书籍。',
+          empty: '书架上还没有书。',
+          loadFailed: '无法加载书店。',
+          retry: '重试',
+          untitled: '无标题',
+          negotiable: '价格面议',
+          author: '作者',
+          translator: '译者',
+          pages: '页',
+          format: '格式',
+          formatPdf: 'PDF 版',
+          formatPrint: '纸质书',
+          formatDigital: '电子版',
+          formatBoth: '电子版 + 纸质书',
+          previewTitle: '前言与样页',
+          previewHint: '点按页面放大查看。',
+          orderTitle: '订购本书',
+          orderHint: '只用一个表单：留下联系方式和需求，可附任意格式文件。',
+          orderSubmit: '发送订购请求',
+          searchHint: '按书名、作者、译者搜索...',
+          allFormats: '全部格式',
+          sort: '排序',
+          sortFeatured: '精选',
+          sortTitle: '书名 A-Z',
+          sortAuthor: '作者 A-Z',
+          sortPriceAsc: '价格从低到高',
+          sortPriceDesc: '价格从高到低',
+          backToShelf: '返回书架',
+          noResults: '没有符合搜索或筛选的书。',
+          clearFilters: '清除搜索与筛选',
+          booksCount: '本书在架',
+        ),
+      _ => const StoreStrings(
+          headline: 'Cửa hàng sách',
+          intro: 'Sách tarot đã dịch của đội TarotDesk.',
+          empty: 'Kệ sách chưa có cuốn nào.',
+          loadFailed: 'Không tải được cửa hàng sách.',
+          retry: 'Thử lại',
+          untitled: 'Chưa có tên',
+          negotiable: 'Giá liên hệ',
+          author: 'Tác giả',
+          translator: 'Dịch giả',
+          pages: 'trang',
+          format: 'Định dạng',
+          formatPdf: 'Bản PDF',
+          formatPrint: 'Sách in vật lý',
+          formatDigital: 'Bản số',
+          formatBoth: 'Bản số + sách in',
+          previewTitle: 'Lời nói đầu và trang mẫu',
+          previewHint: 'Ấn vào trang để xem lớn.',
+          orderTitle: 'Đặt yêu cầu mua sách',
+          orderHint:
+              'Chỉ một khung: để lại liên hệ và yêu cầu, có thể đính kèm file mọi định dạng.',
+          orderSubmit: 'Gửi yêu cầu đặt sách',
+          searchHint: 'Tìm theo tên sách, tác giả, dịch giả...',
+          allFormats: 'Tất cả định dạng',
+          sort: 'Sắp xếp',
+          sortFeatured: 'Nổi bật',
+          sortTitle: 'Tên A-Z',
+          sortAuthor: 'Tác giả A-Z',
+          sortPriceAsc: 'Giá thấp đến cao',
+          sortPriceDesc: 'Giá cao đến thấp',
+          backToShelf: 'Quay lại kệ sách',
+          noResults: 'Không có cuốn nào khớp tìm kiếm hoặc bộ lọc.',
+          clearFilters: 'Xóa tìm kiếm và bộ lọc',
+          booksCount: 'cuốn trên kệ',
+        ),
+    };
   }
 }
