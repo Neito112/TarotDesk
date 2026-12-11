@@ -15,7 +15,7 @@ void main() {
         .readAsStringSync();
     // Ngan sach hieu nang khoi: 7 sprite, 300 buoc/120 giay (2.5/giay),
     // transform/opacity/rotation, raster cache, dung khi tab an.
-    expect(smoke, contains('kSmokeSpriteCount = 18'));
+    expect(mainSource, contains('precacheImage')); for(final a in ['assets/images/tarotdesk_logo_cutout.webp','assets/images/table_bare_wood.png','assets/images/m16.jpg','assets/images/s03.jpg']){expect(File(a).existsSync(),isTrue);} expect(smoke, contains('kSmokeSpriteCount = 18'));
     expect(smoke, contains('kSmokePhaseSteps = 300'));
     expect(smoke, contains('kSmokeLoopSeconds = 120'));
     expect(smoke, contains('Transform.translate'));
