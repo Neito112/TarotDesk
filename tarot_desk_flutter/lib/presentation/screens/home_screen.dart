@@ -809,7 +809,7 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Image.asset(
-                  'assets/images/m03.jpg', errorBuilder: (context, error, stackTrace) => Icon(Icons.style, color: theme.primaryColor, size: symbolSize),
+                  'assets/images/tarotdesk_logo_cutout.webp', errorBuilder: (context, error, stackTrace) => Icon(Icons.style, color: theme.primaryColor, size: symbolSize),
                   width: symbolSize,
                   height: symbolSize,
                   fit: BoxFit.cover,
