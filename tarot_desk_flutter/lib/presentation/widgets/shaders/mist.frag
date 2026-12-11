@@ -18,7 +18,7 @@ uniform float uResY;
 uniform float uIntensity; out vec4 fragColor;
 
 const float kAlphaFloor = 0.0;
-const float kAlphaMax = 0.85;
+const float kAlphaMax = 0.62;
 const float kCentreClear = 0.12;
 
 float hash21(vec2 p) {
@@ -111,8 +111,7 @@ void main() {
   // Troi nguoc chieu nhau rat cham, deu tuan hoan theo uPhase.
   vec2 back = puffLayer(p, 1.15,
       vec2(sin(uPhase) * 0.35, cos(uPhase) * 0.14) + 3.1, 3.1);
-  vec2 mid = puffLayer(p, 2.15,
-      vec2(sin(uPhase + 1.7) * 0.5, cos(uPhase + 0.6) * 0.2) + 11.7, 11.7);
+  vec2 mid = vec2(0.0, 0.5);
   vec2 front = vec2(0.0, 0.5);
 
   // Anh mau: khoi quanh mep va day ban, giua trong han. Mask theo
