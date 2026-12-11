@@ -18,7 +18,7 @@ class SmokeParticleEffect extends StatelessWidget { final Widget child; const Sm
   @override
   Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width >= 900;
-    return Stack(fit: StackFit.expand, children: [
+    return Stack(fit: StackFit.expand, children: [const ColoredBox(color: Color(0xFF2A1A12)),
       Image.asset(
         isDesktop
             ? 'assets/images/table_bare_wood.png'
