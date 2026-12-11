@@ -102,15 +102,13 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
                 child: AnimatedBuilder(
                   animation: _controller,
                   builder: (context, _) {
-                    final phase = _controller.value * 2 * pi;
-                    return CustomPaint(
+                    final phase = ((_controller.value * 1200).floor() / 1200) * 2 * pi;
+                    return Transform.scale(scale: 2, alignment: Alignment.topLeft, child: Align(alignment: Alignment.topLeft, child: FractionallySizedBox(widthFactor: 0.5, heightFactor: 0.5, child: CustomPaint(
                       size: Size.infinite,
                       painter: _DiffuseSmokePainter(
                         program: _shaderFailed ? null : _program,
                         phase: phase,
-                        intensity: widget.intensity,
-                      ),
-                    );
+                        intensity: widget.intensity, ), ), ), ), ), );
                   },
                 ),
               ),
