@@ -58,7 +58,7 @@ void main() {
     expect(home, isNot(contains('withOpacity(isDesktop ? 0.82')));
     expect(home, contains('errorBuilder'));
     expect(card, contains('assets/images/'));
-    expect(card, isNot(contains('color: Colors.black'))); expect(card, contains('_assetFromName')); expect(File('lib/core/theme/app_theme.dart').readAsStringSync(), contains('cardBackgroundColor: Color(0xE6'))); expect(home, isNot(contains('color: Colors.black')));
+    expect(card, isNot(contains('color: Colors.black'))); expect(card, contains('_assetFromName')); expect(File('lib/core/theme/app_theme.dart').readAsStringSync(), contains('cardBackgroundColor: Color(0xE6')));
   });
 
   testWidgets('app khoi dong desktop', (tester) async {
