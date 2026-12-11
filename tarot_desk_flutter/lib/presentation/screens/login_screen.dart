@@ -65,7 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final theme = settings.currentThemeData;
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
