@@ -486,7 +486,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     final prefs = settings.userPrefs;
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: _isDesktop ? 44 : null,
         title: GestureDetector(
