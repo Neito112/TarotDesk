@@ -36,8 +36,6 @@ flutter:
   assets:
     - assets/images/
     - assets/i18n/
-  shaders:
-    - lib/presentation/widgets/shaders/mist.frag
 
 
 dependency_overrides:
