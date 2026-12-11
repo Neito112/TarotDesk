@@ -198,7 +198,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
     final isNew = widget.card == null;
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: isDesktop ? 48 : null,
         title: Text(
