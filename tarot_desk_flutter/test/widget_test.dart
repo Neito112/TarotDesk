@@ -24,8 +24,8 @@ void main() {
     expect(shader, contains('cos(uPhase)'));
     expect(shader, contains('sin(2.0 * uPhase'));
     // Tran alpha thap: 0.85 * (0.035 + 0.20) = 0.20, khong che la/chu.
-    expect(shader, contains('kAlphaFloor = 0.035'));
-    expect(shader, contains('kAlphaRange = 0.20'));
+    expect(shader, contains('kAlphaFloor = 0.012'));
+    expect(shader, contains('kAlphaRange = 0.26'));
     // Cam moi dau vet cua huong cu: vet soi, mo mep/day tao mang tinh.
     final shaderLower = shader.toLowerCase();
     expect(shaderLower, isNot(contains('wisp')));
