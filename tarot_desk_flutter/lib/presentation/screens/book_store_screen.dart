@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/datasources/tarotdesk_api_service.dart';
-import '../../logic/settings_provider.dart';
+import '../../logic/auth_provider.dart'; import '../../logic/settings_provider.dart';
 import '../widgets/simple_request_form.dart';
 
 /// Bìa thật bản Việt hoá đội soạn (trích trang 1 sách hoàn thiện).
@@ -62,7 +62,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
   @override
   void initState() {
     super.initState();
-    _books = TarotdeskApiService().listStoreBooks();
+    _books = TarotdeskApiService().listStoreBooks(context.read<AuthProvider>().token);
   }
 
   @override
@@ -72,7 +72,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
   }
 
   void _retry() =>
-      setState(() => _books = TarotdeskApiService().listStoreBooks());
+      setState(() => _books = TarotdeskApiService().listStoreBooks(context.read<AuthProvider>().token));
 
   bool _matchesFormat(Map<String, dynamic> b) {
     if (_formatFilter == 'all') return true;
