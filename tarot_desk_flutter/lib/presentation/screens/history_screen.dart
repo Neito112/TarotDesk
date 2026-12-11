@@ -180,7 +180,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final readings = readingProvider.readingsHistory;
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: isDesktop ? 44 : null,
         title: Text(
