@@ -5,7 +5,7 @@
 > first before touching the repo. It is the project's memory; keep it updated
 > when you land a meaningful change.
 >
-> Last updated: 2026-12-10 (update prompts now go through one app-level gate: check at startup and every 45 minutes, queue while a reading/card screen or popup is open, show only on a safe screen).
+> Last updated: 2026-12-11 (smoke reworked to Tien-approved reference: three procedural puff layers with swirl FBM erosion and volumetric top-lit shading, alpha floor 0, edge/bottom-biased with clear centre; LAYER GATE: smoke is BELOW child in SmokeParticleEffect, no app-level overlay in main.dart, reading screen nests table-bg > smoke > content, so smoke only drifts on the table background behind cards/buttons/text and is occluded by them. Gate in widget_test.dart. Web preview run 450 green, live-verified full-screen: dark wood and cards vivid/sharp, billows around edges.)
 > Language note: the app UI is Vietnamese-first (plus EN/ZH/KO/JA). This log
 > is written in English so any agent can read it; Vietnamese proper nouns,
 > user quotes and UI strings are kept verbatim.
