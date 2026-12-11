@@ -613,7 +613,7 @@ class SettingsScreen extends StatelessWidget {
         Responsive.isDesktop(context);
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: Responsive.isDesktop(context) ? 48 : null,
         title: Text(settings.tr('settings.title'),
