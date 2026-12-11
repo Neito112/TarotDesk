@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'core/tarot_router.dart';
-import 'presentation/widgets/update_prompt_host.dart'; import 'presentation/widgets/smoke_particle_effect.dart';
+import 'presentation/widgets/update_prompt_host.dart'; 
 import 'logic/auth_provider.dart';
 import 'logic/deck_provider.dart';
 import 'logic/reading_provider.dart';
@@ -100,7 +100,7 @@ class TarotDeskApp extends StatelessWidget {
             currentPath: () => _routerDelegate.currentPath,
             routeChanges: _routerDelegate,
             blockingRouteDepth: _routerDelegate.blockingRouteDepth,
-            child: Stack(children: [child ?? const SizedBox.shrink(), if (settings.userPrefs.enableSmokeParticles) const Positioned.fill(child: IgnorePointer(child: SmokeParticleEffect(intensity: 0.85, child: SizedBox.expand())))]),
+            child: child ?? const SizedBox.shrink(),
           );
         },
             title: 'TarotDesk - Không Gian Giải Nghĩa Bài Tarot',
