@@ -15,7 +15,7 @@
 uniform float uPhase;
 uniform float uResX;
 uniform float uResY;
-uniform float uIntensity;
+uniform float uIntensity; out vec4 fragColor;
 
 const float kAlphaFloor = 0.0;
 const float kAlphaMax = 0.85;
