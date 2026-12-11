@@ -1,11 +1,12 @@
 // Suong khoi the tich mem tan deu khap man hinh nhu khoi huong tram lan
 // khap phong: khong vet, khong soi, khong duong net thang nao doc duoc.
 // Mat do la nhieu FBM dang huong qua domain warp hai lop, nen khoi chi la
-// nhung khoi mem loang mo cuon troi cham, dam nhat thay doi lien tuc theo
-// khong gian va thoi gian. Khong gradient theo chieu cao, khong vignette,
-// khong mang tinh o day/le: moi diem tren man hinh deu cung mot truong
-// khoi dang chuyen dong. Alpha toi da 0.85 * (0.035 + 0.20) = 0.20 nen
-// khong che la/chu/bia.
+// nhung khoi mem loang mo cuon troi cham: noi thon gan nhu trong, noi dam
+// sang len ro rang de thay chuyen dong khi de yen, khong phai mot lop
+// xam deu tinh. Khong gradient theo chieu cao, khong mang tinh o day/le:
+// moi diem tren man hinh deu cung mot truong khoi dang chuyen dong.
+// Alpha toi da 0.85 * (0.012 + 0.26) = 0.23 o loi dam nhat, phan lon
+// man hinh duoi 0.12 nen khong che la/chu/bia.
 // Uniforms (Dart set theo thu tu khai bao): uPhase, uResX, uResY, uIntensity.
 // uPhase chay 0..2pi trong 120 giay roi lap: moi chuyen dong chi phu
 // thuoc sin/cos(uPhase) va boi so nguyen cua no nen diem noi vong lap
@@ -15,8 +16,8 @@ uniform float uResX;
 uniform float uResY;
 uniform float uIntensity;
 
-const float kAlphaFloor = 0.035;
-const float kAlphaRange = 0.20;
+const float kAlphaFloor = 0.012;
+const float kAlphaRange = 0.26;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -62,29 +63,29 @@ void main() {
   vec2 orbitSlow = vec2(cos(uPhase), sin(uPhase));
   vec2 orbitFast = vec2(sin(2.0 * uPhase + 1.7), cos(2.0 * uPhase + 0.6));
 
-  vec2 base = p * 1.9;
-  // Domain warp hai tang: truong khoi tu uon theo chinh no, tao nhung
-  // khoi mem cuon xoan cham nhu khoi that trong khong khi tinh.
+  vec2 base = p * 2.3;
+  // Domain warp hai tang voi bien do lon: truong khoi tu uon theo chinh
+  // no, cac khoi dam/mo cuon va doi hinh thay ro trong vai chuc giay.
   vec2 warpA = vec2(
-    fbm(base + orbitSlow * 0.45),
-    fbm(base + vec2(5.2, 1.3) - orbitSlow * 0.38)
+    fbm(base + orbitSlow * 0.65),
+    fbm(base + vec2(5.2, 1.3) - orbitSlow * 0.55)
   );
   vec2 warpB = vec2(
-    fbm(base + 2.2 * warpA + vec2(1.7, 9.2) + orbitFast * 0.30),
-    fbm(base + 2.2 * warpA + vec2(8.3, 2.8) - orbitFast * 0.26)
+    fbm(base + 2.2 * warpA + vec2(1.7, 9.2) + orbitFast * 0.42),
+    fbm(base + 2.2 * warpA + vec2(8.3, 2.8) - orbitFast * 0.36)
   );
-  float detail = fbm(base + 2.4 * warpB - orbitSlow * 0.55);
+  float detail = fbm(base + 2.4 * warpB - orbitSlow * 0.85);
   // Lop khoi rong o tan so thap: vung dam/mo lon bao phu ca phong, troi
   // nguoc lop chi tiet de thay do sau the tich.
-  float broad = fbm(p * 0.85 + vec2(3.1, 7.4) + orbitSlow * 0.28);
+  float broad = fbm(p * 1.05 + vec2(3.1, 7.4) + orbitSlow * 0.45);
 
-  float density = smoothstep(0.30, 0.92, detail * 0.72 + broad * 0.38);
-  float alpha = uIntensity * (kAlphaFloor + kAlphaRange * density * density);
+  float density = smoothstep(0.38, 0.88, detail * 0.72 + broad * 0.38);
+  float alpha = uIntensity * (kAlphaFloor + kAlphaRange * pow(density, 1.5));
 
   // Mau khoi tram am, sang dan noi khoi dam hon; khong doi mau theo
   // chieu cao nen khong co dai mau tinh nao.
   vec3 thin = vec3(0.72, 0.74, 0.72);
-  vec3 dense = vec3(0.90, 0.86, 0.78);
+  vec3 dense = vec3(0.92, 0.88, 0.80);
   vec3 col = mix(thin, dense, density);
   fragColor = vec4(col, alpha);
 }
