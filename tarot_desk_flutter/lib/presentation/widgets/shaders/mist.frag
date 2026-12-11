@@ -113,8 +113,7 @@ void main() {
       vec2(sin(uPhase) * 0.35, cos(uPhase) * 0.14) + 3.1, 3.1);
   vec2 mid = puffLayer(p, 2.15,
       vec2(sin(uPhase + 1.7) * 0.5, cos(uPhase + 0.6) * 0.2) + 11.7, 11.7);
-  vec2 front = puffLayer(p, 3.9,
-      vec2(cos(uPhase + 0.4) * 0.65, sin(uPhase + 2.1) * 0.28) + 27.3, 27.3);
+  vec2 front = vec2(0.0, 0.5);
 
   // Anh mau: khoi quanh mep va day ban, giua trong han. Mask theo
   // khoang cach mep, cong dai khoi o day ban; giua chi con mot phan
