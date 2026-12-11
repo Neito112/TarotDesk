@@ -100,7 +100,7 @@ class TarotDeskApp extends StatelessWidget {
             currentPath: () => _routerDelegate.currentPath,
             routeChanges: _routerDelegate,
             blockingRouteDepth: _routerDelegate.blockingRouteDepth,
-            child: Builder(builder:(context){for(final a in const ['assets/images/tarotdesk_logo_cutout.webp','assets/images/table_bare_wood.png','assets/images/m16.jpg','assets/images/s03.jpg']){precacheImage(AssetImage(a),context);}return AppSmokeBackground(child: child ?? const SizedBox.shrink());}),
+            child: Builder(builder:(context){for(final a in const ['assets/images/tarotdesk_logo_cutout.webp','assets/images/table_bare_wood.png','assets/images/m16.jpg','assets/images/s03.jpg','assets/images/neito-logo-n-transparent.png','assets/images/c09.jpg']){precacheImage(AssetImage(a),context);}return AppSmokeBackground(child: child ?? const SizedBox.shrink());}),
           );
         },
             title: 'TarotDesk - Không Gian Giải Nghĩa Bài Tarot',

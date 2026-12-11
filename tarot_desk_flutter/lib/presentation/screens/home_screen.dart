@@ -812,7 +812,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'assets/images/tarotdesk_logo_cutout.webp', errorBuilder: (context, error, stackTrace) => Icon(Icons.style, color: theme.primaryColor, size: symbolSize),
                   width: symbolSize,
                   height: symbolSize,
-                  fit: BoxFit.cover,
+                  fit: BoxFit.contain,
                 ),
                 SizedBox(width: phone ? 6 : 8),
                 settings.userPrefs.enableTwinklingText
