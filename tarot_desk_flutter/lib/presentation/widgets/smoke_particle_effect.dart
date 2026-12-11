@@ -36,7 +36,7 @@ class SmokeParticleEffect extends StatelessWidget { final Widget child; const Sm
           ),
         ),
       ),
-...List.generate(8,(i)=>Positioned(top:i%2==0?20.0+i*14:null,bottom:i%2==1?30.0+i*12:null,left:i%3==0?-100.0:null,right:i%3==1?-100.0:null,child:Transform.rotate(angle:i%2==0?-0.06:0.05,child:Container(width:900,height:16,decoration:const BoxDecoration(gradient:LinearGradient(colors:[Colors.transparent,Color(0x55DCE8EC),Colors.transparent])))))),child,
+Positioned.fill(child:Opacity(opacity:0.45,child:Image.asset('assets/images/tarot_main_background.jpg',fit:BoxFit.cover,errorBuilder:(c,e,s)=>const SizedBox.shrink()))),child,
     ]);
   }
 }
