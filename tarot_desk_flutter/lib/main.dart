@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart'; import 'presentation/widgets/smoke_particle_effect.dart';
 import 'package:provider/provider.dart';
 import 'core/tarot_router.dart';
 import 'presentation/widgets/update_prompt_host.dart'; 
@@ -100,14 +100,14 @@ class TarotDeskApp extends StatelessWidget {
             currentPath: () => _routerDelegate.currentPath,
             routeChanges: _routerDelegate,
             blockingRouteDepth: _routerDelegate.blockingRouteDepth,
-            child: child ?? const SizedBox.shrink(),
+            child: AppSmokeBackground(child: child ?? const SizedBox.shrink()),
           );
         },
             title: 'TarotDesk - Không Gian Giải Nghĩa Bài Tarot',
             debugShowCheckedModeBanner: false,
             theme: ThemeData(
               brightness: Brightness.dark,
-              scaffoldBackgroundColor: themeData.backgroundColor,
+              scaffoldBackgroundColor: Colors.transparent,
               primaryColor: themeData.primaryColor,
         hoverColor: themeData.primaryColor.withOpacity(0.08),
         focusColor: themeData.primaryColor.withOpacity(0.12),
