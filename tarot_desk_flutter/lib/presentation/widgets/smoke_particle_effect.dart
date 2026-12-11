@@ -8,20 +8,20 @@ import 'package:flutter/material.dart';
 /// nen diem noi vong lap lien mach, khong giat hinh.
 const int kSmokeLoopSeconds = 120;
 
-/// Suong khoi the tich mem tan deu khap man hinh nhu khoi huong tram lan
-/// khap phong: khong vet, khong soi, khong duong net nao doc duoc.
+/// Khoi cuon mem toi xop theo anh mau Tien duyet: dam khoi co khoi cuon
+/// xoay, mep toi xop, tren sang duoi toi, quanh mep/day ban, giua trong.
 ///
-/// Ve bang fragment shader FBM domain-warp
-/// (lib/presentation/widgets/shaders/mist.frag): mat do khoi la mot
-/// truong lien tuc dang huong, cuon troi cham khap man hinh, khong
-/// gradient theo chieu cao va khong mang tinh o day/le. Neu shader
+/// Ve bang fragment shader puff cuon (ba lop dam khoi mem chong nhau,
+/// erosion FBM xoay quanh tam tung puff, tu do bong the tich) trong
+/// lib/presentation/widgets/shaders/mist.frag. Khong alpha san: ngoai
+/// dam khoi alpha bang 0, nen go/la giu mau that. Neu shader
 /// khong tai duoc, painter du phong ve cac khoi khoi tron rat lon bang
 /// gradient radial mo dan ra ngoai, troi theo quy dao tron cham; ca hai
 /// duong deu khong co net ve hay duong thang nao.
 ///
-/// Mac dinh bat (enableSmoke = true), lop phu IgnorePointer o main.dart
-/// dat tren moi man/panel ma khong chan thao tac, alpha toi da khoang
-/// 0.20 o intensity 0.85 nen khong che la/chu/bia.
+/// GATE LOP: khoi nam DUOI child trong Stack (children: [smoke, child]),
+/// chi troi tren nen ban sau the/nut/panel/chu/la bai, bi the che dung,
+/// tuyet doi khong phu len giao dien. IgnorePointer, khong chan thao tac.
 class SmokeParticleEffect extends StatefulWidget {
   final Widget child;
   final bool enableSmoke;
@@ -193,14 +193,7 @@ class _DiffuseSmokePainter extends CustomPainter {
   }
 
   void _paintFallback(Canvas canvas, Size size) {
-    // Lop nen rat mong de khoi hien dien khap phong, ke ca noi cac khoi
-    // khoi dang troi ra xa; cac khoi chuyen dong phia tren pha vo tinh
-    // tinh cua lop nay.
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()
-        ..color = Color.fromRGBO(232, 226, 210, 0.02 * intensity),
-    );
+    // Khong lop phu toan man: chi cac dam khoi mem, khoang giua trong han.
     final shortest = size.shortestSide;
     final longest = size.longestSide;
     for (final mass in _masses) {
