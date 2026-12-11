@@ -79,8 +79,8 @@ void main() {
   // nguoc lop chi tiet de thay do sau the tich.
   float broad = fbm(p * 1.05 + vec2(3.1, 7.4) + orbitSlow * 0.45);
 
-  float density = smoothstep(0.38, 0.88, detail * 0.72 + broad * 0.38);
-  float alpha = uIntensity * (kAlphaFloor + kAlphaRange * pow(density, 1.5));
+  float density = smoothstep(0.46, 0.92, detail * 0.78 + broad * 0.34);
+  float alpha = uIntensity * (kAlphaFloor + kAlphaRange * pow(density, 1.35));
 
   // Mau khoi tram am, sang dan noi khoi dam hon; khong doi mau theo
   // chieu cao nen khong co dai mau tinh nao.
