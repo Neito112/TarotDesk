@@ -1,3 +1,4 @@
+#include <flutter/runtime_effect.glsl>
 // Khoi cuon mem toi xop theo anh mau Tien duyet: tung dam khoi co khoi
 // cuon xoay, mep toi, mat tren sang mat duoi toi (tu do bong the tich),
 // troi noi cham quanh mep va day ban, giua man hinh trong han de nen go
