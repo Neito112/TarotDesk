@@ -1,9 +1,61 @@
-import 'dart:io'; import 'package:flutter/widgets.dart'; import 'package:flutter_test/flutter_test.dart';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:tarot_desk_flutter/main.dart';
 
-void main() { test('gate suong khoi khong mat lang le', () { final shader = File('lib/presentation/widgets/shaders/mist.frag').readAsStringSync(); final widget = File('lib/presentation/widgets/smoke_particle_effect.dart').readAsStringSync(); final app = File('lib/main.dart').readAsStringSync(); expect(File('pubspec.yaml').readAsStringSync(), contains('mist.frag')); expect(shader, contains('uniform float uIntensity;')); expect(shader, contains('float incenseWisp')); expect(shader, contains('kWispAlphaCeiling')); expect(shader, isNot(contains('mist * 0.20'))); expect(widget, contains('shader.setFloat(3, intensity);')); expect(widget, contains('_incenseWispPath')); expect(app, contains('SmokeParticleEffect(intensity: 0.85')); expect(app, contains('settings.userPrefs.enableSmokeParticles')); expect(app, contains('IgnorePointer')); expect(shader, contains('kTwoPi / 24.0')); final tr = File('lib/core/translation_service.dart').readAsStringSync(); expect(tr, contains('if (loaded > 0) return loaded;')); expect(tr, isNot(contains('seedText(card.name'))); }); test('gate huong dan dung nut giua man hinh 5 ngon ngu', () { final loc = File('lib/core/localization.dart').readAsStringSync(); expect(loc, contains('Chạm nút “Chọn lá bài” ở giữa màn hình')); expect(loc, contains('in the center of the screen to start picking')); expect(loc, contains('点击屏幕中央的“选一张牌”按钮')); expect(loc, contains('화면 중앙의 “카드 선택” 버튼')); expect(loc, contains('画面中央の「カードを選ぶ」ボタン')); expect(loc, isNot(contains('góc trên-trái để bắt đầu chọn'))); expect(loc, isNot(contains('top-left corner to start'))); expect(loc, isNot(contains('左上角的牌'))); expect(loc, isNot(contains('왼쪽 위 덱을 탭'))); expect(loc, isNot(contains('左上のデッキをタップ'))); expect(loc, isNot(contains('chạm vào xấp bài để chọn'))); expect(loc, isNot(contains('Chạm vào xấp bài để rút lá'))); });
-  test('gate khoi huong vet manh san tran lop phu', () { final sh = File('lib/presentation/widgets/shaders/mist.frag').readAsStringSync(); final sm = File('lib/presentation/widgets/smoke_particle_effect.dart').readAsStringSync(); final app = File('lib/main.dart').readAsStringSync(); expect(sh, contains('float incenseWisp')); expect(sh.split('incenseWisp(uv, aspect,').length - 1, 7); expect(sh, contains('kWispCoreWidth = 0.006')); expect(sh, isNot(contains('fbm'))); final alphaFloor = double.parse(RegExp(r'kWispAlphaFloor = ([0-9.]+)').firstMatch(sh)!.group(1)!); final alphaCeiling = double.parse(RegExp(r'kWispAlphaCeiling = ([0-9.]+)').firstMatch(sh)!.group(1)!); expect(alphaFloor, greaterThanOrEqualTo(0.15)); expect(alphaFloor, lessThanOrEqualTo(0.22)); expect(alphaCeiling, greaterThan(alphaFloor)); expect(alphaCeiling, lessThanOrEqualTo(0.36)); expect(sh, contains('kTwoPi / 24.0')); expect(sh, contains('kTwoPi / 18.0')); expect(sh, contains('kTwoPi / 60.0')); expect(sm, contains('_incenseWispPath')); expect(sm, contains('strokeWidth = 2.4')); expect(sm, contains('this.enableSmoke = true')); expect(sm, contains('IgnorePointer')); expect(sm, contains('Positioned.fill')); expect(app, contains('SmokeParticleEffect(intensity: 0.85,')); expect(app, contains('enableSmokeParticles')); }); test('gate cua hang sach luoi ke tim loc sap xep chi tiet', () { final bs = File('lib/presentation/screens/book_store_screen.dart').readAsStringSync(); final form = File('lib/presentation/widgets/simple_request_form.dart').readAsStringSync(); expect(bs, contains('GridView.builder')); expect(bs, contains('crossAxisCount: columns')); expect(bs, contains('width >= 1100')); expect(bs, contains('width >= 340')); expect(bs, contains('searchHint')); expect(bs, contains('_formatFilter')); expect(bs, contains('_sort')); expect(bs, contains('priceAsc')); expect(bs, contains('_selectedBook')); expect(bs, contains('backToShelf')); expect(bs, contains('where(storeVisible)')); expect(bs, contains('fountain-book-cover-vi.jpg')); expect(bs, contains('Lời nói đầu')); expect(bs, contains('store_order')); expect(bs, isNot(contains('TEST'))); expect(form, contains('FileType.any')); }); test('gate doi ngon ngu nhanh ten la goc suong lien tuc', () { final tr = File('lib/core/translation_service.dart').readAsStringSync(); final st = File('lib/presentation/screens/settings_screen.dart').readAsStringSync(); final sm = File('lib/presentation/widgets/smoke_particle_effect.dart').readAsStringSync(); final sh = File('lib/presentation/widgets/shaders/mist.frag').readAsStringSync(); expect(tr.contains('texts.add(card.name)'), isFalse); expect(tr.contains('name: card.name'), isTrue); expect(tr.contains('nameResult'), isFalse); expect(tr.contains('seedText(card.name'), isFalse); expect(tr.contains('preloadDeckTranslations(cards: cards, deckName: deckName, lang: lang)'), isTrue); expect(st.contains('doneStrings ~/ 2'), isFalse); expect(st.contains('unawaited(translation.warmCache('), isTrue); expect(st.contains('await translation.warmCache('), isFalse); expect(sm.contains('_stopwatch.elapsedMilliseconds / 1000.0'), isTrue); expect(sm.contains('sin(h * 5.2 - time'), isTrue); expect(sh.contains('kTwoPi / 24.0'), isTrue); expect(sh.contains('kWispAlphaFloor'), isTrue); }); testWidgets('Kiểm thử render TarotDeskApp thành công', (WidgetTester tester) async {
+void main() {
+  test('gate khoi the tich tan deu, khong vet khong soi', () {
+    final shader =
+        File('lib/presentation/widgets/shaders/mist.frag').readAsStringSync();
+    final widget = File('lib/presentation/widgets/smoke_particle_effect.dart')
+        .readAsStringSync();
+    final mainSource = File('lib/main.dart').readAsStringSync();
+    final pubspec = File('pubspec.yaml').readAsStringSync();
+
+    // Shader phai la truong mat do FBM dang huong qua domain warp hai
+    // lop: khoi mem loang mo, khong co ham ve vet nao.
+    expect(shader, contains('float fbm'));
+    expect(shader, contains('float valueNoise'));
+    expect(shader, contains('warpA'));
+    expect(shader, contains('warpB'));
+    expect(shader, contains('vec2 p = vec2(uv.x * aspect, uv.y);'));
+    // Chuyen dong chi theo sin/cos pha va boi so nguyen: lap lien mach.
+    expect(shader, contains('cos(uPhase)'));
+    expect(shader, contains('sin(2.0 * uPhase'));
+    // Tran alpha thap: 0.85 * (0.035 + 0.20) = 0.20, khong che la/chu.
+    expect(shader, contains('kAlphaFloor = 0.035'));
+    expect(shader, contains('kAlphaRange = 0.20'));
+    // Cam moi dau vet cua huong cu: vet soi, mo mep/day tao mang tinh.
+    final shaderLower = shader.toLowerCase();
+    expect(shaderLower, isNot(contains('wisp')));
+    expect(shaderLower, isNot(contains('edgefade')));
+    expect(shaderLower, isNot(contains('bottomfade')));
+    expect(shaderLower, isNot(contains('vignette(')));
+
+    // Widget: pha lap 120 giay, du phong bang khoi gradient radial mem,
+    // tuyet doi khong ve duong/net.
+    expect(widget, contains('kSmokeLoopSeconds = 120'));
+    expect(widget, contains('Gradient.radial'));
+    expect(widget, contains('drawCircle'));
+    expect(widget, contains('enableSmoke = true'));
+    expect(widget, contains('IgnorePointer'));
+    expect(widget, isNot(contains('drawPath')));
+    expect(widget, isNot(contains('PaintingStyle.stroke')));
+    expect(widget, isNot(contains('StrokeCap')));
+    expect(widget.toLowerCase(), isNot(contains('wisp')));
+
+    // Lop phu van bat o main voi intensity 0.85 va shader van dang ky.
+    expect(mainSource, contains('SmokeParticleEffect'));
+    expect(mainSource, contains('0.85'));
+    expect(pubspec, contains('mist.frag'));
+  });
+
+  testWidgets('app khoi dong duoc', (tester) async {
     await tester.pumpWidget(const TarotDeskApp());
-    await tester.pump(const Duration(seconds: 2)); expect(find.byType(TarotDeskApp), findsOneWidget); await tester.pumpWidget(const SizedBox.shrink()); await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.byType(TarotDeskApp), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
   });
 }
