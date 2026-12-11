@@ -36,7 +36,7 @@ class SmokeParticleEffect extends StatelessWidget { final Widget child; const Sm
           ),
         ),
       ),
-Positioned.fill(child:ShaderMask(blendMode:BlendMode.dstIn,shaderCallback:(r)=>const LinearGradient(begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Colors.white,Colors.transparent,Colors.transparent,Colors.white],stops:[0,0.28,0.72,1]).createShader(r),child:Opacity(opacity:0.85,child:Image.asset('assets/images/table_bare_wood.png',fit:BoxFit.cover,alignment:Alignment.bottomCenter,color:const Color(0xFF9FC4D4),colorBlendMode:BlendMode.screen,errorBuilder:(c,e,s)=>const SizedBox.shrink())))),child,
+child,
     ]);
   }
 }
