@@ -2176,8 +2176,8 @@ SizedBox(
   Widget _buildBottomTray(List<TarotCardModel> drawnCards, ReadingProvider readingProvider, dynamic theme) {
     final settings = context.watch<SettingsProvider>();
     // Cao cố định — không đổi theo số lá (xem doc ở trên).
-    final trayHeight = _isDesktop ? 176.0 : (_isPhone ? 124.0 : 104.0);
-    final trayThumbWidth = _isDesktop ? 100.0 : 64.0;
+    final trayHeight = _isDesktop ? 216.0 : (_isPhone ? 156.0 : 132.0);
+    final trayThumbWidth = _isDesktop ? 128.0 : 80.0;
     if (drawnCards.isEmpty) {
       return Container(
         height: trayHeight,
