@@ -32,11 +32,11 @@ class SmokeParticleEffect extends StatelessWidget { final Widget child; const Sm
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0x1A000000), Color(0x47000000)],
+            colors: [Color(0x05000000), Color(0x1A000000)],
           ),
         ),
       ),
-      child,
+...List.generate(8,(i)=>Positioned(top:i%2==0?20.0+i*14:null,bottom:i%2==1?30.0+i*12:null,left:i%3==0?-100.0:null,right:i%3==1?-100.0:null,child:Transform.rotate(angle:i%2==0?-0.06:0.05,child:Container(width:900,height:16,decoration:const BoxDecoration(gradient:LinearGradient(colors:[Colors.transparent,Color(0x55DCE8EC),Colors.transparent])))))),child,
     ]);
   }
 }
