@@ -22,7 +22,7 @@ const int kSmokeLoopSeconds = 120;
 /// GATE LOP: khoi nam DUOI child trong Stack (children: [smoke, child]),
 /// chi troi tren nen ban sau the/nut/panel/chu/la bai, bi the che dung,
 /// tuyet doi khong phu len giao dien. IgnorePointer, khong chan thao tac.
-class SmokeParticleEffect extends StatefulWidget {
+class AppSmokeBackground extends StatelessWidget { final Widget child; const AppSmokeBackground({Key? key, required this.child}) : super(key: key); @override Widget build(BuildContext context) { final isDesktop = MediaQuery.of(context).size.width >= 900; return Stack(fit: StackFit.expand, children: [ Image.asset(isDesktop ? 'assets/images/table_bare_wood.png' : 'assets/images/tarot_main_background.jpg', fit: BoxFit.cover, errorBuilder: (context, error, stackTrace) => Container(color: const Color(0xFF2A1D16))), Container(decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1A000000), Color(0x47000000)]))), SmokeParticleEffect(child: child), ]); } } class SmokeParticleEffect extends StatefulWidget {
   final Widget child;
   final bool enableSmoke;
   final double intensity;
@@ -102,7 +102,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
                 child: AnimatedBuilder(
                   animation: _controller,
                   builder: (context, _) {
-                    final phase = ((_controller.value * 1200).floor() / 1200) * 2 * pi;
+                    final phase = ((_controller.value * 300).floor() / 300) * 2 * pi;
                     return Transform.scale(scale: 2, alignment: Alignment.topLeft, child: Align(alignment: Alignment.topLeft, child: FractionallySizedBox(widthFactor: 0.5, heightFactor: 0.5, child: CustomPaint(
                       size: Size.infinite,
                       painter: _DiffuseSmokePainter(
