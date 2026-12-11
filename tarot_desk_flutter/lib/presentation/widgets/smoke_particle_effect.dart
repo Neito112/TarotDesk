@@ -5,8 +5,9 @@ import 'package:flutter/material.dart';
 /// chuyen dong bang Transform/Opacity/rotation cham o lop nen.
 /// Khong fragment shader, khong tinh tung pixel, khong video decode.
 /// Ngan sach hieu nang: kSmokeSpriteCount=7, kSmokePhaseSteps=300
-/// trong kSmokeLoopSeconds=120 (2.5 buoc/giay), sprite raster cache
-/// bang RepaintBoundary, tam dung khi tab an (AppLifecycleState.hidden).
+/// trong kSmokeLoopSeconds=120 (2.5 buoc/giay, chi setState khi
+/// buoc doi), sprite raster cache bang RepaintBoundary, tam dung
+/// khi tab an (AppLifecycleState.hidden).
 const int kSmokeLoopSeconds = 120;
 const int kSmokeSpriteCount = 7;
 const int kSmokePhaseSteps = 300;
@@ -65,18 +66,19 @@ class _Puff {
 }
 
 const List<_Puff> _puffs = [
-  _Puff(-0.88, -0.78, 0.62, 0.50, 1, 0.0),
-  _Puff(0.15, -0.92, 0.72, 0.42, 1, 2.1),
-  _Puff(0.92, -0.55, 0.58, 0.48, 2, 4.0),
-  _Puff(-0.98, 0.18, 0.66, 0.44, 1, 1.3),
-  _Puff(0.98, 0.38, 0.64, 0.46, 2, 5.2),
-  _Puff(-0.58, 0.94, 0.78, 0.52, 1, 3.4),
-  _Puff(0.68, 0.98, 0.82, 0.50, 1, 0.7),
+  _Puff(-0.88, -0.78, 0.68, 0.38, 1, 0.0),
+  _Puff(0.15, -0.92, 0.78, 0.32, 1, 2.1),
+  _Puff(0.92, -0.55, 0.64, 0.36, 2, 4.0),
+  _Puff(-0.98, 0.18, 0.72, 0.34, 1, 1.3),
+  _Puff(0.98, 0.38, 0.70, 0.35, 2, 5.2),
+  _Puff(-0.58, 0.94, 0.84, 0.40, 1, 3.4),
+  _Puff(0.68, 0.98, 0.88, 0.38, 1, 0.7),
 ];
 
 class _SmokeParticleEffectState extends State<SmokeParticleEffect>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller;
+  int _step = 0;
   @override
   void initState() {
     super.initState();
@@ -84,7 +86,15 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: kSmokeLoopSeconds),
-    )..repeat();
+    )
+      ..addListener(_onTick)
+      ..repeat();
+  }
+  void _onTick() {
+    final next = (_controller.value * kSmokePhaseSteps).floor();
+    if (next != _step && mounted) {
+      setState(() => _step = next);
+    }
   }
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -99,32 +109,24 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _controller.removeListener(_onTick);
     _controller.dispose();
     super.dispose();
   }
   @override
   Widget build(BuildContext context) {
     if (!widget.enableSmoke) return widget.child;
+    final phase = (_step / kSmokePhaseSteps) * 2 * pi;
     final smoke = Positioned.fill(
       child: IgnorePointer(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            final step =
-                ((_controller.value * kSmokePhaseSteps).floor() /
-                    kSmokePhaseSteps);
-            final phase = step * 2 * pi;
-            return LayoutBuilder(
-              builder: (context, constraints) {
-                final w = constraints.maxWidth;
-                final h = constraints.maxHeight;
-                return Stack(
-                  children: [
-                    for (final puff in _puffs)
-                      _sprite(puff, phase, w, h),
-                  ],
-                );
-              },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final w = constraints.maxWidth;
+            final h = constraints.maxHeight;
+            return Stack(
+              children: [
+                for (final puff in _puffs) _sprite(puff, phase, w, h),
+              ],
             );
           },
         ),
@@ -133,7 +135,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
     return Stack(children: [smoke, widget.child]);
   }
   Widget _sprite(_Puff puff, double phase, double w, double h) {
-    final width = min(w * puff.size, 760.0);
+    final width = min(w * puff.size, 820.0);
     final height = width * 0.58;
     final dx = sin(phase * puff.speed + puff.offset) * 42;
     final dy = cos(phase * puff.speed + puff.offset) * 18;
@@ -141,7 +143,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
     final scale = 1 + sin(phase * puff.speed + puff.offset) * 0.06;
     final opacity = (puff.opacity * widget.intensity *
             (0.85 + 0.15 * sin(phase * puff.speed + puff.offset)))
-        .clamp(0.0, 0.62);
+        .clamp(0.0, 0.45);
     return Positioned(
       left: (puff.x * 0.5 + 0.5) * w - width / 2,
       top: (puff.y * 0.5 + 0.5) * h - height / 2,
@@ -158,7 +160,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
                   width: width,
                   height: height,
                   decoration: const BoxDecoration(
-                    borderRadius: BorderRadius.all(Radius.elliptical(380, 220)),
+                    borderRadius: BorderRadius.all(Radius.elliptical(410, 238)),
                     gradient: RadialGradient(
                       colors: [
                         Color(0xFFC7D6E2),
