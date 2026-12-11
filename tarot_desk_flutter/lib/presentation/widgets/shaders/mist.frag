@@ -1,57 +1,66 @@
-// Suong mu lien tuc - fragment shader (SkSL) cho SmokeParticleEffect.
-// fbm value noise 4 octave + domain-warp nhe, chuyen dong CHAM.
-// Dam o duoi, nhat dan len tren; mau oai huong nhat, mo thap.
-// Uniforms (Dart set theo thu tu khai bao): uTime, uResX, uResY.
+// Khoi huong tram troi noi - fragment shader (SkSL) cho SmokeParticleEffect.
+// Vet khoi MANH boc len uon luon nhu thap huong tram: 7 vet thua rai deu
+// man hinh, loi sang ro + halo mem, KHONG phai mang suong mo loang gan
+// vo hinh. Song uon + dom khoi chay len tren nen de yen vai giay la thay
+// vet doi vi tri ro. Chu ky 24s/36s/18s/60s deu chia het vong 3600s cua
+// controller Dart -> lap lien mach, khong nhay hinh khi quay vong.
+// Do ro co san/tran ro rang (truoc uIntensity): loi vet dat san 0.18,
+// khong bao gio vuot tran 0.32 nen khong che la bai/chu/bia sach.
+// Uniforms (Dart set theo thu tu khai bao): uTime, uResX, uResY, uIntensity.
 
 uniform float uTime;
 uniform float uResX;
-uniform float uResY; uniform float uIntensity;
+uniform float uResY;
+uniform float uIntensity;
 
-float hash(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-    p += dot(p, p + 45.32);
-      return fract(p.x * p.y);
-      }
+const float kWispAlphaFloor = 0.18;
+const float kWispAlphaCeiling = 0.32;
+const float kWispCoreWidth = 0.006;
+const float kWispHaloWidth = 0.020;
+const float kTwoPi = 6.2831853;
 
-      float noise(vec2 p) {
-        vec2 i = floor(p);
-          vec2 f = fract(p);
-            vec2 u = f * f * (3.0 - 2.0 * f);
-              float a = hash(i);
-                float b = hash(i + vec2(1.0, 0.0));
-                  float c = hash(i + vec2(0.0, 1.0));
-                    float d = hash(i + vec2(1.0, 1.0));
-                      return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-                      }
+// Mot vet khoi huong: duong cong dung boc tu duoi len, uon luon cang len
+// cao cang lech, loi manh o duoi va tan dan o tren.
+float incenseWisp(vec2 uv, float aspect, float baseX, float seed) {
+  float h = 1.0 - uv.y; // 0 o day man hinh, 1 o dinh
+  float curl = sin(h * 5.2 - uTime * kTwoPi / 24.0 + seed * kTwoPi);
+  float sway = sin(h * 2.3 - uTime * kTwoPi / 36.0 + seed * 9.0);
+  float drift = sin(uTime * kTwoPi / 60.0 + seed * kTwoPi);
+  float centerX = baseX
+      + curl * 0.016 * (0.25 + h)
+      + sway * 0.030 * h * h
+      + drift * 0.018 * h;
+  float dx = (uv.x - centerX) * aspect;
+  float width = mix(kWispCoreWidth, 0.026, pow(h, 1.4));
+  float core = exp(-dx * dx / (2.0 * width * width));
+  float haloWidth = mix(kWispHaloWidth, 0.055, h);
+  float halo = exp(-dx * dx / (2.0 * haloWidth * haloWidth)) * 0.32;
+  // Dom khoi chay len tren doc vet: cho dam cho nhat di chuyen ro rang.
+  float puffs = 0.62 + 0.38 * sin(h * 10.0 - uTime * kTwoPi / 18.0 + seed * 12.0);
+  float envelope = smoothstep(0.0, 0.10, h)
+      * (1.0 - 0.72 * smoothstep(0.55, 1.0, h));
+  return (core * 0.92 + halo) * puffs * envelope;
+}
 
-                      float fbm(vec2 p) {
-                      float v = 0.0;
-                      float a = 0.5;
-                      for (int i = 0; i < 4; i++) {
-                      v += a * noise(p);
-                      p = p * 2.03 + vec2(19.19, 7.7);
-                      a *= 0.5;
-                      }
-                      return v;
-                      }
-
-                      vec4 main(vec2 fragCoord) {
-                      vec2 uv = fragCoord / vec2(uResX, uResY);
-                      vec2 p = uv;
-                      p.x *= uResX / uResY;
-                      // Chuyen dong CHAM: thoi gian nhan 0.02.
-                      float t = uTime * 0.18; /* seamless continuous drift, visible in seconds */
-                      // Domain-warp nhe: 2 lan fbm lam vet khoi uon luon.
-                      vec2 q = vec2(
-                      fbm(p * 1.6 + vec2(t * 0.6, 0.0)),
-                      fbm(p * 1.6 + vec2(0.0, t * 0.4))
-                      );
-                      float f = fbm(p * 1.6 + q * 0.9 + vec2(t * 0.35, -t * 0.15));
-                      // Dam o duoi (y tang xuong duoi nen uv.y = 1 o day), nhat dan len tren.
-                      float vertical = uv.y;
-                      float f2 = fbm(p * 2.7 - q * 0.7 + vec2(-t * 0.5, t * 0.3)); float mist = (smoothstep(0.22, 0.78, f) * 0.85 + smoothstep(0.26, 0.82, f2) * 0.55) * (0.62 + 0.48 * vertical);
-                      // Mau oai huong nhat, do mo tong thap.
-                      vec3 col = vec3(0.78, 0.80, 0.92);
-                      float alpha = clamp(mist * 0.22, 0.0, 0.26) * uIntensity;
-                      return vec4(col, alpha);
-                      }
+void main() {
+  vec2 uv = FlutterFragCoord().xy / vec2(uResX, uResY);
+  float aspect = uResX / uResY;
+  // 7 vet thua rai deu tu trai sang phai: thay ngay khi mo app o moi
+  // man/panel, ca desktop lan dien thoai, ma van thua khong che noi dung.
+  float wisps = incenseWisp(uv, aspect, 0.07, 0.11)
+      + incenseWisp(uv, aspect, 0.21, 0.37)
+      + incenseWisp(uv, aspect, 0.35, 0.63)
+      + incenseWisp(uv, aspect, 0.50, 0.23)
+      + incenseWisp(uv, aspect, 0.64, 0.79)
+      + incenseWisp(uv, aspect, 0.78, 0.47)
+      + incenseWisp(uv, aspect, 0.92, 0.91);
+  float density = clamp(wisps, 0.0, 1.0);
+  float alpha = (density * (kWispAlphaCeiling - kWispAlphaFloor)
+        + kWispAlphaFloor * smoothstep(0.0, 0.60, density))
+      * uIntensity;
+  // Am o duoi nhu khoi tram, oai huong nhat o tren.
+  vec3 warm = vec3(0.96, 0.89, 0.78);
+  vec3 lavender = vec3(0.84, 0.80, 0.96);
+  vec3 col = mix(warm, lavender, uv.y);
+  fragColor = vec4(col, alpha);
+}
