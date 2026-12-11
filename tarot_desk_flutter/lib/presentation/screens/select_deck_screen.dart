@@ -54,7 +54,7 @@ class SelectDeckScreen extends StatelessWidget {
     final myDecks = deckProvider.decks.where((d) => d.id != 1).toList();
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: isDesktop ? 48 : null,
         title: Text(
