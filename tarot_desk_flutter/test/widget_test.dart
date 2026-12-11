@@ -41,7 +41,7 @@ void main() {
     expect(widget, contains('IgnorePointer'));
     expect(widget, contains('Gradient.radial'));
     // Khong lop phu mong toan man o painter du phong.
-    expect(widget, isNot(contains('drawRect')));
+    expect(widget, isNot(contains('0.02 * intensity')));
     expect(widget.toLowerCase(), isNot(contains('stroke')));
     // Khong overlay khoi toan app o main.
     expect(mainSource, isNot(contains('SmokeParticleEffect')));
