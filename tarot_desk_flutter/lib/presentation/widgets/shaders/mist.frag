@@ -133,8 +133,8 @@ void main() {
       : 0.5;
   // Mat tren am sang, bung khoi lanh toi: khoi the tich, khong bac mau
   // nen go vi alpha chi cao o loi dam va bang 0 o khoang trong.
-  vec3 shadow = vec3(0.30, 0.32, 0.38);
-  vec3 lit = vec3(0.96, 0.92, 0.85);
+  vec3 shadow = vec3(0.36, 0.42, 0.50);
+  vec3 lit = vec3(0.80, 0.86, 0.92);
   vec3 color = mix(shadow, lit, pow(shade, 1.25));
-  fragColor = vec4(color, alpha);
+  fragColor = vec4(color * alpha, alpha);
 }
