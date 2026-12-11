@@ -84,7 +84,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 'assets/images/neito-logo-n-transparent.png', errorBuilder: (context, error, stackTrace) => const Center(child: Text('N', style: TextStyle(color: Color(0xFFE50914), fontSize: 36, fontWeight: FontWeight.w900))),
                 width: 48,
                 height: 48,
-                fit: BoxFit.contain,
+                fit: BoxFit.cover,
               ),
             ),
           ),
@@ -553,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   width: width,
                   height: width * 8 / 5,
                   decoration: BoxDecoration(
-                    color: Colors.black,
+                    color: theme.cardBackgroundColor,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: theme.primaryColor, width: 2),
                   ),
@@ -812,7 +812,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   'assets/images/tarotdesk_logo_cutout.webp', errorBuilder: (context, error, stackTrace) => Icon(Icons.style, color: theme.primaryColor, size: symbolSize),
                   width: symbolSize,
                   height: symbolSize,
-                  fit: BoxFit.contain,
+                  fit: BoxFit.cover,
                 ),
                 SizedBox(width: phone ? 6 : 8),
                 settings.userPrefs.enableTwinklingText
@@ -957,7 +957,7 @@ class _HomeScreenState extends State<HomeScreen> {
             height: height,
             decoration: BoxDecoration(
               // Nền đen: ảnh lá 7:12 hiện trọn (contain) trong khung 5:8.
-              color: Colors.black,
+              color: theme.cardBackgroundColor,
               borderRadius: BorderRadius.circular(16),
               border: Border.all(color: theme.primaryColor, width: 2),
               boxShadow: [
@@ -985,7 +985,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       card: dailyCard,
                       width: width,
                       height: height,
-                      fit: BoxFit.contain,
+                      fit: BoxFit.cover,
                     ),
             ),
           ),
