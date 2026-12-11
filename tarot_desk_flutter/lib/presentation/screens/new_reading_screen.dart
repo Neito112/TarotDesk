@@ -609,7 +609,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
                   // Khay bài đã rút ở dưới cùng — section riêng, không
                   // bị panel giải nghĩa hay lá bài che khuất.
                   
-                  if (_closedRounds.isNotEmpty) _buildRoundsStrip(theme),
+                  _buildRoundsStrip(theme),
                   if (_closedRounds.isNotEmpty) const SizedBox(height: 8),
                   _buildBottomTray(drawnCards, readingProvider, theme),
                 ],
@@ -698,7 +698,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
                 ),
                 const SizedBox(height: 8),
                 
-                if (_closedRounds.isNotEmpty) _buildRoundsStrip(theme),
+                _buildRoundsStrip(theme),
                 if (_closedRounds.isNotEmpty) const SizedBox(height: 8),
                 _buildBottomTray(drawnCards, readingProvider, theme),
               ],
@@ -2308,7 +2308,7 @@ SizedBox(
 
 /// Khay phụ: dải chip các lượt đã lưu, nằm ngay trên khay (chỉ hiện khi có lượt đã lưu).
   /// Bấm 1 chip → dialog xem lại lượt đó (các lá + xuôi/ngược).
-  Widget _buildRoundsStrip(dynamic theme) {
+  Widget _buildRoundsStrip(dynamic theme) { if (_closedRounds.isEmpty) return const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Lượt xáo cũ: chưa có — rút bài rồi bấm Xáo lại để lưu lượt', style: TextStyle(color: Colors.white70, fontSize: 13)));
       final settings = context.watch<SettingsProvider>();
       return SizedBox(
             height: 36,
