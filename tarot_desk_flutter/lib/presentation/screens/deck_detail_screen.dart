@@ -317,7 +317,7 @@ class _DeckDetailScreenState extends State<DeckDetailScreen> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: isDesktop ? 48 : null,
         // Chế độ xem (bộ bài hiện tại): tên chỉ để xem, không bấm
