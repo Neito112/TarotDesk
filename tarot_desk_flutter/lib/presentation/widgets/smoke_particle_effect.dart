@@ -203,9 +203,9 @@ class _DiffuseSmokePainter extends CustomPainter {
           center,
           radius,
           [
-            Color.fromRGBO(238, 231, 214, mass.alpha * intensity),
-            Color.fromRGBO(238, 231, 214, mass.alpha * 0.45 * intensity),
-            const Color.fromRGBO(238, 231, 214, 0),
+            Color.fromRGBO(176, 196, 214, mass.alpha * 2.4 * intensity),
+            Color.fromRGBO(176, 196, 214, mass.alpha * 1.1 * intensity),
+            const Color.fromRGBO(176, 196, 214, 0),
           ],
           const [0.0, 0.55, 1.0],
         );
