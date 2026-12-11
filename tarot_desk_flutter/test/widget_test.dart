@@ -54,7 +54,7 @@ void main() {
           reason: screen.path);
     }
     // Trang chu: nen go lo, logo co du phong, la dong goi khong den.
-    expect(home, contains('table_bare_wood.png'));
+    expect(home, isNot(contains('table_bare_wood.png')));
     expect(home, isNot(contains('withOpacity(isDesktop ? 0.82')));
     expect(home, contains('errorBuilder'));
     expect(card, contains('assets/images/'));
