@@ -78,17 +78,17 @@ const List<_Puff> _puffs = [
 class _SmokeParticleEffectState extends State<SmokeParticleEffect>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller;
-  int _step = 0;
+  int _step = 0; static int _active = 0; bool _primary = false;
   @override
   void initState() {
-    super.initState();
+    super.initState(); _primary = _active == 0; _active++;
     WidgetsBinding.instance.addObserver(this);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: kSmokeLoopSeconds),
     )
       ..addListener(_onTick)
-      ..repeat();
+      ..repeat(); if (!_primary) _controller.stop();
   }
   void _onTick() {
     final next = (_controller.value * kSmokePhaseSteps).floor();
@@ -103,19 +103,19 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
         state == AppLifecycleState.inactive) {
       _controller.stop();
     } else if (state == AppLifecycleState.resumed) {
-      _controller.repeat();
+      if (_primary) _controller.repeat();
     }
   }
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_onTick);
-    _controller.dispose();
+    _active--; _controller.dispose();
     super.dispose();
   }
   @override
   Widget build(BuildContext context) {
-    if (!widget.enableSmoke) return widget.child;
+    if (!widget.enableSmoke || !_primary) return widget.child;
     final phase = (_step / kSmokePhaseSteps) * 2 * pi;
     final smoke = Positioned.fill(
       child: IgnorePointer(
