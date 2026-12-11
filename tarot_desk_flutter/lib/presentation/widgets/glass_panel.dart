@@ -1,7 +1,8 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 
-/// Widget GlassPanel tạo hiệu ứng Kính Mờ (Glassmorphism) chuẩn phong cách huyền bí
+/// Panel kinh ban trong suot re GPU: khong BackdropFilter blur
+/// (blur nen tung khung la nguon lag chinh khi khoi chuyen dong).
+/// blurAmount giu de tuong thich API, khong con dung.
 class GlassPanel extends StatelessWidget {
   final Widget child;
   final double blurAmount;
@@ -10,7 +11,6 @@ class GlassPanel extends StatelessWidget {
   final BorderRadius? borderRadius;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
-
   const GlassPanel({
     Key? key,
     required this.child,
@@ -21,38 +21,21 @@ class GlassPanel extends StatelessWidget {
     this.padding,
     this.margin,
   }) : super(key: key);
-
   @override
   Widget build(BuildContext context) {
-    final effectiveBorderRadius = borderRadius ?? BorderRadius.circular(16.0);
-
+    final radius = borderRadius ?? BorderRadius.circular(16.0);
     return Container(
       margin: margin,
-      child: ClipRRect(
-        borderRadius: effectiveBorderRadius,
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: blurAmount, sigmaY: blurAmount),
-          child: Container(
-            padding: padding ?? const EdgeInsets.all(16.0),
-            decoration: BoxDecoration(
-              color: backgroundColor ?? Colors.black.withOpacity(0.35),
-              borderRadius: effectiveBorderRadius,
-              border: Border.all(
-                color: borderColor ?? Colors.white.withOpacity(0.2),
-                width: 1.5,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.2),
-                  blurRadius: 12,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: child,
-          ),
+      padding: padding ?? const EdgeInsets.all(16.0),
+      decoration: BoxDecoration(
+        color: backgroundColor ??
+            Theme.of(context).colorScheme.surface.withOpacity(0.55),
+        borderRadius: radius,
+        border: Border.all(
+          color: borderColor ?? Colors.white.withOpacity(0.18),
         ),
       ),
+      child: child,
     );
   }
 }
