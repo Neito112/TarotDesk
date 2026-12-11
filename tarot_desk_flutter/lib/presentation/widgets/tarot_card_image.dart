@@ -25,7 +25,7 @@ class TarotCardImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imagePath = card.imagePath;
+    final rawPath = card.imagePath;    final fileName = rawPath.split('/').last.split('?').first;    final imagePath = RegExp(r'^[a-z][0-9][0-9]\.jpg$').hasMatch(fileName) ? 'assets/images/$fileName' : rawPath;
     Widget imageWidget;
 
     if (imagePath.startsWith('assets/')) {
@@ -47,7 +47,7 @@ class TarotCardImage extends StatelessWidget {
         loadingBuilder: (context, child, loadingProgress) {
           if (loadingProgress == null) return child;
           return Container(
-            color: Colors.black,
+            color: Colors.transparent,
             child: const Center(
               child: SizedBox(
                 width: 20,
