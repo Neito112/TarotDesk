@@ -574,10 +574,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
       body: Stack(
         children: [
           Positioned.fill(
-            child: SmokeParticleEffect(
-        enableSmoke: settings.userPrefs.enableSmokeParticles,
-        child: _buildTableBackground(
-          prefs,
+            child: _buildTableBackground(prefs, SmokeParticleEffect(enableSmoke: settings.userPrefs.enableSmokeParticles, child:
           // PC 4K: bàn chiếm toàn bộ viewport, KHÔNG bọc ResponsiveCenter
           // (không giới hạn 1080). Phone/tablet giữ bản đơn giản đã có.
           _isDesktop ? _buildDesktopBody(deckCards, readingProvider, theme) : SafeArea(
