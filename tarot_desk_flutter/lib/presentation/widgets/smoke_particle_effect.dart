@@ -32,7 +32,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
   late AnimationController _controller;
   ui.FragmentProgram? _program;
   bool _shaderFailed = false;
-  final Stopwatch _clock = Stopwatch()..start();
+  final Stopwatch _stopwatch = Stopwatch()..start();
 
   @override
   void initState() {
@@ -67,7 +67,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
     
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, child) { final time = _clock.elapsedMilliseconds / 1000.0;
+      builder: (context, child) { final time = _stopwatch.elapsedMilliseconds / 1000.0;
         return Stack(
           children: [
             child!,
