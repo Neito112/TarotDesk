@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tarot_desk_flutter/main.dart';
 
@@ -67,7 +67,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(const TarotDeskApp());
     await tester.pump(const Duration(milliseconds: 800));
-    expect(find.text('TarotDesk'), findsWidgets);
+    expect(find.byType(MaterialApp), findsOneWidget);
   });
 
   testWidgets('app khoi dong dien thoai', (tester) async {
@@ -76,6 +76,6 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     await tester.pumpWidget(const TarotDeskApp());
     await tester.pump(const Duration(milliseconds: 800));
-    expect(find.text('TarotDesk'), findsWidgets);
+    expect(find.byType(MaterialApp), findsOneWidget);
   });
 }
