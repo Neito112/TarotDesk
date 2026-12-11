@@ -5,57 +5,58 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tarot_desk_flutter/main.dart';
 
 void main() {
-  test('gate khoi the tich tan deu, khong vet khong soi', () {
+  test('gate khoi cuon mem toi xop anh mau, lop nen sau giao dien', () {
     final shader =
         File('lib/presentation/widgets/shaders/mist.frag').readAsStringSync();
     final widget = File('lib/presentation/widgets/smoke_particle_effect.dart')
         .readAsStringSync();
     final mainSource = File('lib/main.dart').readAsStringSync();
+    final reading = File('lib/presentation/screens/new_reading_screen.dart')
+        .readAsStringSync();
     final pubspec = File('pubspec.yaml').readAsStringSync();
-
-    // Shader phai la truong mat do FBM dang huong qua domain warp hai
-    // lop: khoi mem loang mo, khong co ham ve vet nao.
+    // Ky thuat moi theo anh mau Tien duyet: ba lop puff mem chong nhau,
+    // erosion FBM xoay quanh tam tung puff (swirl), tu do bong the tich
+    // tren sang duoi toi. Khong con truong mat do FBM phu deu man xam.
+    expect(shader, contains('vec2 puffLayer'));
+    expect(shader, contains('float erode'));
+    expect(shader, contains('vec2 rotate2'));
+    expect(shader, contains('float shade'));
     expect(shader, contains('float fbm'));
     expect(shader, contains('float valueNoise'));
-    expect(shader, contains('warpA'));
-    expect(shader, contains('warpB'));
-    expect(shader, contains('vec2 p = vec2(uv.x * aspect, uv.y);'));
-    // Chuyen dong chi theo sin/cos pha va boi so nguyen: lap lien mach.
-    expect(shader, contains('cos(uPhase)'));
-    expect(shader, contains('sin(2.0 * uPhase'));
-    // Tran alpha thap: 0.85 * (0.035 + 0.20) = 0.20, khong che la/chu.
-    expect(shader, contains('kAlphaFloor = 0.012'));
-    expect(shader, contains('kAlphaRange = 0.26'));
-    // Cam moi dau vet cua huong cu: vet soi, mo mep/day tao mang tinh.
+    // Khong alpha san: ngoai dam khoi alpha bang 0, nen go/la giu mau that.
+    expect(shader, contains('kAlphaFloor = 0.0'));
+    expect(shader, contains('kCentreClear'));
+    expect(shader, isNot(contains('kAlphaRange')));
+    expect(shader, isNot(contains('warpA')));
+    expect(shader, isNot(contains('warpB')));
     final shaderLower = shader.toLowerCase();
     expect(shaderLower, isNot(contains('wisp')));
-    expect(shaderLower, isNot(contains('edgefade')));
-    expect(shaderLower, isNot(contains('bottomfade')));
-    expect(shaderLower, isNot(contains('vignette(')));
-
-    // Widget: pha lap 120 giay, du phong bang khoi gradient radial mem,
-    // tuyet doi khong ve duong/net.
+    // Chuyen dong chi theo sin/cos pha: lap 120 giay lien mach.
+    expect(shader, contains('sin(uPhase'));
+    expect(shader, contains('cos(uPhase'));
+    // GATE LOP: khoi DUOI child, chi troi tren nen ban sau the/nut/chu/la,
+    // bi the che dung, tuyet doi khong phu len giao dien.
+    expect(widget, contains('Stack(children: [smoke, widget.child])'));
     expect(widget, contains('kSmokeLoopSeconds = 120'));
-    expect(widget, contains('Gradient.radial'));
-    expect(widget, contains('drawCircle'));
-    expect(widget, contains('enableSmoke = true'));
     expect(widget, contains('IgnorePointer'));
-    expect(widget, isNot(contains('drawPath')));
-    expect(widget, isNot(contains('PaintingStyle.stroke')));
-    expect(widget, isNot(contains('StrokeCap')));
-    expect(widget.toLowerCase(), isNot(contains('wisp')));
-
-    // Lop phu van bat o main voi intensity 0.85 va shader van dang ky.
-    expect(mainSource, contains('SmokeParticleEffect'));
-    expect(mainSource, contains('0.85'));
+    expect(widget, contains('Gradient.radial'));
+    // Khong lop phu mong toan man o painter du phong.
+    expect(widget, isNot(contains('drawRect')));
+    expect(widget.toLowerCase(), isNot(contains('stroke')));
+    // Khong overlay khoi toan app o main.
+    expect(mainSource, isNot(contains('SmokeParticleEffect')));
+    // Man trai bai: nen ban ngoai, khoi giua, noi dung trong.
+    expect(reading,
+        contains('_buildTableBackground(prefs, SmokeParticleEffect'));
     expect(pubspec, contains('mist.frag'));
   });
 
   testWidgets('app khoi dong duoc', (tester) async {
+    tester.view.physicalSize = const Size(1280, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(const TarotDeskApp());
-    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(find.byType(TarotDeskApp), findsOneWidget);
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump();
   });
 }
