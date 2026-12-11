@@ -9,7 +9,7 @@ import 'package:flutter/material.dart';
 /// buoc doi), sprite raster cache bang RepaintBoundary, tam dung
 /// khi tab an (AppLifecycleState.hidden).
 const int kSmokeLoopSeconds = 120;
-const int kSmokeSpriteCount = 7;
+const int kSmokeSpriteCount = 18;
 const int kSmokePhaseSteps = 300;
 
 class SmokeParticleEffect extends StatelessWidget { final Widget child; const SmokeParticleEffect({Key? key, required this.child, bool enableSmoke = true, double intensity = 1.0}) : super(key: key); @override Widget build(BuildContext context) => child; } class AppSmokeBackground extends StatelessWidget {
@@ -72,7 +72,7 @@ const List<_Puff> _puffs = [
   _Puff(-0.98, 0.18, 0.72, 0.34, 1, 1.3),
   _Puff(0.98, 0.38, 0.70, 0.35, 2, 5.2),
   _Puff(-0.58, 0.94, 0.84, 0.40, 1, 3.4),
-  _Puff(0.68, 0.98, 0.88, 0.38, 1, 0.7),
+  _Puff(0.68, 0.98, 0.88, 0.38, 1, 0.7), _Puff(-0.45, -0.95, 0.9, 0.3, 2, 0.9), _Puff(0.55, -0.85, 0.75, 0.28, 1, 2.8), _Puff(-1.0, -0.35, 0.8, 0.3, 2, 1.7), _Puff(1.0, -0.15, 0.85, 0.3, 1, 4.4), _Puff(-0.95, 0.65, 0.78, 0.32, 1, 5.6), _Puff(0.95, 0.8, 0.9, 0.3, 2, 0.3), _Puff(-0.2, 1.0, 0.95, 0.32, 1, 1.1), _Puff(0.3, 0.92, 0.7, 0.26, 2, 3.9), _Puff(-0.75, -0.6, 0.65, 0.26, 1, 5.0), _Puff(0.8, -0.55, 0.68, 0.26, 2, 2.4), _Puff(-0.6, 0.45, 0.6, 0.24, 1, 4.9),
 ];
 
 class __SmokeLayerState extends State<_SmokeLayer>
@@ -136,12 +136,12 @@ class __SmokeLayerState extends State<_SmokeLayer>
   }
   Widget _sprite(_Puff puff, double phase, double w, double h) {
     final width = min(w * puff.size, 820.0);
-    final height = width * 0.58;
+    final height = width * 0.16;
     final dx = sin(phase * puff.speed + puff.offset) * 42;
     final dy = cos(phase * puff.speed + puff.offset) * 18;
     final angle = sin(phase + puff.offset) * 0.08;
     final scale = 1 + sin(phase * puff.speed + puff.offset) * 0.06;
-    final opacity = (puff.opacity * 1.7 * widget.intensity *
+    final opacity = (puff.opacity * 0.9 * widget.intensity *
             (0.85 + 0.15 * sin(phase * puff.speed + puff.offset)))
         .clamp(0.0, 0.72);
     return Positioned(
@@ -163,8 +163,8 @@ class __SmokeLayerState extends State<_SmokeLayer>
                     borderRadius: BorderRadius.all(Radius.elliptical(410, 238)),
                     gradient: RadialGradient(
                       colors: [
-                        Color(0xFFE2EEF6),
-                        Color(0xFFB4C9D9),
+                        Color(0x99E2EEF6),
+                        Color(0x55B4C9D9),
                         Color(0x0093A9BC),
                       ],
                       stops: [0.0, 0.45, 1.0],

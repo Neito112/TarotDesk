@@ -25,7 +25,7 @@ class TarotCardImage extends StatelessWidget {
 
   @override
   String? _assetFromName(String n) { final s = n.toLowerCase(); const majors = ['fool','magician','high priestess','empress','emperor','hierophant','lovers','chariot','strength','hermit','wheel of fortune','justice','hanged man','death','temperance','devil','tower','star','moon','sun','judgement','world']; for (var i = 0; i < majors.length; i++) { if (s.contains(majors[i])) return 'assets/images/m${i.toString().padLeft(2, '0')}.jpg'; } const suits = {'wands':'w','cups':'c','swords':'s','pentacles':'p','coins':'p'}; const ranks = {'ace':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'page':11,'knight':12,'queen':13,'king':14}; for (final e in suits.entries) { if (s.contains(e.key)) { for (final r in ranks.entries) { if (s.contains(r.key)) return 'assets/images/${e.value}${r.value.toString().padLeft(2, '0')}.jpg'; } } } return null; } Widget build(BuildContext context) {
-    final rawPath = card.imagePath;    final fileName = rawPath.split('/').last.split('?').first;    final imagePath = _assetFromName(card.name) ?? RegExp(r'^[a-z][0-9][0-9]\.jpg$').hasMatch(fileName) ? 'assets/images/$fileName' : rawPath;
+    final rawPath = card.imagePath;    final fileName = rawPath.split('/').last.split('?').first;    final imagePath = _assetFromName(card.name) ?? (RegExp(r'^[a-z][0-9][0-9]\.jpg$').hasMatch(fileName) ? 'assets/images/$fileName' : rawPath);
     Widget imageWidget;
 
     if (imagePath.startsWith('assets/')) {

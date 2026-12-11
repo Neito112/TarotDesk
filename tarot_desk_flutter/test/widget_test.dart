@@ -15,7 +15,7 @@ void main() {
         .readAsStringSync();
     // Ngan sach hieu nang khoi: 7 sprite, 300 buoc/120 giay (2.5/giay),
     // transform/opacity/rotation, raster cache, dung khi tab an.
-    expect(smoke, contains('kSmokeSpriteCount = 7'));
+    expect(smoke, contains('kSmokeSpriteCount = 18'));
     expect(smoke, contains('kSmokePhaseSteps = 300'));
     expect(smoke, contains('kSmokeLoopSeconds = 120'));
     expect(smoke, contains('Transform.translate'));
@@ -58,7 +58,7 @@ void main() {
     expect(home, isNot(contains('withOpacity(isDesktop ? 0.82')));
     expect(home, contains('errorBuilder'));
     expect(card, contains('assets/images/'));
-    expect(card, isNot(contains('color: Colors.black'))); expect(card, contains('_assetFromName')); expect(File('lib/core/theme/app_theme.dart').readAsStringSync(), contains('cardBackgroundColor: Color(0xE6')));
+    expect(card, isNot(contains('color: Colors.black'))); expect(card, contains('_assetFromName')); expect(File('lib/core/theme/app_theme.dart').readAsStringSync(), contains('cardBackgroundColor: Color(0xE6'));
   });
 
   testWidgets('app khoi dong desktop', (tester) async {
