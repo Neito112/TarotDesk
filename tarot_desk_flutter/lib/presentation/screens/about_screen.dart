@@ -28,7 +28,7 @@ class AboutScreen extends StatelessWidget {
     final theme = settings.currentThemeData;
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(settings.tr('about.title')),
         backgroundColor: Colors.transparent,
