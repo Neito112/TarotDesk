@@ -101,7 +101,7 @@ class _MistShaderPainter extends CustomPainter {
     shader.setFloat(0, time);
     shader.setFloat(1, size.width);
     shader.setFloat(2, size.height);
-    shader.setFloat(3, intensity.clamp(0.0, 1.0));
+    shader.setFloat(3, intensity);
     canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
