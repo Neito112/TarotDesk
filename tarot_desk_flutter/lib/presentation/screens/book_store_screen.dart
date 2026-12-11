@@ -1,10 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/datasources/tarotdesk_api_service.dart';
-
 import '../../logic/settings_provider.dart';
 import '../widgets/simple_request_form.dart';
 
@@ -12,52 +9,50 @@ import '../widgets/simple_request_form.dart';
 const fountainBookCoverUrl =
     'https://neito112.github.io/TarotDesk/images/fountain-book-cover-vi.jpg';
 
-class _PreviewPage {
-  const _PreviewPage(this.label, this.url);
-  final String label;
-  final String url;
-}
-
-const _fountainPreviewPages = <_PreviewPage>[
-  _PreviewPage('Bìa sách', fountainBookCoverUrl),
-  _PreviewPage(
+/// Trang mẫu thật trích từ sách Fountain hoàn thiện (Bìa, Lời nói đầu,
+/// The Fool, The Magician, The Star).
+const fountainPreviewPages = <List<String>>[
+  ['Bìa sách', fountainBookCoverUrl],
+  [
     'Lời nói đầu',
-    'https://neito112.github.io/TarotDesk/images/fountain-preview-loi-noi-dau.jpg',
-  ),
-  _PreviewPage(
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-loi-noi-dau.jpg'
+  ],
+  [
     'The Fool',
-    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-fool.jpg',
-  ),
-  _PreviewPage(
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-fool.jpg'
+  ],
+  [
     'The Magician',
-    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-magician.jpg',
-  ),
-  _PreviewPage(
-    'Ace of Cups',
-    'https://neito112.github.io/TarotDesk/images/fountain-preview-ace-of-cups.jpg',
-  ),
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-magician.jpg'
+  ],
+  [
+    'The Star',
+    'https://neito112.github.io/TarotDesk/images/fountain-preview-the-star.jpg'
+  ],
 ];
 
-bool _isFountainBook(Map<String, dynamic> book) =>
-    '${book['title'] ?? ''}'.toLowerCase().contains('fountain');
+bool _isFountain(Map<String, dynamic> b) =>
+    storeField(b, ['title']).toLowerCase().contains('fountain');
+
+String _coverFor(Map<String, dynamic> b) {
+  if (_isFountain(b)) return fountainBookCoverUrl;
+  return storeField(b, ['cover_url', 'coverUrl', 'image_url', 'imageUrl']);
+}
 
 /// Cửa hàng sách thật: lưới kệ sách (desktop nhiều cột, điện thoại
 /// 390/360 hai cột, hẹp hơn một cột), tìm kiếm, lọc định dạng, sắp xếp.
 /// Thẻ bìa thật; ấn thẻ mở chi tiết bìa lớn + lời nói đầu/trang mẫu thật
-/// (nếu có) + đặt yêu cầu một khung, tải file mọi định dạng.
-/// Chỉ sách thật đang hiển thị từ máy chủ: không sách mẫu, không bịa,
-/// không dữ liệu thử. Hiện tại đúng một cuốn Fountain đã dịch.
+/// + đặt yêu cầu một khung, tải file mọi định dạng. Chỉ sách thật đang
+/// hiển thị từ máy chủ: không sách mẫu, không bịa, không dữ liệu thử.
+/// Hiện tại đúng một cuốn Fountain đã dịch.
 class BookStoreScreen extends StatefulWidget {
   const BookStoreScreen({super.key});
-
   @override
   State<BookStoreScreen> createState() => _BookStoreScreenState();
 }
 
 class _BookStoreScreenState extends State<BookStoreScreen> {
-  List<Map<String, dynamic>> _books = const [];
-  bool _loading = true;
-  String? _error;
+  late Future<List<Map<String, dynamic>>> _books;
   String _query = '';
   String _formatFilter = 'all';
   String _sort = 'featured';
@@ -67,7 +62,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
   @override
   void initState() {
     super.initState();
-    _load();
+    _books = TarotdeskApiService().listStoreBooks();
   }
 
   @override
@@ -76,37 +71,12 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final books = await TarotDeskApiService.instance.listStoreBooks();
-      if (!mounted) return;
-      setState(() {
-        // Chỉ sách thật đang hiển thị; sách ẩn/thử không lên kệ.
-        _books = books.where(storeVisible).toList();
-        _loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _error = '$e';
-        _loading = false;
-      });
-    }
-  }
+  void _retry() =>
+      setState(() => _books = TarotdeskApiService().listStoreBooks());
 
-  String _field(Map<String, dynamic> book, String key) =>
-      '${book[key] ?? ''}'.trim();
-
-  num _price(Map<String, dynamic> book) =>
-      storeNumber(book['price_vnd'] ?? book['price']);
-
-  bool _matchesFormat(Map<String, dynamic> book) {
+  bool _matchesFormat(Map<String, dynamic> b) {
     if (_formatFilter == 'all') return true;
-    final f = _field(book, 'format').toLowerCase();
+    final f = storeField(b, ['format']).toLowerCase();
     final isBoth = f == 'both' || f.contains('both');
     switch (_formatFilter) {
       case 'pdf':
@@ -129,35 +99,38 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     }
   }
 
-  List<Map<String, dynamic>> get _visibleBooks {
+  List<Map<String, dynamic>> _visibleBooks(
+      List<Map<String, dynamic>> books) {
     final q = _query.trim().toLowerCase();
-    final list = _books.where((book) {
-      if (!_matchesFormat(book)) return false;
+    final list = books.where((b) {
+      if (!_matchesFormat(b)) return false;
       if (q.isEmpty) return true;
       final haystack = [
-        _field(book, 'title'),
-        _field(book, 'author'),
-        _field(book, 'translator'),
-        _field(book, 'description'),
-        _field(book, 'format'),
+        storeField(b, ['title']),
+        storeField(b, ['author']),
+        storeField(b, ['translator']),
+        storeField(b, ['description']),
+        storeField(b, ['format']),
       ].join(' ').toLowerCase();
       return haystack.contains(q);
     }).toList();
+    num price(Map<String, dynamic> b) =>
+        storeNumber(b, ['price_vnd', 'price']);
     switch (_sort) {
       case 'titleAsc':
-        list.sort((a, b) => _field(a, 'title')
+        list.sort((a, b) => storeField(a, ['title'])
             .toLowerCase()
-            .compareTo(_field(b, 'title').toLowerCase()));
+            .compareTo(storeField(b, ['title']).toLowerCase()));
         break;
       case 'authorAsc':
-        list.sort((a, b) => _field(a, 'author')
+        list.sort((a, b) => storeField(a, ['author'])
             .toLowerCase()
-            .compareTo(_field(b, 'author').toLowerCase()));
+            .compareTo(storeField(b, ['author']).toLowerCase()));
         break;
       case 'priceAsc':
         list.sort((a, b) {
-          final pa = _price(a);
-          final pb = _price(b);
+          final pa = price(a);
+          final pb = price(b);
           if (pa <= 0 && pb <= 0) return 0;
           if (pa <= 0) return 1;
           if (pb <= 0) return -1;
@@ -166,8 +139,8 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
         break;
       case 'priceDesc':
         list.sort((a, b) {
-          final pa = _price(a);
-          final pb = _price(b);
+          final pa = price(a);
+          final pb = price(b);
           if (pa <= 0 && pb <= 0) return 0;
           if (pa <= 0) return 1;
           if (pb <= 0) return -1;
@@ -189,7 +162,8 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final s = StoreStrings.of(context);
+    final settings = context.watch<SettingsProvider>();
+    String t(String key) => StoreStrings.of(settings, key);
     final selected = _selectedBook;
     return Scaffold(
       body: SafeArea(
@@ -199,8 +173,8 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 1280),
               child: selected != null
-                  ? _detail(context, s, selected)
-                  : _shelf(context, s),
+                  ? _detail(context, settings, selected)
+                  : _shelf(context, settings, t),
             ),
           ),
         ),
@@ -208,22 +182,22 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     );
   }
 
-  Widget _shelf(BuildContext context, StoreStrings s) {
+  Widget _shelf(BuildContext context, SettingsProvider settings,
+      String Function(String) t) {
     final theme = Theme.of(context);
-    final books = _visibleBooks;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(s.headline, style: theme.textTheme.headlineMedium),
+        Text(t('store.headline'), style: theme.textTheme.headlineMedium),
         const SizedBox(height: 8),
-        Text(s.intro, style: theme.textTheme.bodyLarge),
+        Text(t('store.intro'), style: theme.textTheme.bodyLarge),
         const SizedBox(height: 20),
         TextField(
           controller: _searchController,
           onChanged: (value) => setState(() => _query = value),
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search),
-            hintText: s.searchHint,
+            hintText: t('store.searchHint'),
             border: const OutlineInputBorder(),
             suffixIcon: _query.isEmpty
                 ? null
@@ -252,20 +226,22 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                     value: _formatFilter,
                     isExpanded: true,
                     decoration: InputDecoration(
-                      labelText: s.format,
+                      labelText: t('store.format'),
                       border: const OutlineInputBorder(),
                     ),
                     items: [
                       DropdownMenuItem(
-                          value: 'all', child: Text(s.allFormats)),
+                          value: 'all', child: Text(t('store.allFormats'))),
                       DropdownMenuItem(
-                          value: 'pdf', child: Text(s.formatPdf)),
+                          value: 'pdf', child: Text(t('store.formatPdf'))),
                       DropdownMenuItem(
-                          value: 'print', child: Text(s.formatPrint)),
+                          value: 'print',
+                          child: Text(t('store.formatPrint'))),
                       DropdownMenuItem(
-                          value: 'digital', child: Text(s.formatDigital)),
+                          value: 'digital',
+                          child: Text(t('store.formatDigital'))),
                       DropdownMenuItem(
-                          value: 'both', child: Text(s.formatBoth)),
+                          value: 'both', child: Text(t('store.formatBoth'))),
                     ],
                     onChanged: (value) =>
                         setState(() => _formatFilter = value ?? 'all'),
@@ -277,20 +253,25 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                     value: _sort,
                     isExpanded: true,
                     decoration: InputDecoration(
-                      labelText: s.sort,
+                      labelText: t('store.sort'),
                       border: const OutlineInputBorder(),
                     ),
                     items: [
                       DropdownMenuItem(
-                          value: 'featured', child: Text(s.sortFeatured)),
+                          value: 'featured',
+                          child: Text(t('store.sortFeatured'))),
                       DropdownMenuItem(
-                          value: 'titleAsc', child: Text(s.sortTitle)),
+                          value: 'titleAsc',
+                          child: Text(t('store.sortTitle'))),
                       DropdownMenuItem(
-                          value: 'authorAsc', child: Text(s.sortAuthor)),
+                          value: 'authorAsc',
+                          child: Text(t('store.sortAuthor'))),
                       DropdownMenuItem(
-                          value: 'priceAsc', child: Text(s.sortPriceAsc)),
+                          value: 'priceAsc',
+                          child: Text(t('store.sortPriceAsc'))),
                       DropdownMenuItem(
-                          value: 'priceDesc', child: Text(s.sortPriceDesc)),
+                          value: 'priceDesc',
+                          child: Text(t('store.sortPriceDesc'))),
                     ],
                     onChanged: (value) =>
                         setState(() => _sort = value ?? 'featured'),
@@ -301,88 +282,107 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
           },
         ),
         const SizedBox(height: 20),
-        if (_loading)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(40),
-              child: CircularProgressIndicator(),
-            ),
-          )
-        else if (_error != null)
-          _messageCard(
-            context,
-            icon: Icons.cloud_off,
-            text: '${s.loadFailed}\n$_error',
-            actionLabel: s.retry,
-            onAction: _load,
-          )
-        else if (_books.isEmpty)
-          _messageCard(context, icon: Icons.menu_book, text: s.empty)
-        else if (books.isEmpty)
-          _messageCard(
-            context,
-            icon: Icons.search_off,
-            text: s.noResults,
-            actionLabel: s.clearFilters,
-            onAction: _clearFilters,
-          )
-        else ...[
-          Text('${books.length} ${s.booksCount}',
-              style: theme.textTheme.titleSmall),
-          const SizedBox(height: 12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final width = constraints.maxWidth;
-              // Desktop nhiều cột; điện thoại 390/360 hai cột; hẹp hơn một cột.
-              final columns = width >= 1100
-                  ? 5
-                  : width >= 860
-                      ? 4
-                      : width >= 640
-                          ? 3
-                          : width >= 340
-                              ? 2
-                              : 1;
-              const spacing = 16.0;
-              final cardWidth =
-                  (width - spacing * (columns - 1)) / columns;
-              final cardHeight = cardWidth / 0.72 + 132;
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns,
-                  mainAxisExtent: cardHeight,
-                  crossAxisSpacing: spacing,
-                  mainAxisSpacing: spacing,
+        FutureBuilder<List<Map<String, dynamic>>>(
+          future: _books,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState == ConnectionState.waiting) {
+              return const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(40),
+                  child: CircularProgressIndicator(),
                 ),
-                itemCount: books.length,
-                itemBuilder: (context, index) =>
-                    _shelfCard(context, s, books[index]),
               );
-            },
-          ),
-        ],
+            }
+            if (snapshot.hasError) {
+              return _messageCard(
+                context,
+                icon: Icons.cloud_off,
+                text: '${t('store.loadFailed')}\n${snapshot.error}',
+                actionLabel: t('store.retry'),
+                onAction: _retry,
+              );
+            }
+            final rawBooks = snapshot.data ?? const [];
+            // Chỉ sách thật đang hiển thị; sách ẩn/thử không lên kệ.
+            final books = rawBooks.where(storeVisible).toList();
+            if (books.isEmpty) {
+              return _messageCard(context,
+                  icon: Icons.menu_book, text: t('store.empty'));
+            }
+            final visible = _visibleBooks(books);
+            if (visible.isEmpty) {
+              return _messageCard(
+                context,
+                icon: Icons.search_off,
+                text: t('store.noResults'),
+                actionLabel: t('store.clearFilters'),
+                onAction: _clearFilters,
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${visible.length} ${t('store.booksCount')}',
+                    style: theme.textTheme.titleSmall),
+                const SizedBox(height: 12),
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final width = constraints.maxWidth;
+                    // Desktop nhiều cột; điện thoại 390/360 hai cột;
+                    // hẹp hơn một cột.
+                    final columns = width >= 1100
+                        ? 5
+                        : width >= 860
+                            ? 4
+                            : width >= 640
+                                ? 3
+                                : width >= 340
+                                    ? 2
+                                    : 1;
+                    const spacing = 16.0;
+                    final cardWidth =
+                        (width - spacing * (columns - 1)) / columns;
+                    final cardHeight = cardWidth / 0.72 + 132;
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisExtent: cardHeight,
+                        crossAxisSpacing: spacing,
+                        mainAxisSpacing: spacing,
+                      ),
+                      itemCount: visible.length,
+                      itemBuilder: (context, index) =>
+                          _shelfCard(context, settings, visible[index]),
+                    );
+                  },
+                ),
+              ],
+            );
+          },
+        ),
       ],
     );
   }
 
-  Widget _shelfCard(
-      BuildContext context, StoreStrings s, Map<String, dynamic> book) {
+  Widget _shelfCard(BuildContext context, SettingsProvider settings,
+      Map<String, dynamic> b) {
     final theme = Theme.of(context);
-    final title = _field(book, 'title');
-    final author = _field(book, 'author');
-    final price = _price(book);
+    String t(String key) => StoreStrings.of(settings, key);
+    final title = storeField(b, ['title']);
+    final author = storeField(b, ['author']);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => setState(() => _selectedBook = book),
+        onTap: () => setState(() => _selectedBook = b),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             AspectRatio(
               aspectRatio: 0.72,
-              child: _coverImage(context, book, s, tapToPreview: false),
+              child: _coverImage(context, b),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
@@ -390,7 +390,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    title.isEmpty ? s.untitled : title,
+                    title.isEmpty ? t('store.untitled') : title,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.titleMedium,
@@ -404,13 +404,13 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                     ),
                   const SizedBox(height: 6),
                   Text(
-                    price > 0 ? '${formatVnd(price)} đ' : s.negotiable,
+                    storePriceLabel(settings, b),
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: theme.colorScheme.primary,
                     ),
                   ),
                   Text(
-                    storeFormatLabel(book, s),
+                    storeFormatLabel(settings, b),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall,
@@ -424,41 +424,41 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     );
   }
 
-  Widget _detail(
-      BuildContext context, StoreStrings s, Map<String, dynamic> book) {
+  Widget _detail(BuildContext context, SettingsProvider settings,
+      Map<String, dynamic> b) {
     final theme = Theme.of(context);
-    final title = _field(book, 'title');
-    final author = _field(book, 'author');
-    final translator = _field(book, 'translator');
-    final description = _field(book, 'description');
-    final price = _price(book);
-    final id = '${book['id'] ?? ''}';
+    String t(String key) => StoreStrings.of(settings, key);
+    final title = storeField(b, ['title']);
+    final author = storeField(b, ['author']);
+    final translator = storeField(b, ['translator']);
+    final description = storeField(b, ['description']);
     final info = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title.isEmpty ? s.untitled : title,
+        Text(title.isEmpty ? t('store.untitled') : title,
             style: theme.textTheme.headlineSmall),
         const SizedBox(height: 8),
         if (author.isNotEmpty)
-          Text('${s.author}: $author', style: theme.textTheme.bodyLarge),
+          Text('${t('store.author')}: $author',
+              style: theme.textTheme.bodyLarge),
         if (translator.isNotEmpty)
-          Text('${s.translator}: $translator',
+          Text('${t('store.translator')}: $translator',
               style: theme.textTheme.bodyLarge),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            Chip(label: Text(storeFormatLabel(book, s))),
-            if (_field(book, 'language').isNotEmpty)
-              Chip(label: Text(_field(book, 'language'))),
-            if (storeNumber(book['pages']) > 0)
-              Chip(label: Text('${book['pages']} ${s.pages}')), 
+            Chip(label: Text(storeFormatLabel(settings, b))),
+            if (storeField(b, ['language']).isNotEmpty)
+              Chip(label: Text(storeField(b, ['language']))),
+            if (storeNumber(b, ['pages']) > 0)
+              Chip(label: Text('${b['pages']} ${t('store.pages')}')),
           ],
         ),
         const SizedBox(height: 16),
         Text(
-          price > 0 ? '${formatVnd(price)} đ' : s.negotiable,
+          storePriceLabel(settings, b),
           style: theme.textTheme.headlineSmall?.copyWith(
             color: theme.colorScheme.primary,
           ),
@@ -475,7 +475,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
         TextButton.icon(
           onPressed: () => setState(() => _selectedBook = null),
           icon: const Icon(Icons.arrow_back),
-          label: Text(s.backToShelf),
+          label: Text(t('store.backToShelf')),
         ),
         const SizedBox(height: 12),
         LayoutBuilder(
@@ -484,7 +484,11 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
               constraints: const BoxConstraints(maxWidth: 340),
               child: AspectRatio(
                 aspectRatio: 0.72,
-                child: _coverImage(context, book, s, tapToPreview: true),
+                child: InkWell(
+                  onTap: () => _openPreview(
+                      context, _coverFor(b), title, t('store.close')),
+                  child: _coverImage(context, b),
+                ),
               ),
             );
             if (constraints.maxWidth < 720) {
@@ -503,22 +507,29 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
             );
           },
         ),
-        if (_isFountainBook(book)) ...[
+        if (_isFountain(b)) ...[
           const SizedBox(height: 24),
-          Text(s.previewTitle, style: theme.textTheme.titleMedium),
+          Text(t('store.previewTitle'),
+              style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text(s.previewHint, style: theme.textTheme.bodySmall),
+          Text(t('store.previewHint'), style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
-          _previewStrip(context, s),
+          _previewStrip(context, settings),
         ],
         const SizedBox(height: 28),
+        Text(t('store.orderTitle'), style: theme.textTheme.titleLarge),
+        const SizedBox(height: 12),
         // Đặt yêu cầu đúng một khung; form tải file mọi định dạng.
-        Text(s.orderTitle, style: theme.textTheme.titleLarge), const SizedBox(height: 12), SimpleRequestForm(
-          key: ValueKey('store-$id'),
+        SimpleRequestForm(
+          key: ValueKey('store-${b['id']}'),
           requestType: 'store_order',
-          placeholder: s.orderHint,
-          submitLabel: s.orderSubmit, bookId: id,
-          ),
+          bookId: b['id'],
+          placeholder: t('store.orderHint'),
+          submitLabel: t('store.orderSubmit'),
+          sentTitle: t('store.sentTitle'),
+          sentBody: t('store.sentBody'),
+          closeLabel: t('store.close'),
+        ),
       ],
     );
   }
@@ -548,17 +559,11 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     );
   }
 
-  Widget _coverImage(
-    BuildContext context,
-    Map<String, dynamic> book,
-    StoreStrings s, {
-    required bool tapToPreview,
-  }) {
-    final url = storeCoverUrl(book);
+  Widget _coverImage(BuildContext context, Map<String, dynamic> b) {
+    final url = _coverFor(b);
     final theme = Theme.of(context);
-    Widget child;
     if (url.isEmpty) {
-      child = Container(
+      return Container(
         color: theme.colorScheme.surfaceContainerHighest,
         alignment: Alignment.center,
         padding: const EdgeInsets.all(16),
@@ -568,7 +573,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
             const Icon(Icons.menu_book, size: 44),
             const SizedBox(height: 8),
             Text(
-              _field(book, 'title'),
+              storeField(b, ['title']),
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
@@ -576,8 +581,10 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
           ],
         ),
       );
-    } else {
-      child = Image.network(
+    }
+    return Container(
+      color: theme.colorScheme.surfaceContainerHighest,
+      child: Image.network(
         url,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => Container(
@@ -588,38 +595,30 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
         loadingBuilder: (context, child, progress) => progress == null
             ? child
             : const Center(child: CircularProgressIndicator()),
-      );
-    }
-    final framed = Container(
-      color: theme.colorScheme.surfaceContainerHighest,
-      child: child,
-    );
-    if (!tapToPreview || url.isEmpty) return framed;
-    return InkWell(
-      onTap: () => _showPreview(context, s, url, _field(book, 'title')),
-      child: framed,
+      ),
     );
   }
 
-  Widget _previewStrip(BuildContext context, StoreStrings s) {
+  Widget _previewStrip(BuildContext context, SettingsProvider settings) {
+    String t(String key) => StoreStrings.of(settings, key);
     return SizedBox(
       height: 190,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        itemCount: _fountainPreviewPages.length,
+        itemCount: fountainPreviewPages.length,
         separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (context, index) {
-          final page = _fountainPreviewPages[index];
+          final page = fountainPreviewPages[index];
           return Column(
             children: [
               Expanded(
                 child: InkWell(
                   onTap: () =>
-                      _showPreview(context, s, page.url, page.label),
+                      _openPreview(context, page[1], page[0], t('store.close')),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
-                      page.url,
+                      page[1],
                       width: 118,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
@@ -634,61 +633,217 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              Text(page.label,
-                  style: Theme.of(context).textTheme.bodySmall),
+              Text(page[0], style: Theme.of(context).textTheme.bodySmall),
             ],
           );
         },
       ),
     );
   }
-
-  void _showPreview(
-      BuildContext context, StoreStrings s, String url, String title) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => Dialog(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxWidth: math.min(760, MediaQuery.sizeOf(context).width * 0.94),
-            maxHeight: MediaQuery.sizeOf(context).height * 0.9,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                title: Text(title.isEmpty ? s.previewTitle : title),
-                trailing: IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.pop(context),
-                ),
-              ),
-              Flexible(
-                child: InteractiveViewer(
-                  child: Image.network(url, fit: BoxFit.contain),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
-// ===== Dùng chung với Admin (giữ nguyên hợp đồng cũ) =====
+void _openPreview(
+    BuildContext context, String url, String title, String closeLabel) {
+  if (url.isEmpty) return;
+  showDialog<void>(
+    context: context,
+    builder: (dialogContext) => Dialog(
+      insetPadding: const EdgeInsets.all(16),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: 720,
+          maxHeight: MediaQuery.of(dialogContext).size.height * 0.88,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+              trailing: IconButton(
+                tooltip: closeLabel,
+                onPressed: () => Navigator.pop(dialogContext),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+            Flexible(
+              child: InteractiveViewer(
+                minScale: 0.8,
+                maxScale: 4,
+                child: Image.network(url, fit: BoxFit.contain),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+        ),
+      ),
+    ),
+  );
+}
 
-bool storeVisible(Map<String, dynamic> book) {
-  final v = book['visible'] ?? book['is_visible'] ?? book['published'];
+/// Chuỗi cửa hàng sách 3 ngôn ngữ (Admin dùng chung).
+class StoreStrings {
+  static String of(SettingsProvider settings, String key) {
+    final lang = settings.language;
+    return _all[key]?[lang] ?? _all[key]?['vi'] ?? key;
+  }
+
+  static const _all = <String, Map<String, String>>{
+    'store.headline': {
+      'vi': 'Cửa hàng sách',
+      'en': 'Book store',
+      'zh': '书店'
+    },
+    'store.intro': {
+      'vi': 'Sách tarot đã dịch của đội TarotDesk.',
+      'en': 'Translated tarot books from the TarotDesk team.',
+      'zh': 'TarotDesk 团队翻译的塔罗书籍。'
+    },
+    'store.empty': {
+      'vi': 'Kệ sách chưa có cuốn nào.',
+      'en': 'No books are on the shelf yet.',
+      'zh': '书架上还没有书。'
+    },
+    'store.loadFailed': {
+      'vi': 'Không tải được cửa hàng sách.',
+      'en': 'Could not load the book store.',
+      'zh': '无法加载书店。'
+    },
+    'store.retry': {'vi': 'Thử lại', 'en': 'Retry', 'zh': '重试'},
+    'store.untitled': {'vi': 'Chưa có tên', 'en': 'Untitled', 'zh': '无标题'},
+    'store.negotiable': {
+      'vi': 'Giá liên hệ',
+      'en': 'Price on request',
+      'zh': '价格面议'
+    },
+    'store.author': {'vi': 'Tác giả', 'en': 'Author', 'zh': '作者'},
+    'store.translator': {'vi': 'Dịch giả', 'en': 'Translator', 'zh': '译者'},
+    'store.pages': {'vi': 'trang', 'en': 'pages', 'zh': '页'},
+    'store.format': {'vi': 'Định dạng', 'en': 'Format', 'zh': '格式'},
+    'store.formatPdf': {'vi': 'Bản PDF', 'en': 'PDF edition', 'zh': 'PDF 版'},
+    'store.formatPrint': {
+      'vi': 'Sách in vật lý',
+      'en': 'Printed book',
+      'zh': '纸质书'
+    },
+    'store.formatDigital': {'vi': 'Bản số', 'en': 'Digital edition', 'zh': '电子版'},
+    'store.formatBoth': {
+      'vi': 'Bản số + sách in',
+      'en': 'Digital + printed',
+      'zh': '电子版 + 纸质书'
+    },
+    'store.previewTitle': {
+      'vi': 'Lời nói đầu và trang mẫu',
+      'en': 'Foreword and sample pages',
+      'zh': '前言与样页'
+    },
+    'store.previewHint': {
+      'vi': 'Ấn vào trang để xem lớn.',
+      'en': 'Tap a page to view it larger.',
+      'zh': '点按页面放大查看。'
+    },
+    'store.orderTitle': {
+      'vi': 'Đặt yêu cầu mua sách',
+      'en': 'Order this book',
+      'zh': '订购本书'
+    },
+    'store.orderHint': {
+      'vi':
+          'Chỉ một khung: để lại liên hệ và yêu cầu, có thể đính kèm file mọi định dạng.',
+      'en':
+          'One form only: leave your contact and request; you can attach a file in any format.',
+      'zh': '只用一个表单：留下联系方式和需求，可附任意格式文件。'
+    },
+    'store.orderSubmit': {
+      'vi': 'Gửi yêu cầu đặt sách',
+      'en': 'Send order request',
+      'zh': '发送订购请求'
+    },
+    'store.sentTitle': {
+      'vi': 'Đã gửi yêu cầu',
+      'en': 'Request sent',
+      'zh': '请求已发送'
+    },
+    'store.sentBody': {
+      'vi': 'Đội TarotDesk sẽ liên hệ lại với bạn.',
+      'en': 'The TarotDesk team will get back to you.',
+      'zh': 'TarotDesk 团队会与您联系。'
+    },
+    'store.close': {'vi': 'Đóng', 'en': 'Close', 'zh': '关闭'},
+    'store.searchHint': {
+      'vi': 'Tìm theo tên sách, tác giả, dịch giả...',
+      'en': 'Search by title, author, translator...',
+      'zh': '按书名、作者、译者搜索...'
+    },
+    'store.allFormats': {
+      'vi': 'Tất cả định dạng',
+      'en': 'All formats',
+      'zh': '全部格式'
+    },
+    'store.sort': {'vi': 'Sắp xếp', 'en': 'Sort', 'zh': '排序'},
+    'store.sortFeatured': {'vi': 'Nổi bật', 'en': 'Featured', 'zh': '精选'},
+    'store.sortTitle': {'vi': 'Tên A-Z', 'en': 'Title A-Z', 'zh': '书名 A-Z'},
+    'store.sortAuthor': {
+      'vi': 'Tác giả A-Z',
+      'en': 'Author A-Z',
+      'zh': '作者 A-Z'
+    },
+    'store.sortPriceAsc': {
+      'vi': 'Giá thấp đến cao',
+      'en': 'Price low to high',
+      'zh': '价格从低到高'
+    },
+    'store.sortPriceDesc': {
+      'vi': 'Giá cao đến thấp',
+      'en': 'Price high to low',
+      'zh': '价格从高到低'
+    },
+    'store.backToShelf': {
+      'vi': 'Quay lại kệ sách',
+      'en': 'Back to shelf',
+      'zh': '返回书架'
+    },
+    'store.noResults': {
+      'vi': 'Không có cuốn nào khớp tìm kiếm hoặc bộ lọc.',
+      'en': 'No book matches your search or filter.',
+      'zh': '没有符合搜索或筛选的书。'
+    },
+    'store.clearFilters': {
+      'vi': 'Xóa tìm kiếm và bộ lọc',
+      'en': 'Clear search and filters',
+      'zh': '清除搜索与筛选'
+    },
+    'store.booksCount': {
+      'vi': 'cuốn trên kệ',
+      'en': 'book(s) on the shelf',
+      'zh': '本书在架'
+    },
+  };
+}
+
+String storeField(Map<String, dynamic> b, List<String> keys) {
+  for (final k in keys) {
+    final v = b[k];
+    if (v != null && '$v'.trim().isNotEmpty) return '$v'.trim();
+  }
+  return '';
+}
+
+num storeNumber(Map<String, dynamic> b, List<String> keys) {
+  for (final k in keys) {
+    final v = b[k];
+    if (v is num) return v;
+    final parsed = num.tryParse('${v ?? ''}'.replaceAll(',', '').trim());
+    if (parsed != null) return parsed;
+  }
+  return 0;
+}
+
+bool storeVisible(Map<String, dynamic> b) {
+  final v = b['visible'] ?? b['is_visible'] ?? b['published'];
   if (v == null) return true;
   if (v is bool) return v;
   final t = '$v'.toLowerCase();
   return t == 'true' || t == '1' || t == 'yes';
-}
-
-num storeNumber(Object? value) {
-  if (value is num) return value;
-  return num.tryParse('${value ?? ''}'.replaceAll(',', '').trim()) ?? 0;
 }
 
 String formatVnd(num value) {
@@ -701,199 +856,20 @@ String formatVnd(num value) {
   return (value < 0 ? '-' : '') + buf.toString();
 }
 
-String storeCoverUrl(Map<String, dynamic> book) {
-  final raw = '${book['cover_url'] ?? book['coverUrl'] ?? ''}'.trim();
-  if (raw.isNotEmpty) return raw;
-  if (_isFountainBook(book)) return fountainBookCoverUrl;
-  return '';
+String storePriceLabel(SettingsProvider settings, Map<String, dynamic> b) {
+  final price = storeNumber(b, ['price_vnd', 'price']);
+  if (price <= 0) return StoreStrings.of(settings, 'store.negotiable');
+  return '${formatVnd(price)} đ';
 }
 
-String storeFormatLabel(Map<String, dynamic> book, StoreStrings s) {
-  final f = '${book['format'] ?? ''}'.toLowerCase();
-  if (f == 'both' || f.contains('both')) return s.formatBoth;
-  if (f.contains('pdf')) return s.formatPdf;
+String storeFormatLabel(SettingsProvider settings, Map<String, dynamic> b) {
+  final f = storeField(b, ['format']).toLowerCase();
+  if (f == 'both' || f.contains('both')) {
+    return StoreStrings.of(settings, 'store.formatBoth');
+  }
+  if (f.contains('pdf')) return StoreStrings.of(settings, 'store.formatPdf');
   if (f.contains('print') || f.contains('physical') || f.contains('paper')) {
-    return s.formatPrint;
+    return StoreStrings.of(settings, 'store.formatPrint');
   }
-  return s.formatDigital;
-}
-
-class StoreStrings {
-  const StoreStrings({
-    required this.headline,
-    required this.intro,
-    required this.empty,
-    required this.loadFailed,
-    required this.retry,
-    required this.untitled,
-    required this.negotiable,
-    required this.author,
-    required this.translator,
-    required this.pages,
-    required this.format,
-    required this.formatPdf,
-    required this.formatPrint,
-    required this.formatDigital,
-    required this.formatBoth,
-    required this.previewTitle,
-    required this.previewHint,
-    required this.orderTitle,
-    required this.orderHint,
-    required this.orderSubmit,
-    required this.searchHint,
-    required this.allFormats,
-    required this.sort,
-    required this.sortFeatured,
-    required this.sortTitle,
-    required this.sortAuthor,
-    required this.sortPriceAsc,
-    required this.sortPriceDesc,
-    required this.backToShelf,
-    required this.noResults,
-    required this.clearFilters,
-    required this.booksCount,
-  });
-
-  final String headline;
-  final String intro;
-  final String empty;
-  final String loadFailed;
-  final String retry;
-  final String untitled;
-  final String negotiable;
-  final String author;
-  final String translator;
-  final String pages;
-  final String format;
-  final String formatPdf;
-  final String formatPrint;
-  final String formatDigital;
-  final String formatBoth;
-  final String previewTitle;
-  final String previewHint;
-  final String orderTitle;
-  final String orderHint;
-  final String orderSubmit;
-  final String searchHint;
-  final String allFormats;
-  final String sort;
-  final String sortFeatured;
-  final String sortTitle;
-  final String sortAuthor;
-  final String sortPriceAsc;
-  final String sortPriceDesc;
-  final String backToShelf;
-  final String noResults;
-  final String clearFilters;
-  final String booksCount;
-
-  static StoreStrings of(BuildContext context) {
-    final lang = context.watch<SettingsProvider>().languageCode;
-    return switch (lang) {
-      'en' => const StoreStrings(
-          headline: 'Book store',
-          intro: 'Translated tarot books from the TarotDesk team.',
-          empty: 'No books are on the shelf yet.',
-          loadFailed: 'Could not load the book store.',
-          retry: 'Retry',
-          untitled: 'Untitled',
-          negotiable: 'Price on request',
-          author: 'Author',
-          translator: 'Translator',
-          pages: 'pages',
-          format: 'Format',
-          formatPdf: 'PDF edition',
-          formatPrint: 'Printed book',
-          formatDigital: 'Digital edition',
-          formatBoth: 'Digital + printed',
-          previewTitle: 'Foreword and sample pages',
-          previewHint: 'Tap a page to view it larger.',
-          orderTitle: 'Order this book',
-          orderHint:
-              'One form only: leave your contact and request; you can attach a file in any format.',
-          orderSubmit: 'Send order request',
-          searchHint: 'Search by title, author, translator...',
-          allFormats: 'All formats',
-          sort: 'Sort',
-          sortFeatured: 'Featured',
-          sortTitle: 'Title A-Z',
-          sortAuthor: 'Author A-Z',
-          sortPriceAsc: 'Price low to high',
-          sortPriceDesc: 'Price high to low',
-          backToShelf: 'Back to shelf',
-          noResults: 'No book matches your search or filter.',
-          clearFilters: 'Clear search and filters',
-          booksCount: 'book(s) on the shelf',
-        ),
-      'zh' => const StoreStrings(
-          headline: '书店',
-          intro: 'TarotDesk 团队翻译的塔罗书籍。',
-          empty: '书架上还没有书。',
-          loadFailed: '无法加载书店。',
-          retry: '重试',
-          untitled: '无标题',
-          negotiable: '价格面议',
-          author: '作者',
-          translator: '译者',
-          pages: '页',
-          format: '格式',
-          formatPdf: 'PDF 版',
-          formatPrint: '纸质书',
-          formatDigital: '电子版',
-          formatBoth: '电子版 + 纸质书',
-          previewTitle: '前言与样页',
-          previewHint: '点按页面放大查看。',
-          orderTitle: '订购本书',
-          orderHint: '只用一个表单：留下联系方式和需求，可附任意格式文件。',
-          orderSubmit: '发送订购请求',
-          searchHint: '按书名、作者、译者搜索...',
-          allFormats: '全部格式',
-          sort: '排序',
-          sortFeatured: '精选',
-          sortTitle: '书名 A-Z',
-          sortAuthor: '作者 A-Z',
-          sortPriceAsc: '价格从低到高',
-          sortPriceDesc: '价格从高到低',
-          backToShelf: '返回书架',
-          noResults: '没有符合搜索或筛选的书。',
-          clearFilters: '清除搜索与筛选',
-          booksCount: '本书在架',
-        ),
-      _ => const StoreStrings(
-          headline: 'Cửa hàng sách',
-          intro: 'Sách tarot đã dịch của đội TarotDesk.',
-          empty: 'Kệ sách chưa có cuốn nào.',
-          loadFailed: 'Không tải được cửa hàng sách.',
-          retry: 'Thử lại',
-          untitled: 'Chưa có tên',
-          negotiable: 'Giá liên hệ',
-          author: 'Tác giả',
-          translator: 'Dịch giả',
-          pages: 'trang',
-          format: 'Định dạng',
-          formatPdf: 'Bản PDF',
-          formatPrint: 'Sách in vật lý',
-          formatDigital: 'Bản số',
-          formatBoth: 'Bản số + sách in',
-          previewTitle: 'Lời nói đầu và trang mẫu',
-          previewHint: 'Ấn vào trang để xem lớn.',
-          orderTitle: 'Đặt yêu cầu mua sách',
-          orderHint:
-              'Chỉ một khung: để lại liên hệ và yêu cầu, có thể đính kèm file mọi định dạng.',
-          orderSubmit: 'Gửi yêu cầu đặt sách',
-          searchHint: 'Tìm theo tên sách, tác giả, dịch giả...',
-          allFormats: 'Tất cả định dạng',
-          sort: 'Sắp xếp',
-          sortFeatured: 'Nổi bật',
-          sortTitle: 'Tên A-Z',
-          sortAuthor: 'Tác giả A-Z',
-          sortPriceAsc: 'Giá thấp đến cao',
-          sortPriceDesc: 'Giá cao đến thấp',
-          backToShelf: 'Quay lại kệ sách',
-          noResults: 'Không có cuốn nào khớp tìm kiếm hoặc bộ lọc.',
-          clearFilters: 'Xóa tìm kiếm và bộ lọc',
-          booksCount: 'cuốn trên kệ',
-        ),
-    };
-  }
+  return StoreStrings.of(settings, 'store.formatDigital');
 }
