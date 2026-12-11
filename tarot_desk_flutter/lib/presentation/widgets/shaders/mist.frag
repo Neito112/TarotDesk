@@ -19,7 +19,7 @@ uniform float uIntensity; out vec4 fragColor;
 
 const float kAlphaFloor = 0.0;
 const float kAlphaMax = 0.85;
-const float kCentreClear = 0.24;
+const float kCentreClear = 0.12;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -42,7 +42,7 @@ float valueNoise(vec2 p) {
 float fbm(vec2 p) {
   float v = 0.0;
   float amp = 0.55;
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 2; i++) {
     v += amp * valueNoise(p);
     p = p * 2.03 + vec2(19.7, 7.3);
     amp *= 0.5;
