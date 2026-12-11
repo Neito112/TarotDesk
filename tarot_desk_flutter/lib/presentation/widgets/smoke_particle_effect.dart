@@ -1,24 +1,26 @@
 import 'dart:math';
 import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
 
-/// Suong mu LIEN TUC (khong con cum tron): mansuong ve bang fragment
-/// shader (fbm value noise 4 octave + domain-warp, xem
-/// lib/presentation/widgets/shaders/mist.frag) - mo, lien mach,
-/// uon luon cham, dam o duoi nhat dan len tren, mau oai huong nhat.
-/// Neu shader khong tai duoc (vd web HTML renderer khong ho tro
-/// fragment shader) thi dung suong du phong bang gradient mo lien
-/// mach (_MistFallbackPainter). API giu nguyen (child + enableSmoke)
-/// nen moi man hinh dang dung (home, history, select_deck, reading)
-/// khong phai sua gi.
+/// Khoi huong tram troi noi: vet khoi MANH boc len uon luon nhu thap
+/// huong tram (7 vet thua, loi sang ro + halo mem), khong phai mang
+/// suong mo loang gan vo hinh. Ve bang fragment shader
+/// (lib/presentation/widgets/shaders/mist.frag); neu shader khong tai
+/// duoc thi _MistFallbackPainter ve cung hinh dang vet khoi bang
+/// duong cong manh mo, de moi renderer deu thay khoi troi noi.
+/// Mac dinh bat (enableSmoke = true), lop phu IgnorePointer o main.dart
+/// dat tren moi man/panel ma khong chan thao tac, khong che noi dung.
 class SmokeParticleEffect extends StatefulWidget {
   final Widget child;
-  final bool enableSmoke; final double intensity;
+  final bool enableSmoke;
+  final double intensity;
 
   const SmokeParticleEffect({
     Key? key,
     required this.child,
-    this.enableSmoke = true, this.intensity = 1.0,
+    this.enableSmoke = true,
+    this.intensity = 1.0,
   }) : super(key: key);
 
   @override
@@ -26,53 +28,60 @@ class SmokeParticleEffect extends StatefulWidget {
 }
 
 class _SmokeParticleEffectState extends State<SmokeParticleEffect>
-      with SingleTickerProviderStateMixin {
-    late AnimationController _controller;
-    ui.FragmentProgram? _program;
-    final Stopwatch _stopwatch = Stopwatch()..start();
-  
-    @override
-    void initState() {
-          super.initState();
-          _controller = AnimationController(
-                  vsync: this,
-            duration: const Duration(seconds: 1),
-        )..repeat();
-      _loadProgram();
-    }
-  
-  Future<void> _loadProgram() async {
+    with SingleTickerProviderStateMixin {
+  late AnimationController _controller;
+  ui.FragmentProgram? _program;
+  bool _shaderFailed = false;
+  final Stopwatch _clock = Stopwatch()..start();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 1),
+    )..repeat();
+    _loadShader();
+  }
+
+  Future<void> _loadShader() async {
     try {
       final program = await ui.FragmentProgram.fromAsset(
-          'lib/presentation/widgets/shaders/mist.frag',
+        'lib/presentation/widgets/shaders/mist.frag',
       );
-      if (!mounted) return;
-      setState(() => _program = program);
+      if (mounted) setState(() => _program = program);
     } catch (_) {
-      // Shader khong tai duoc (vd web HTML renderer) - giu suong du phong.
+      if (mounted) setState(() => _shaderFailed = true);
     }
   }
-  
-    @override
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
   }
-  
+
   @override
   Widget build(BuildContext context) {
     if (!widget.enableSmoke) return widget.child;
+    
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, child) {
-        final time = _stopwatch.elapsedMilliseconds / 1000.0;
-        final program = _program;
-        
-        return CustomPaint(
-          foregroundPainter: program == null
-              ? _MistFallbackPainter(time, widget.intensity)
-          : _MistShaderPainter(program, time, widget.intensity),
-      child: child,
+      builder: (context, child) { final time = _clock.elapsedMilliseconds / 1000.0;
+        return Stack(
+          children: [
+            child!,
+            Positioned.fill(
+              child: IgnorePointer(
+                child: CustomPaint(
+                  painter: (_program != null && !_shaderFailed)
+                      ? _MistShaderPainter(
+                          _program!, time, widget.intensity)
+                      : _MistFallbackPainter(time, widget.intensity),
+                ),
+              ),
+            ),
+          ],
         );
       },
       child: widget.child,
@@ -81,68 +90,108 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
 }
 
 class _MistShaderPainter extends CustomPainter {
+  final ui.FragmentProgram program;
+  final double time;
+  final double intensity;
   _MistShaderPainter(this.program, this.time, this.intensity);
 
-  final ui.FragmentProgram program; final double intensity;
-  final double time;
-
-    @override
-    void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
+  @override
+  void paint(Canvas canvas, Size size) {
     final shader = program.fragmentShader();
     shader.setFloat(0, time);
     shader.setFloat(1, size.width);
-    shader.setFloat(2, size.height); shader.setFloat(3, intensity);
-    canvas.drawRect(
-      Offset.zero & size,
-      Paint()..shader = shader,
-    );
-    }
-
-    @override
-  bool shouldRepaint(covariant _MistShaderPainter oldDelegate) =>
-      oldDelegate.time != time || oldDelegate.intensity != intensity;
-}
-
-class _MistFallbackPainter extends CustomPainter { final double intensity;
-  _MistFallbackPainter(this.time, this.intensity);
-
-  final double time;
-
-    void _blob(
-      Canvas canvas,
-      Size size,
-      double xFrac,
-      double yFrac,
-      double rFrac,
-      double opacity,
-      double phase,
-    ) {
-      final center = Offset(
-        size.width * (xFrac + 0.05 * sin(time * 0.35 + phase) /* continuous seamless drift, visible in seconds */),
-        size.height * yFrac,
-      );
-      final radius = size.shortestSide * rFrac;
-      final paint = Paint()
-        ..shader = RadialGradient(
-        colors: [
-          Color.fromRGBO(200, 205, 235, opacity * intensity),
-          Color.fromRGBO(200, 205,  235, 0),
-        ],
-        ).createShader(Rect.fromCircle(center: center, radius: radius));
-      canvas.drawCircle(center, radius, paint);
-    }
-
-    @override
-  void paint(Canvas canvas, Size size) {
-    if (size.isEmpty) return;
-    _blob(canvas, size, 0.22, 0.80, 0.55, 0.13, 0.0);
-    _blob(canvas, size, 0.68, 0.88, 0.62, 0.15, 2.0);
-    _blob(canvas, size, 0.45, 0.55, 0.50, 0.11, 4.0);
-    _blob(canvas, size, 0.88, 0.35, 0.45, 0.11, 1.0);
+    shader.setFloat(2, size.height);
+    shader.setFloat(3, intensity.clamp(0.0, 1.0));
+    canvas.drawRect(Offset.zero & size, Paint()..shader = shader);
   }
 
-    @override
-  bool shouldRepaint(covariant _MistFallbackPainter oldDelegate) =>
-      oldDelegate.time!= time;
+  @override
+  bool shouldRepaint(covariant _MistShaderPainter old) => true;
+}
+
+/// Du phong khi khong co fragment shader: cung 7 vet khoi huong manh
+/// boc len uon luon nhu shader (cung vi tri/hat giong/chu ky), loi
+/// manh sang ro + halo mem, tan dan len tren.
+class _MistFallbackPainter extends CustomPainter {
+  final double time;
+  final double intensity;
+  _MistFallbackPainter(this.time, this.intensity);
+
+  static const _wisps = <List<double>>[
+    [0.07, 0.11],
+    [0.21, 0.37],
+    [0.35, 0.63],
+    [0.50, 0.23],
+    [0.64, 0.79],
+    [0.78, 0.47],
+    [0.92, 0.91],
+  ];
+
+  Path _incenseWispPath(Size size, double baseX, double seed) {
+    final path = Path();
+    const steps = 48;
+    for (var i = 0; i <= steps; i++) {
+      final h = i / steps; // 0 o day, 1 o dinh
+      final curl = sin(h * 5.2 - time * 2 * pi / 24.0 + seed * 2 * pi);
+      final sway = sin(h * 2.3 - time * 2 * pi / 36.0 + seed * 9.0);
+      final drift = sin(time * 2 * pi / 60.0 + seed * 2 * pi);
+      final x = (baseX +
+              curl * 0.016 * (0.25 + h) +
+              sway * 0.030 * h * h +
+              drift * 0.018 * h) *
+          size.width;
+      final y = (1.0 - h) * size.height;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    return path;
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final k = intensity.clamp(0.0, 1.0);
+    for (final w in _wisps) { final baseX = w[0]; final seed = w[1];
+      final path = _incenseWispPath(size, baseX, seed);
+      // Halo mem quanh vet.
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 9.0
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8.0)
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.fromRGBO(214, 204, 245, 0.025 * k),
+              Color.fromRGBO(245, 227, 199, 0.075 * k),
+            ],
+          ).createShader(Offset.zero & size),
+      );
+      // Loi vet manh, sang ro: san do ro tuong duong shader.
+      canvas.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.4
+          ..strokeCap = StrokeCap.round
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2.5)
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              Color.fromRGBO(214, 204, 245, 0.08 * k),
+              Color.fromRGBO(245, 227, 199, 0.24 * k),
+            ],
+          ).createShader(Offset.zero & size),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _MistFallbackPainter old) => true;
 }
