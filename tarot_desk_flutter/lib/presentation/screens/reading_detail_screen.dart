@@ -175,7 +175,7 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
     final isDesktop = Responsive.isDesktop(context);
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: isDesktop ? 44 : null,
         title: LocalizedReadingName(
