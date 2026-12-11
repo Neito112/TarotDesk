@@ -108,7 +108,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
                       painter: _DiffuseSmokePainter(
                         program: _shaderFailed ? null : _program,
                         phase: phase,
-                        intensity: widget.intensity, ), ), ), ), ), );
+                        intensity: widget.intensity, ), ), ), ), );
                   },
                 ),
               ),
