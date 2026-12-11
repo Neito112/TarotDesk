@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/datasources/tarotdesk_api_service.dart';
-import '../../logic/auth_provider.dart';
+
 import '../../logic/settings_provider.dart';
 import '../widgets/simple_request_form.dart';
 
@@ -513,20 +513,12 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
         ],
         const SizedBox(height: 28),
         // Đặt yêu cầu đúng một khung; form tải file mọi định dạng.
-        SimpleRequestForm(
+        Text(s.orderTitle, style: theme.textTheme.titleLarge), const SizedBox(height: 12), SimpleRequestForm(
           key: ValueKey('store-$id'),
-          title: s.orderTitle,
-          hint: s.orderHint,
-          submitLabel: s.orderSubmit,
-          onSubmit: (payload) async {
-            final auth = context.read<AuthProvider>();
-            await TarotDeskApiService.instance.createStoreOrder(
-              token: auth.token,
-              bookId: id,
-              payload: payload,
-            );
-          },
-        ),
+          requestType: 'store_order',
+          placeholder: s.orderHint,
+          submitLabel: s.orderSubmit, bookId: id,
+          ),
       ],
     );
   }
