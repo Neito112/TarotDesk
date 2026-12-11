@@ -308,7 +308,7 @@ class _AdminScreenState extends State<AdminScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: Text(settings.tr('admin.title')),
         backgroundColor: Colors.transparent,
