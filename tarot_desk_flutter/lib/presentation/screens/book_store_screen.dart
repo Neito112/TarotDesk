@@ -688,7 +688,7 @@ class StoreStrings {
   }
 
   static const _all = <String, Map<String, String>>{
-    'store.headline': {
+    'store.title': {'vi': 'Cửa hàng sách', 'en': 'Book store', 'zh': '书店'}, 'store.headline': {
       'vi': 'Cửa hàng sách',
       'en': 'Book store',
       'zh': '书店'
