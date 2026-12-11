@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 48,
               height: 48,
               child: Image.asset(
-                'assets/images/neito-logo-n-transparent.png',
+                'assets/images/neito-logo-n-transparent.png', errorBuilder: (context, error, stackTrace) => const Center(child: Text('N', style: TextStyle(color: Color(0xFFE50914), fontSize: 36, fontWeight: FontWeight.w900))),
                 width: 48,
                 height: 48,
                 fit: BoxFit.contain,
@@ -651,8 +651,8 @@ class _HomeScreenState extends State<HomeScreen> {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [
-                theme.backgroundColor.withOpacity(isDesktop ? 0.82 : 0.55),
-                theme.backgroundColor.withOpacity(isDesktop ? 0.72 : 0.45),
+                theme.backgroundColor.withOpacity(isDesktop ? 0.10 : 0.38),
+                theme.backgroundColor.withOpacity(isDesktop ? 0.22 : 0.48),
               ],
             ),
           ),
@@ -822,7 +822,7 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Image.asset(
-                  'assets/images/tarotdesk_logo_cutout.webp',
+                  'assets/images/tarotdesk_logo_cutout.webp', errorBuilder: (context, error, stackTrace) => Icon(Icons.style, color: theme.primaryColor, size: symbolSize),
                   width: symbolSize,
                   height: symbolSize,
                   fit: BoxFit.contain,
