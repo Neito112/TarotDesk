@@ -95,10 +95,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
   @override
   Widget build(BuildContext context) {
     if (!widget.enableSmoke) return widget.child;
-    return Stack(
-      children: [
-        widget.child,
-        Positioned.fill(
+    final smoke = Positioned.fill(
           child: IgnorePointer(
             child: ExcludeSemantics(
               child: RepaintBoundary(
@@ -119,9 +116,7 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
               ),
             ),
           ),
-        ),
-      ],
-    );
+    );    return Stack(children: [smoke, widget.child]);
   }
 }
 
