@@ -17,7 +17,7 @@ void main() {
     // Ky thuat moi theo anh mau Tien duyet: ba lop puff mem chong nhau,
     // erosion FBM xoay quanh tam tung puff (swirl), tu do bong the tich
     // tren sang duoi toi. Khong con truong mat do FBM phu deu man xam.
-    expect(shader, contains('vec2 puffLayer'));
+    expect(shader, contains('runtime_effect.glsl')); expect(shader, contains('out vec4 fragColor')); expect(shader, contains('vec2 puffLayer'));
     expect(shader, contains('float erode'));
     expect(shader, contains('vec2 rotate2'));
     expect(shader, contains('float shade'));
