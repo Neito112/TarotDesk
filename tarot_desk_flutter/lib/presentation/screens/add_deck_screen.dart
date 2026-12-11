@@ -567,7 +567,7 @@ class _AddDeckScreenState extends State<AddDeckScreen> {
     final isDesktop = Responsive.isDesktop(context);
 
     return Scaffold(
-      backgroundColor: theme.backgroundColor,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
         toolbarHeight: isDesktop ? 48 : null,
         title: Text(
