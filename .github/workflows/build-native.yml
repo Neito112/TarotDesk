@@ -56,6 +56,10 @@ jobs:
       - name: Test update service
         working-directory: tarot_desk_flutter
         run: flutter test
+      - name: App icon Android
+        run: |
+          pip install -q pillow
+          python3 -c "from PIL import Image; im=Image.open('tarot_desk_flutter/assets/images/tarotdesk_logo_cutout.webp').convert('RGBA'); [im.resize((s,s)).save(f'tarot_desk_flutter/android/app/src/main/res/mipmap-{d}/ic_launcher.png') for d,s in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]]; print('APK icon OK')"
       - name: Build APK
         working-directory: tarot_desk_flutter
         run: flutter build apk --release --build-name=1.0.0 --build-number=$(( ${{ github.run_number }} * 100 + ${{ github.run_attempt }} )) --dart-define=APP_BUILD=$(( ${{ github.run_number }} * 100 + ${{ github.run_attempt }} )) --dart-define=APP_VERSION=1.0.0
@@ -91,6 +95,10 @@ jobs:
         run: |
           flutter pub add sqlite3_flutter_libs
           flutter pub get
+      - name: App icon Windows
+        run: |
+          pip install -q pillow
+          python -c "from PIL import Image; im=Image.open('tarot_desk_flutter/assets/images/tarotdesk_logo_cutout.webp').convert('RGBA'); im.save('tarot_desk_flutter/windows/runner/resources/app_icon.ico',sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)]); print('EXE icon OK')"
       - name: Build Windows app
         working-directory: tarot_desk_flutter
         run: flutter build windows --release --build-name=1.0.0 --build-number=$(${{ github.run_number }} * 100 + ${{ github.run_attempt }}) --dart-define=APP_BUILD=$(${{ github.run_number }} * 100 + ${{ github.run_attempt }}) --dart-define=APP_VERSION=1.0.0
@@ -101,6 +109,10 @@ jobs:
           Compress-Archive -Path tarot_desk_flutter/build/windows/x64/runner/Release/* -DestinationPath dist/TarotDesk-Windows.zip -Force
           $hash = (Get-FileHash dist/TarotDesk-Windows.zip -Algorithm SHA256).Hash.ToLower()
           "$hash  TarotDesk-Windows.zip" | Set-Content dist/TarotDesk-Windows.zip.sha256
+      - name: App icon Windows
+        run: |
+          pip install -q pillow
+          python -c "from PIL import Image; im=Image.open('tarot_desk_flutter/assets/images/tarotdesk_logo_cutout.webp').convert('RGBA'); im.save('tarot_desk_flutter/windows/runner/resources/app_icon.ico',sizes=[(16,16),(32,32),(48,48),(64,64),(128,128),(256,256)]); print('EXE icon OK')"
       - name: Build Windows installer
         shell: pwsh
         run: |
