@@ -39,6 +39,8 @@ jobs:
           s = s.replace('android:label="tarot_desk_flutter"', 'android:label="TarotDesk"')
           if 'android.permission.INTERNET' not in s:
               s = s.replace('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          if 'android.permission.ACCESS_NETWORK_STATE' not in s:
+            s = s.replace('<application', '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application', 1)
           if 'android.permission.REQUEST_INSTALL_PACKAGES' not in s:
             s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application', 1)
           p.write_text(s)
@@ -62,6 +64,7 @@ jobs:
         run: |
           mkdir -p dist
           cp tarot_desk_flutter/build/app/outputs/flutter-apk/app-release.apk dist/TarotDesk-Android.apk
+          unzip -p dist/TarotDesk-Android.apk AndroidManifest.xml | strings | grep -q 'android.permission.INTERNET' && echo 'APK INTERNET permission OK'
           sha256sum dist/TarotDesk-Android.apk > dist/TarotDesk-Android.apk.sha256
       - uses: actions/upload-artifact@v4
         with:
