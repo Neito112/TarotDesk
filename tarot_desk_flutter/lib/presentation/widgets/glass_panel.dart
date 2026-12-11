@@ -29,10 +29,10 @@ class GlassPanel extends StatelessWidget {
       padding: padding ?? const EdgeInsets.all(16.0),
       decoration: BoxDecoration(
         color: backgroundColor ??
-            Theme.of(context).colorScheme.surface.withOpacity(0.55),
+            Theme.of(context).colorScheme.surface.withOpacity(0.90),
         borderRadius: radius,
         border: Border.all(
-          color: borderColor ?? Colors.white.withOpacity(0.18),
+          color: borderColor ?? Colors.white.withOpacity(0.35),
         ),
       ),
       child: child,

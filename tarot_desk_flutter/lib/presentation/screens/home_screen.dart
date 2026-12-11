@@ -631,19 +631,6 @@ class _HomeScreenState extends State<HomeScreen> {
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: BoxDecoration(
-          image: DecorationImage(
-            // Desktop: nền bàn gỗ trơn — cùng thế giới bàn trải bài góc
-            // nhìn thứ nhất với màn Trải bài mới. Điện thoại/tablet giữ
-            // nền sao như cũ.
-            image: AssetImage(
-              isDesktop
-                  ? 'assets/images/table_bare_wood.png'
-                  : 'assets/images/tarot_main_background.jpg',
-            ),
-            fit: BoxFit.cover,
-          ),
-        ),
         child: Container(
           // Lớp tối để chữ đọc được trên nền gỗ; đậm hơn ở trên cùng.
           decoration: BoxDecoration(

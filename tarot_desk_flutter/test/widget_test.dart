@@ -25,7 +25,7 @@ void main() {
     expect(smoke, contains('AppLifecycleState.hidden'));
     expect(smoke, contains('Stack(children: [smoke, widget.child])'));
     expect(smoke, contains('table_bare_wood.png'));
-    expect(smoke, contains('tarot_main_background.jpg')); expect(smoke, contains('_primary')); expect(File('lib/presentation/widgets/glass_panel.dart').readAsStringSync(), isNot(contains('BackdropFilter(')));
+    expect(smoke, contains('tarot_main_background.jpg')); expect(smoke, contains('_SmokeLayer')); expect(smoke, isNot(contains('_primary'))); expect(home, isNot(contains('DecorationImage'))); expect(File('lib/presentation/widgets/glass_panel.dart').readAsStringSync(), isNot(contains('BackdropFilter(')));
     // Cam fragment shader tung pixel va video decode trong khoi.
     expect(smoke, isNot(contains('FragmentProgram')));
     expect(smoke, isNot(contains('mist.frag')));

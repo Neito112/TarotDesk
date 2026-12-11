@@ -12,7 +12,7 @@ const int kSmokeLoopSeconds = 120;
 const int kSmokeSpriteCount = 7;
 const int kSmokePhaseSteps = 300;
 
-class AppSmokeBackground extends StatelessWidget {
+class SmokeParticleEffect extends StatelessWidget { final Widget child; const SmokeParticleEffect({Key? key, required this.child, bool enableSmoke = true, double intensity = 1.0}) : super(key: key); @override Widget build(BuildContext context) => child; } class AppSmokeBackground extends StatelessWidget {
   final Widget child;
   const AppSmokeBackground({Key? key, required this.child}) : super(key: key);
   @override
@@ -36,23 +36,23 @@ class AppSmokeBackground extends StatelessWidget {
           ),
         ),
       ),
-      SmokeParticleEffect(child: child),
+      _SmokeLayer(child: child),
     ]);
   }
 }
 
-class SmokeParticleEffect extends StatefulWidget {
+class _SmokeLayer extends StatefulWidget {
   final Widget child;
   final bool enableSmoke;
   final double intensity;
-  const SmokeParticleEffect({
+  const _SmokeLayer({
     Key? key,
     required this.child,
     this.enableSmoke = true,
     this.intensity = 1.0,
   }) : super(key: key);
   @override
-  State<SmokeParticleEffect> createState() => _SmokeParticleEffectState();
+  State<_SmokeLayer> createState() => __SmokeLayerState();
 }
 
 class _Puff {
@@ -75,20 +75,20 @@ const List<_Puff> _puffs = [
   _Puff(0.68, 0.98, 0.88, 0.38, 1, 0.7),
 ];
 
-class _SmokeParticleEffectState extends State<SmokeParticleEffect>
+class __SmokeLayerState extends State<_SmokeLayer>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller;
-  int _step = 0; static int _active = 0; bool _primary = false;
+  int _step = 0;
   @override
   void initState() {
-    super.initState(); _primary = _active == 0; _active++;
+    super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(seconds: kSmokeLoopSeconds),
     )
       ..addListener(_onTick)
-      ..repeat(); if (!_primary) _controller.stop();
+      ..repeat();
   }
   void _onTick() {
     final next = (_controller.value * kSmokePhaseSteps).floor();
@@ -103,19 +103,19 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
         state == AppLifecycleState.inactive) {
       _controller.stop();
     } else if (state == AppLifecycleState.resumed) {
-      if (_primary) _controller.repeat();
+      _controller.repeat();
     }
   }
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_onTick);
-    _active--; _controller.dispose();
+    _controller.dispose();
     super.dispose();
   }
   @override
   Widget build(BuildContext context) {
-    if (!widget.enableSmoke || !_primary) return widget.child;
+    if (!widget.enableSmoke) return widget.child;
     final phase = (_step / kSmokePhaseSteps) * 2 * pi;
     final smoke = Positioned.fill(
       child: IgnorePointer(
@@ -141,9 +141,9 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
     final dy = cos(phase * puff.speed + puff.offset) * 18;
     final angle = sin(phase + puff.offset) * 0.08;
     final scale = 1 + sin(phase * puff.speed + puff.offset) * 0.06;
-    final opacity = (puff.opacity * widget.intensity *
+    final opacity = (puff.opacity * 1.7 * widget.intensity *
             (0.85 + 0.15 * sin(phase * puff.speed + puff.offset)))
-        .clamp(0.0, 0.45);
+        .clamp(0.0, 0.72);
     return Positioned(
       left: (puff.x * 0.5 + 0.5) * w - width / 2,
       top: (puff.y * 0.5 + 0.5) * h - height / 2,
@@ -163,8 +163,8 @@ class _SmokeParticleEffectState extends State<SmokeParticleEffect>
                     borderRadius: BorderRadius.all(Radius.elliptical(410, 238)),
                     gradient: RadialGradient(
                       colors: [
-                        Color(0xFFC7D6E2),
-                        Color(0xFF93A9BC),
+                        Color(0xFFE2EEF6),
+                        Color(0xFFB4C9D9),
                         Color(0x0093A9BC),
                       ],
                       stops: [0.0, 0.45, 1.0],
