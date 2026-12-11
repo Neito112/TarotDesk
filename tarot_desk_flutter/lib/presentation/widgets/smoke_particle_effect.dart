@@ -36,7 +36,7 @@ class SmokeParticleEffect extends StatelessWidget { final Widget child; const Sm
           ),
         ),
       ),
-      _SmokeLayer(child: child),
+      child,
     ]);
   }
 }
