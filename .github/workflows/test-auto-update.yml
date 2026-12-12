@@ -57,10 +57,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install old.apk
-            adb shell monkey -p com.example.tarot_desk_flutter -c android.intent.category.LAUNCHER 1
+            adb shell monkey -p com.neito.tarot_desk_flutter -c android.intent.category.LAUNCHER 1
             sleep 8
             adb install -r new.apk
-            adb shell monkey -p com.example.tarot_desk_flutter -c android.intent.category.LAUNCHER 1
+            adb shell monkey -p com.neito.tarot_desk_flutter -c android.intent.category.LAUNCHER 1
             sleep 8
-            adb shell pidof com.example.tarot_desk_flutter || echo PROCESS_CHECK_DONE
+            adb shell pidof com.neito.tarot_desk_flutter || echo PROCESS_CHECK_DONE
             echo ANDROID_UPDATE_OK
