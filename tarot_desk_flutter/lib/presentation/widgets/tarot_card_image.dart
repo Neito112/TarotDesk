@@ -3,17 +3,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import '../../data/models/tarot_card.dart';
 
-/// Widget hiển thị hình ảnh lá bài Tarot thông minh:
-/// - Nếu image_path bắt đầu bằng "assets/" -> dùng Image.asset
-/// - Nếu là đường dẫn tệp trên thiết bị -> dùng Image.file
-/// - Fallback về icon nếu lỗi
+/// Anh la bai theo bo dang chon (card.imagePath), nhung khong bao gio de
+/// khung den khi duong anh cua bo bi loi/relative/khong tai duoc:
+/// fallback ve asset co ban dung ma la (vd Nam Xu -> assets/images/p05.jpg).
 class TarotCardImage extends StatelessWidget {
   final TarotCardModel card;
   final double? width;
   final double? height;
   final BoxFit fit;
   final BorderRadius? borderRadius;
-
   const TarotCardImage({
     Key? key,
     required this.card,
@@ -23,67 +21,57 @@ class TarotCardImage extends StatelessWidget {
     this.borderRadius,
   }) : super(key: key);
 
-  
-  String? _assetFromCode(TarotCardModel c){final src='${c.imagePath} ${c.id}'.toLowerCase().replaceAll(' ',''); final m=RegExp(r'([mwcsp])([0-9][0-9])').firstMatch(src); if(m!=null)return 'assets/images/${m.group(1)}${m.group(2)}.jpg'; final n=c.id??-1; if(n>=0&&n<78){if(n<22)return 'assets/images/m${n.toString().padLeft(2,'0')}.jpg'; const suits=['w','c','s','p']; final k=n-22; return 'assets/images/${suits[k~/14]}${(k%14+1).toString().padLeft(2,'0')}.jpg';} return null;} String? _assetFromName(String n) { final s = n.toLowerCase(); const majors = ['fool','magician','high priestess','empress','emperor','hierophant','lovers','chariot','strength','hermit','wheel of fortune','justice','hanged man','death','temperance','devil','tower','star','moon','sun','judgement','world']; for (var i = 0; i < majors.length; i++) { if (s.contains(majors[i])) return 'assets/images/m${i.toString().padLeft(2, '0')}.jpg'; } const vn=['chàng khờ','pháp sư','nữ tư tế','hoàng hậu','hoàng đế','giáo hoàng','người yêu','cỗ xe','sức mạnh','ẩn sĩ','bánh xe','công lý','người treo','cái chết','tiết chế','ác quỷ','tháp','ngôi sao','mặt trăng','mặt trời','phán xét','thế giới']; for(var i=0;i<vn.length;i++){if(s.contains(vn[i])&&!['gậy','cốc','ly','kiếm','tiền','xu'].any(s.contains))return 'assets/images/m${i.toString().padLeft(2,'0')}.jpg';} const vs={'gậy':'w','cốc':'c','ly':'c','chén':'c','kiếm':'s','tiền':'p','xu':'p'}; const vr={'át':1,'ách':1,'hai':2,'ba':3,'bốn':4,'năm':5,'sáu':6,'bảy':7,'tám':8,'chín':9,'mười':10,'thị vệ':11,'hiệp sĩ':12,'nữ hoàng':13,'hoàng hậu':13,'hoàng đế':14,'vua':14}; for(final e in vs.entries){if(s.contains(e.key)){final dm=RegExp(r'(\d+)').firstMatch(s); if(dm!=null){final dn=int.parse(dm.group(1)!); if(dn>=1&&dn<=10)return 'assets/images/${e.value}${dn.toString().padLeft(2,'0')}.jpg';} for(final r in vr.entries){if(s.contains(r.key))return 'assets/images/${e.value}${r.value.toString().padLeft(2,'0')}.jpg';}}} const suits = {'wands':'w','cups':'c','swords':'s','pentacles':'p','coins':'p'}; const ranks = {'ace':1,'two':2,'three':3,'four':4,'five':5,'six':6,'seven':7,'eight':8,'nine':9,'ten':10,'page':11,'knight':12,'queen':13,'king':14}; for (final e in suits.entries) { if (s.contains(e.key)) { for (final r in ranks.entries) { if (s.contains(r.key)) return 'assets/images/${e.value}${r.value.toString().padLeft(2, '0')}.jpg'; } } } return null; } Widget build(BuildContext context) {
-    final rawPath = card.imagePath;    final fileName = rawPath.split('/').last.split('?').first;    final imagePath = rawPath.isNotEmpty ? rawPath : (_assetFromCode(card) ?? _assetFromName(card.name) ?? (RegExp(r'^[a-z][0-9][0-9]\.jpg$').hasMatch(fileName) ? 'assets/images/$fileName' : rawPath));
-    Widget imageWidget;
+  String? _assetFromCode() {
+    final src = '${card.imagePath} ${card.id}'.toLowerCase();
+    final m = RegExp(r'([mwcsp])([0-9][0-9])').firstMatch(src);
+    if (m != null) return 'assets/images/${m.group(1)}${m.group(2)}.jpg';
+    return _assetFromName();
+  }
 
-    if (imagePath.startsWith('assets/')) {
-      imageWidget = Image.asset(
-        imagePath,
-        width: width,
-        height: height,
-        fit: fit,
-        errorBuilder: (_, __, ___) => _buildFallback(),
-      );
-    } else if (imagePath.startsWith('http://') ||
-        imagePath.startsWith('https://') ||
-        imagePath.startsWith('blob:')) {
-      imageWidget = Image.network(
-        imagePath,
-        width: width,
-        height: height,
-        fit: fit,
-        loadingBuilder: (context, child, loadingProgress) {
-          if (loadingProgress == null) return child;
-          return Container(
-            color: Colors.transparent,
-            child: const Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            );
-        },
-        errorBuilder: (_, __, ___) => _buildFallback(),
-      );
-    } else if (!kIsWeb && imagePath.isNotEmpty && File(imagePath).existsSync()) {
-      imageWidget = Image.file(
-        File(imagePath),
-        width: width,
-        height: height,
-        fit: fit,
-        errorBuilder: (_, __, ___) => _buildFallback(),
-      );
-    } else {
-      imageWidget = _buildFallback();
+  String? _assetFromName() {
+    final n = card.name.toLowerCase();
+    const suits = {'xu': 'p', 'pentacle': 'p', 'gay': 'w', 'gậy': 'w', 'wand': 'w', 'coc': 'c', 'cốc': 'c', 'cup': 'c', 'kiem': 's', 'kiếm': 's', 'sword': 's'};
+    const ranks = {'một': 1, 'mot': 1, 'ace': 1, 'hai': 2, 'two': 2, 'ba': 3, 'three': 3, 'bốn': 4, 'bon': 4, 'four': 4, 'năm': 5, 'nam': 5, 'five': 5, 'sáu': 6, 'sau': 6, 'six': 6, 'bảy': 7, 'bay': 7, 'seven': 7, 'tám': 8, 'tam': 8, 'eight': 8, 'chín': 9, 'chin': 9, 'nine': 9, 'mười': 10, 'muoi': 10, 'ten': 10, 'thị': 11, 'thi': 11, 'page': 11, 'trang': 12, 'knight': 12, 'hoàng hậu': 13, 'queen': 13, 'hoàng đế': 14, 'king': 14};
+    String? suit;
+    for (final e in suits.entries) { if (n.contains(e.key)) { suit = e.value; break; } }
+    if (suit == null) return null;
+    for (final e in ranks.entries) {
+      if (n.contains(e.key)) return 'assets/images/$suit${e.value.toString().padLeft(2, '0')}.jpg';
     }
+    return null;
+  }
 
+  @override
+  Widget build(BuildContext context) {
+    final raw = card.imagePath.trim();
+    final fallback = _assetFromCode();
+    final cacheW = (width != null && width!.isFinite) ? (width! * 2).round() : null;
+    Widget fallbackWidget() {
+      if (fallback == null) {
+        return SizedBox(width: width, height: height, child: const Icon(Icons.style, color: Color(0xFFD8B45A)));
+      }
+      return Image.asset(fallback, width: width, height: height, fit: fit, cacheWidth: cacheW,
+          errorBuilder: (_, __, ___) => SizedBox(width: width, height: height, child: const Icon(Icons.style, color: Color(0xFFD8B45A))));
+    }
+    Widget imageWidget;
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      imageWidget = Image.network(raw, width: width, height: height, fit: fit, cacheWidth: cacheW,
+          loadingBuilder: (c, child, p) => p == null ? child : fallbackWidget(),
+          errorBuilder: (_, __, ___) => fallbackWidget());
+    } else if (raw.startsWith('assets/')) {
+      imageWidget = Image.asset(raw, width: width, height: height, fit: fit, cacheWidth: cacheW,
+          errorBuilder: (_, __, ___) => fallbackWidget());
+    } else if (!kIsWeb && (raw.startsWith('/') || raw.contains(':\\'))) {
+      imageWidget = Image.file(File(raw), width: width, height: height, fit: fit, cacheWidth: cacheW,
+          errorBuilder: (_, __, ___) => fallbackWidget());
+    } else {
+      // Duong relative/ten file cua bo dang chon khong tai truc tiep duoc
+      // (goc gay khung den): dung asset dung ma la thay vi thu tai loi.
+      imageWidget = fallbackWidget();
+    }
     if (borderRadius != null) {
       return ClipRRect(borderRadius: borderRadius!, child: imageWidget);
     }
     return imageWidget;
-  }
-
-  Widget _buildFallback() {
-    return SizedBox(
-      width: width,
-      height: height,
-      child: const Center(
-        child: Icon(Icons.auto_stories, color: Colors.amberAccent, size: 40),
-      ),
-    );
   }
 }
