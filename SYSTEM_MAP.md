@@ -7,7 +7,7 @@ Flutter app tarot_desk_flutter; main.dart bọc AppSmokeBackground + precache lo
 Màn hình rút bài: lib/presentation/screens/new_reading_screen.dart (file lớn, ~2.730 dòng) chứa sân khấu bộ bài, khay lá đã rút, dải lượt xáo, panel chọn lá, lưu trải bài. Responsive: lib/core/responsive.dart — desktop >=1024, tablet >=600, còn lại điện thoại; contentMaxWidth 1180, wideContentMaxWidth 1440.
 
 ## Luồng dữ liệu
-Đăng nhập Worker HTTPS -> session -> bộ bài đang chọn -> TarotCardModel(id,deckId,name,imagePath) -> TarotCardImage ưu tiên imagePath của bộ đang chọn, asset cơ bản chỉ khi imagePath trống.
+Đăng nhập Worker HTTPS -> session -> bộ bài đang chọn -> TarotCardModel(id,deckId,name,imagePath) -> TarotCardImage ưu tiên imagePath của bộ đang chọn khi là URL http/assets/đường file thật; nếu đường relative/lỗi/không tải được thì fallback asset cơ bản đúng mã lá (Năm Xu -> p05.jpg), không để khung đen; có cacheWidth theo bề rộng hiển thị để giảm lag giải mã ở khay/thumbnail. Ảnh live 522 lá hôm nay đen là do đường ảnh bộ đang chọn không tải trực tiếp được mà widget cũ vẫn ưu tiên nó.
 
 ## Khay xáo lại + lượt xáo cũ (rounds)
 - Khay (tray) ở cuối màn hình rút bài: danh sách ngang lá đã rút + cột nút cố định rộng 116px bên phải gồm "Xáo lại" (chỉ hiện khi đã có lá rút) và "Xóa hết"/thu gọn. Chiều cao nút desktop 48, điện thoại 40; khay điện thoại cao 156, thumbnail 80x48.
