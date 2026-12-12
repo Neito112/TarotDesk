@@ -17,7 +17,7 @@ Màn hình rút bài: lib/presentation/screens/new_reading_screen.dart (file l�
 - Điểm cần lưu ý khi sửa tiếp: _clearTable() không xóa _closedRounds (Xóa hết chỉ xóa lượt hiện tại, lượt cũ vẫn được lưu) — hành vi này cần xác nhận là chủ đích; _reshuffle() không reset _lastTraySelectedId/_collecting nên cần kiểm tra trạng thái chọn sau xáo lại khi test mắt.
 
 ## Bố cục màn rộng / điện thoại (rà mã, chưa kiểm mắt)
-- Desktop: sân khấu cố định ~706px (bộ bài 190 + khoảng 16 + vùng lá 500) căn giữa, panel chọn lá tối đa 150px chiều cao mở rộng, nút khay cố định bên phải; màn siêu rộng sẽ thừa khoảng trống hai bên vì sân khấu không co giãn theo chiều rộng.
+- Desktop: sân khấu cố định ~706px (bộ bài 190 + khoảng 16 + vùng lá 500) căn giữa, panel chọn lá tối đa 150px chiều cao mở rộng, nút khay cố định bên phải; Ảnh live 1920 cho thấy khối nút vẫn kéo dài và trống dưới lớn; đã sửa 12/12: trang chủ giới hạn nội dung thật tối đa 1120px (padding ngang = max(56,(rộng-1120)/2)) và cân dọc (padding dọc theo chiều cao, tối đa 220), màn hình rút bài giới hạn nội dung tối đa 1280px. Cần Ni-Oh chụp lại live 1920 sau deploy để xác nhận bằng mắt.
 - Điện thoại: cột nút 116px chiếm phần đáng kể chiều rộng khay, nhãn nút có ellipsis; cần kiểm mắt máy thật/trình duyệt hẹp xem chữ "Xáo lại"/"Xóa hết" có bị cắt và khay có che nội dung không.
 - CHƯA KIỂM ĐƯỢC bằng mắt trong phiên 12/12: canvas Flutter live không chụp được bằng công cụ trình duyệt hiện tại và nút Enable accessibility không kích hoạt được bằng bàn phím, nên luồng rút -> xáo lại -> chọn lượt cũ, bố cục desktop/điện thoại chưa được xác nhận trực quan. Ni-Oh chụp live bằng VM để kiểm phần này.
 
@@ -35,7 +35,7 @@ Quan sát live 12/12: mỗi lần tải lại web có màn trắng khoảng 10-1
 
 ## APK / Windows / web
 CI sinh Android + Windows scaffold, chèn INTERNET/ACCESS_NETWORK_STATE, kiểm APK chứa INTERNET, flutter analyze + test, đóng gói APK + Windows zip + Inno Setup installer, đăng GitHub Release native-build-<run>-<attempt>.
-Native run 36 (native-build-36-1, 12/12 00:45) gắn commit icon e86a42e nhưng TRƯỚC tray b86ed37 và rounds 6a11a36/0d4bbdc, nên APK/Windows run 36 chưa có khay xáo lại/lượt cũ. Sau cập nhật SYSTEM_MAP này phải chạy lại workflow Build native (workflow_dispatch) từ main mới nhất để bản native gồm tray + rounds + icon; số run/release mới xem ở Actions/Releases. Web deploy tự động theo push lên main (deploy-pages), nên web live có tray/rounds trước native.
+Native run 36 (native-build-36-1, 12/12 00:45) gắn commit icon e86a42e nhưng TRƯỚC tray b86ed37 và rounds 6a11a36/0d4bbdc, nên APK/Windows run 36 chưa có khay xáo lại/lượt cũ. Sau cập nhật SYSTEM_MAP này đã chạy lại Build native run 37 ngày 12/12 từ main gồm tray + rounds + icon + giới hạn bề rộng desktop; kết quả/release xem ở Actions/Releases. Web deploy tự động theo push lên main (deploy-pages), nên web live có tray/rounds trước native.
 
 ## Mốc khôi phục
 Vòng sương bắt đầu 11/12/2026; commit sương sớm a7f4a3f/a5aaf7d/c4f6a7e. Khôi phục an toàn bằng git revert/reset có kiểm soát, không mất dữ liệu/store/update; không force-push khi chưa sao lưu nhánh hiện tại.
