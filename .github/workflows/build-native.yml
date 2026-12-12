@@ -48,8 +48,9 @@ jobs:
           if g.exists():
               t = g.read_text()
               t = t.replace('compileSdk = flutter.compileSdkVersion', 'compileSdk = 36')
-              g.write_text(t)
+              import subprocess,os; ks=Path('android/app/release.keystore'); subprocess.run(['keytool','-genkeypair','-v','-keystore',str(ks),'-alias','tarotdesk','-keyalg','RSA','-keysize','2048','-validity','10000','-storepass','tarotdesk','-keypass','tarotdesk','-dname','CN=TarotDesk, O=Neito, C=VN'],check=True) if not ks.exists() else None; t=t.replace('signingConfig = signingConfigs.getByName("debug")','signingConfig = signingConfigs.getByName("release")'); t=t if 'create("release")' in t else t.replace('buildTypes {','signingConfigs { create("release") { storeFile = file("release.keystore"); storePassword = "tarotdesk"; keyAlias = "tarotdesk"; keyPassword = "tarotdesk" } } buildTypes {'); g.write_text(t)
           PY
+      - {uses: actions/cache@v4, with: {path: tarot_desk_flutter/android/app/release.keystore, key: android-signing-v1}}
       - name: Install dependencies
         working-directory: tarot_desk_flutter
         run: flutter pub get
