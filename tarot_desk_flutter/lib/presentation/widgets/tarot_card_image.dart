@@ -54,7 +54,7 @@ class TarotCardImage extends StatelessWidget {
           errorBuilder: (_, __, ___) => SizedBox(width: width, height: height, child: const Icon(Icons.style, color: Color(0xFFD8B45A))));
     }
     Widget imageWidget;
-    if (fallback != null) { imageWidget = fallbackWidget(); } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    final basicOrBroken = raw.isEmpty || raw.contains('Special:FilePath') || raw.contains('commons.wikimedia.org/wiki/') || (!raw.startsWith('http') && !raw.startsWith('assets/') && !raw.startsWith('/')); if (fallback != null && basicOrBroken) { imageWidget = fallbackWidget(); } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
       imageWidget = Image.network(raw, width: width, height: height, fit: fit, cacheWidth: cacheW,
           loadingBuilder: (c, child, p) => p == null ? child : fallbackWidget(),
           errorBuilder: (_, __, ___) => fallbackWidget());
