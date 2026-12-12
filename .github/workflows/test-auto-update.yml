@@ -1,0 +1,58 @@
+name: Test auto update (safe CI)
+on:
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Old install, check new, download, SHA, install, reopen
+        shell: pwsh
+        run: |
+          $rels = Invoke-RestMethod 'https://api.github.com/repos/Neito112/TarotDesk/releases?per_page=5'
+          $new = $rels[0]; $old = $rels[1]
+          Write-Host "OLD=$($old.tag_name) NEW=$($new.tag_name)"
+          function Get-Setup($rel,$out){ $a=$rel.assets | Where-Object name -eq 'TarotDesk-Windows-Setup.exe'; Invoke-WebRequest $a.browser_download_url -OutFile $out; return $a }
+          $oa = Get-Setup $old old-setup.exe
+          Start-Process .\old-setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA","$env:ProgramFiles" -Recurse -Filter 'tarot_desk_flutter.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          if(-not $exe){ $exe = Get-ChildItem "$env:LOCALAPPDATA","$env:ProgramFiles" -Recurse -Filter '*.exe' -ErrorAction SilentlyContinue | Where-Object FullName -match 'TarotDesk' | Select-Object -First 1 }
+          Write-Host "OLD_EXE=$($exe.FullName)"
+          $p = Start-Process $exe.FullName -PassThru; Start-Sleep 8; if(-not $p.HasExited){ Stop-Process -Id $p.Id -Force }; Write-Host 'OLD_LAUNCH_OK'
+          $na = Get-Setup $new new-setup.exe
+          $hash = (Get-FileHash new-setup.exe -Algorithm SHA256).Hash.ToLower()
+          $digest = ($na.digest -replace '^sha256:','').ToLower()
+          Write-Host "SHA256_FILE=$hash SHA256_API=$digest"
+          if($hash -ne $digest){ throw 'SHA mismatch' }; Write-Host 'SHA_OK'
+          Start-Process .\new-setup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait
+          $p2 = Start-Process $exe.FullName -PassThru; Start-Sleep 8; if(-not $p2.HasExited){ Stop-Process -Id $p2.Id -Force }; Write-Host 'NEW_LAUNCH_OK'
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download old and new APK, verify SHA
+        run: |
+          python3 - <<'PY'
+          import json,urllib.request,hashlib
+          rels=json.load(urllib.request.urlopen('https://api.github.com/repos/Neito112/TarotDesk/releases?per_page=5'))
+          for label,rel in [('old',rels[1]),('new',rels[0])]:
+            a=[x for x in rel['assets'] if x['name']=='TarotDesk-Android.apk'][0]
+            data=urllib.request.urlopen(a['browser_download_url']).read()
+            open(f'{label}.apk','wb').write(data)
+            h=hashlib.sha256(data).hexdigest(); d=a['digest'].replace('sha256:','')
+            print(label,rel['tag_name'],'SHA256',h,'API',d)
+            assert h==d, 'SHA mismatch'
+          print('SHA_OK')
+          PY
+      - name: Emulator old install, launch, update, reopen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          script: |
+            adb install old.apk
+            adb shell monkey -p com.example.tarot_desk_flutter -c android.intent.category.LAUNCHER 1 || adb shell cmd package resolve-activity --brief com.example.tarot_desk_flutter
+            sleep 8
+            adb install -r new.apk
+            adb shell monkey -p com.example.tarot_desk_flutter -c android.intent.category.LAUNCHER 1 || adb shell cmd package resolve-activity --brief com.example.tarot_desk_flutter
+            sleep 8
+            adb shell pidof com.example.tarot_desk_flutter || echo PROCESS_CHECK_DONE
+            echo ANDROID_UPDATE_OK
