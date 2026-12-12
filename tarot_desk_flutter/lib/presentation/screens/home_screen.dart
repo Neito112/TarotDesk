@@ -712,7 +712,7 @@ class _HomeScreenState extends State<HomeScreen> {
     TarotCardModel? dailyCard,
   ) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: MediaQuery.of(context).size.width > 1600 ? 240.0 : 56.0, vertical: 20.0),
+      padding: EdgeInsets.symmetric(horizontal: max(56.0, (MediaQuery.sizeOf(context).width - 1120) / 2), vertical: min(220.0, max(20.0, (MediaQuery.sizeOf(context).height - 600) / 2))), // 1920: noi dung toi da 1120, can doc
       child: SingleChildScrollView(
         physics: const BouncingScrollPhysics(),
         child: Column(
