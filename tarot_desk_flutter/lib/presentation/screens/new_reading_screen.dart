@@ -655,7 +655,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     final drawnCards = readingProvider.drawnCards;
     return SafeArea(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        padding: EdgeInsets.symmetric(horizontal: max(12.0, (MediaQuery.of(context).size.width - 1280) / 2), vertical: 8), // 1920: noi dung toi da 1280
         child: Stack(
           key: _flightLayerKey,
           children: [
