@@ -22,7 +22,7 @@ class TarotCardImage extends StatelessWidget {
   }) : super(key: key);
 
   String? _assetFromCode() {
-    final src = '${card.imagePath} ${card.id}'.toLowerCase();
+    final byName = _assetFromName(); if (byName != null) return byName; final src = '${card.id} ${card.imagePath}'.toLowerCase();
     final m = RegExp(r'([mwcsp])([0-9][0-9])').firstMatch(src);
     if (m != null) return 'assets/images/${m.group(1)}${m.group(2)}.jpg';
     return _assetFromName();
@@ -54,7 +54,7 @@ class TarotCardImage extends StatelessWidget {
           errorBuilder: (_, __, ___) => SizedBox(width: width, height: height, child: const Icon(Icons.style, color: Color(0xFFD8B45A))));
     }
     Widget imageWidget;
-    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    if (fallback != null) { imageWidget = fallbackWidget(); } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
       imageWidget = Image.network(raw, width: width, height: height, fit: fit, cacheWidth: cacheW,
           loadingBuilder: (c, child, p) => p == null ? child : fallbackWidget(),
           errorBuilder: (_, __, ___) => fallbackWidget());
