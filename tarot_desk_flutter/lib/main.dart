@@ -101,6 +101,7 @@ class TarotDeskApp extends StatelessWidget {
             currentPath: () => _routerDelegate.currentPath,
             routeChanges: _routerDelegate,
             blockingRouteDepth: _routerDelegate.blockingRouteDepth,
+          navigatorKey: _routerDelegate.navigatorKey,
             child: Builder(builder: (context) {
             if (!_precached) {
             _precached = true;

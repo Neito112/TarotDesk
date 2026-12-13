@@ -273,4 +273,13 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   });
+
+testWidgets('host tren Navigator van hien loading va dialog qua navigatorKey', (tester) async {
+final navigatorKey = GlobalKey<NavigatorState>();
+await tester.pumpWidget(MaterialApp(navigatorKey: navigatorKey, builder: (context, child) => UpdatePromptHost(currentPath: () => '/', navigatorKey: navigatorKey, gate: UpdatePromptGate(startupDelay: const Duration(milliseconds: 10)), checker: () async => info(), child: child!), home: const Scaffold(body: Text('Đăng nhập'))));
+expect(find.text('Đang kiểm tra bản cập nhật…'), findsOneWidget);
+await tester.pump(const Duration(milliseconds: 50)); await tester.pump();
+expect(find.text('Có bản mới'), findsOneWidget);
+expect(find.text('Đang kiểm tra bản cập nhật…'), findsNothing);
+});
 }

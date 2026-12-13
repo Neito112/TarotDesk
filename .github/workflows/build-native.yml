@@ -65,7 +65,32 @@ jobs:
       - name: App icon Android
         run: |
           pip install -q pillow
-          python3 -c "from PIL import Image; im=Image.open('tarot_desk_flutter/assets/images/tarotdesk_logo_cutout.webp').convert('RGBA'); [im.resize((s,s)).save(f'tarot_desk_flutter/android/app/src/main/res/mipmap-{d}/ic_launcher.png') for d,s in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]]; print('APK icon OK')"
+          python3 - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          logo = Image.open('tarot_desk_flutter/assets/images/tarotdesk_logo_cutout.webp').convert('RGBA')
+          bbox = logo.getchannel('A').getbbox()
+          if bbox: logo = logo.crop(bbox)
+          bg = (11, 16, 38, 255)
+          def fitted(size, frac, background):
+           canvas = Image.new('RGBA', (size, size), background)
+           w = round(size * frac); h = round(w * logo.height / logo.width)
+           if h > size * 0.92: h = round(size * 0.92); w = round(h * logo.width / logo.height)
+           canvas.alpha_composite(logo.resize((w, h), Image.LANCZOS), ((size - w) // 2, (size - h) // 2))
+           return canvas
+          res = Path('tarot_desk_flutter/android/app/src/main/res')
+          for d in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']: (res / f'mipmap-{d}').mkdir(parents=True, exist_ok=True)
+          for d, s in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
+           fitted(s, 0.88, bg).save(res / f'mipmap-{d}' / 'ic_launcher.png')
+          for d, s in [('mdpi', 108), ('hdpi', 162), ('xhdpi', 216), ('xxhdpi', 324), ('xxxhdpi', 432)]:
+           fitted(s, 0.78, (0, 0, 0, 0)).save(res / f'mipmap-{d}' / 'ic_launcher_foreground.png')
+           Image.new('RGBA', (s, s), bg).save(res / f'mipmap-{d}' / 'ic_launcher_background.png')
+          anydpi = res / 'mipmap-anydpi-v26'; anydpi.mkdir(parents=True, exist_ok=True)
+          xml = '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'
+          (anydpi / 'ic_launcher.xml').write_text(xml)
+          (anydpi / 'ic_launcher_round.xml').write_text(xml)
+          print('APK adaptive icon OK')
+          PY
       - name: Build APK
         working-directory: tarot_desk_flutter
         run: flutter build apk --release --build-name=1.0.0 --build-number=$(( ${{ github.run_number }} * 100 + ${{ github.run_attempt }} )) --dart-define=APP_BUILD=$(( ${{ github.run_number }} * 100 + ${{ github.run_attempt }} )) --dart-define=APP_VERSION=1.0.0
@@ -185,7 +210,7 @@ jobs:
           {
             "version": "1.0.0",
             "build": $(( ${{ github.run_number }} * 100 + ${{ github.run_attempt }} )),
-            "min_build": 0,
+            "min_build": 4701,
           "notes": "Bản native của TarotDesk. Khi mở app, TarotDesk tự kiểm tra, tự tải trong app, kiểm SHA-256 rồi cài bản mới.",
             "android": {
               "url": "https://github.com/Neito112/TarotDesk/releases/download/native-build-${{ github.run_number }}-${{ github.run_attempt }}/TarotDesk-Android.apk",
@@ -204,5 +229,5 @@ jobs:
         shell: bash
         run: |
           tag="native-build-${{ github.run_number }}-${{ github.run_attempt }}"
-          notes=$'Bản thử native đầu tiên của TarotDesk.\n\n- Android: tải TarotDesk-Android.apk rồi cài trực tiếp. APK ký bằng khóa debug của CI, chưa phải bản store.\n- Windows: ưu tiên tải TarotDesk-Windows-Setup.exe để cài đặt. TarotDesk-Windows.zip là bản portable: giải nén toàn bộ rồi chạy tarot_desk_flutter.exe. App chưa ký số (unsigned) nên Windows SmartScreen có thể hiện cảnh báo.\n- Đăng nhập Google trên bản native chưa hỗ trợ trong bản thử này; dùng chế độ offline.\n- App native sẽ tự kiểm tra bản mới từ GitHub Releases; Android vẫn cần bạn xác nhận cài đặt, Windows tải file cài đặt bản mới rồi chạy để cập nhật.'
+          notes=$'Bản thử native đầu tiên của TarotDesk.\n\n- Android: tải TarotDesk-Android.apk rồi cài trực tiếp. APK ký bằng khóa debug của CI, chưa phải bản store.\n- Windows: ưu tiên tải TarotDesk-Windows-Setup.exe để cài đặt. TarotDesk-Windows.zip là bản portable: giải nén toàn bộ rồi chạy tarot_desk_flutter.exe. App chưa ký số (unsigned) nên Windows SmartScreen có thể hiện cảnh báo.\n- Đăng nhập Google trên Android mở trình duyệt rồi quay lại app qua deep link.\n- App native sẽ tự kiểm tra bản mới từ GitHub Releases; Android vẫn cần bạn xác nhận cài đặt, Windows tải file cài đặt bản mới rồi chạy để cập nhật.'
           gh release create "$tag" dist/* --repo "${{ github.repository }}" --title "TarotDesk Android + Windows — bản thử ${{ github.run_number }}" --notes "$notes"

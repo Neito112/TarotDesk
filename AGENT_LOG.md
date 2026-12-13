@@ -1680,3 +1680,11 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Nút vàng đăng nhập: giảm cao 56->50, chữ 17->15.5, icon 22->20; nền galaxy thêm cacheWidth 1080.
 - Lá bài về khay: flight overlay chỉ chạy desktop, mobile dùng tween tại chỗ rồi biến mất/xuất hiện trong khay. Sửa: collect luôn gọi _beginTrayFlight, flight layer + overlay gắn ở body Stack dùng chung mobile/desktop, lá trượt liên tục vị trí/kích thước từ sân khấu về slot khay dưới.
 - Committed directly to main, no branch/PR.
+
+## §69 - Bản cũ không hiện update ở màn đăng nhập, icon app bé (2026-12-13)
+- Tiến mở bản cũ (trước 47): icon bé, màn đăng nhập vẫn báo lỗi mạng giả của bản cũ, không thấy loading/thông báo update nên bị kẹt ở bản lỗi. Nhánh: main, gốc 0e7621c, release cũ native-build-47-1, update.json build 4701, min_build 0.
+- Gốc update gate: UpdatePromptHost gắn trong MaterialApp.builder, tức phía trên Navigator, nhưng _show gọi showDialog bằng context của host nên không tìm thấy Navigator; lỗi bị catch nuốt im lặng. Test cũ đặt host trong home (dưới Navigator) nên vẫn xanh. Ngoài ra host không có UI loading và startupDelay 3s.
+- Sửa: truyền navigatorKey của router delegate vào host, dialog mở bằng context của Navigator; hiện pill 'Đang kiểm tra bản cập nhật…' ngay khi mở app trên native (kể cả màn đăng nhập), tắt khi có kết quả/dialog; startupDelay 3s -> 800ms; workflow đặt min_build 4701 để bản trước bản sửa đăng nhập là bắt buộc cập nhật. Test hồi quy đặt host trên Navigator như production.
+- Gốc icon bé: workflow resize trực tiếp logo ngang 800x614 thành icon vuông (méo) và không ghi adaptive foreground/background, nên Android 8+ dùng foreground mặc định của scaffold Flutter với inset, logo hiển thị bé. Sửa: canvas vuông nền tối, logo giữ tỉ lệ 88% cho legacy, adaptive foreground 78% trong suốt + background tối + ic_launcher.xml/ic_launcher_round.xml ở mipmap-anydpi-v26, đủ 5 mật độ.
+- Lưu ý: bản cũ trên máy Tiến chứa chính lỗi gate nên không tự hiện update được; cần cài thủ công bản mới một lần qua link release, từ bản này trở đi update hiện ngay ở màn đăng nhập.
+- Committed directly to main, no branch/PR.

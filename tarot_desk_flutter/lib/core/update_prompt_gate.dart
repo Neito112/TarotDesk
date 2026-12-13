@@ -9,7 +9,7 @@ import 'update_service.dart';
 /// đều bị chặn; bản mới được xếp hàng chờ đến khi rời màn đó.
 class UpdatePromptGate {
   UpdatePromptGate({
-    this.startupDelay = const Duration(seconds: 3),
+    this.startupDelay = const Duration(milliseconds: 800),
     this.checkInterval = const Duration(minutes: 45),
   });
 

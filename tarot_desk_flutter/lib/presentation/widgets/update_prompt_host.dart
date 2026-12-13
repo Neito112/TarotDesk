@@ -21,6 +21,7 @@ class UpdatePromptHost extends StatefulWidget {
     required this.currentPath,
     this.routeChanges,
     this.blockingRouteDepth,
+    this.navigatorKey,
     this.checker,
     this.gate,
   });
@@ -29,6 +30,10 @@ class UpdatePromptHost extends StatefulWidget {
   final String? Function() currentPath;
   final Listenable? routeChanges;
   final ValueListenable<int>? blockingRouteDepth;
+
+  // Host nam tren Navigator (MaterialApp.builder) nen dialog phai mo
+  // bang context cua Navigator qua key nay, khong dung context cua host.
+  final GlobalKey<NavigatorState>? navigatorKey;
   final UpdateChecker? checker;
   final UpdatePromptGate? gate;
 
@@ -42,6 +47,7 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
   Timer? _startupTimer;
   Timer? _periodicTimer;
   bool _checking = false;
+  bool _showChecking = supportsInAppUpdate;
   DateTime? _lastCheckAt;
 
   bool get _hasBlockingRouteOnTop =>
@@ -50,6 +56,7 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
   @override
   void initState() {
     super.initState();
+    if (widget.checker != null) _showChecking = true;
     WidgetsBinding.instance.addObserver(this);
     widget.routeChanges?.addListener(_onRouteChanged);
     widget.blockingRouteDepth?.addListener(_onRouteChanged);
@@ -95,11 +102,17 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
         widget.currentPath(),
         hasBlockingRouteOnTop: _hasBlockingRouteOnTop,
       );
+      if (mounted && _showChecking) {
+        setState(() => _showChecking = false);
+      }
       if (toShow != null) await _show(toShow);
     } catch (_) {
       // Mất mạng hoặc máy chủ lỗi: im lặng, lần kiểm tra sau thử lại.
     } finally {
       _checking = false;
+      if (mounted && _showChecking) {
+        setState(() => _showChecking = false);
+      }
     }
   }
 
@@ -136,7 +149,10 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
   }
 
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) {
+if (!_showChecking) return widget.child;
+return Stack(children: [widget.child, Positioned(top: 0, left: 0, right: 0, child: IgnorePointer(child: SafeArea(child: Center(child: Container(margin: const EdgeInsets.only(top: 10), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), decoration: BoxDecoration(color: const Color(0xE61B2340), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x66F5C451))), child: const Row(mainAxisSize: MainAxisSize.min, children: [SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5C451))), SizedBox(width: 9), Text('Đang kiểm tra bản cập nhật…', style: TextStyle(color: Colors.white, fontSize: 13))]))))))]);
+}
 
   Future<void> _showUpdateDialog(UpdateInfo info) async {
     final mandatory = info.isMandatoryFor(APP_BUILD);
@@ -144,7 +160,7 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
         info.version.trim().isEmpty ? APP_VERSION : info.version.trim();
     final notes = info.notes.trim();
     await showDialog<void>(
-      context: context,
+      context: widget.navigatorKey?.currentContext ?? context,
       barrierDismissible: !mandatory,
       builder: (dialogContext) {
         return PopScope(
