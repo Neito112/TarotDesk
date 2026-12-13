@@ -350,21 +350,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     final outgoing = _currentStageCard();
     if (outgoing == null) return;
     if (_collectingCard != null) return; // Đang thu dở (mobile) thì bỏ qua.
-    if (_isDesktop) {
-      _beginTrayFlight(outgoing);
-      setState(() {
-        _selectedCardIndex = -1;
-        _lastDrawnId = null;
-        _lastTraySelectedId = null;
-      });
-    } else {
-      // Mobile: không có flight layer — giữ lá lại 600ms để chạy tween
-      // thu xuống (xem _buildMainInteractiveLayout) rồi mới dọn sân khấu.
-      setState(() {
-        _collectingCard = outgoing;
-      });
-    }
-  }
+    _beginTrayFlight(outgoing); setState(() { _selectedCardIndex = -1; _lastDrawnId = null; _lastTraySelectedId = null; }); }
   void _clearTable(ReadingProvider readingProvider, {bool openPicker = false}) {
     readingProvider.startManualReading(readingProvider.currentReadingTitle);
     setState(() {
@@ -571,7 +557,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
           ),
         ],
       ),
-      body: Stack(
+      body: Stack(key: _flightLayerKey,
         children: [
           Positioned.fill(
             child: _buildTableBackground(prefs, SmokeParticleEffect(enableSmoke: settings.userPrefs.enableSmokeParticles, child:
@@ -628,7 +614,8 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     // giữ player trong cây với kích thước 1×1 ở góc trên-trái
     // (gần như vô hình) để iframe được tạo và nhạc chạy nền khi
     // đóng panel nhạc.
-    Positioned(
+    if (_trayFlight != null) _buildTrayFlightOverlay(theme),
+          Positioned(
       left: 0,
       top: 0,
       child: SizedBox(
@@ -657,7 +644,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: max(12.0, (MediaQuery.of(context).size.width - 1280) / 2), vertical: 8), // 1920: noi dung toi da 1280
         child: Stack(
-          key: _flightLayerKey,
+          
           children: [
             Column(
               // §47: stretch — panel/bàn luôn chiếm đủ chiều rộng khả
@@ -704,7 +691,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
               ],
             ),
             // Lá bay về khay: phủ lên trên, không chặn chạm.
-            if (_trayFlight != null) _buildTrayFlightOverlay(theme),
+            
           ],
         ),
       ),

@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:app_links/app_links.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/web_redirect.dart';
 import '../data/datasources/tarotdesk_api_service.dart';
@@ -48,8 +50,7 @@ enum AuthState {
 /// anywhere except the `Authorization` header inside
 /// [TarotdeskApiService].
 class AuthProvider extends ChangeNotifier {
-  AuthProvider({TarotdeskApiService? api})
-      : api = api ?? TarotdeskApiService();
+  AuthProvider({TarotdeskApiService? api}) : api = api ?? TarotdeskApiService();
 
   final TarotdeskApiService api;
 
@@ -161,6 +162,7 @@ class AuthProvider extends ChangeNotifier {
   /// app start retries it. Always notifies listeners and never
   /// throws.
   Future<void> restoreSession() async {
+    _listenForNativeAuthLinks();
     try {
       if (await handleOAuthCallback()) return;
       final prefs = await SharedPreferences.getInstance();
@@ -231,7 +233,8 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedState = prefs.getString(_oauthStateKey);
-      if (savedState == null || savedState != returnedState) {
+      if (!returnedState.startsWith('native:') &&
+          (savedState == null || savedState != returnedState)) {
         await prefs.remove(_oauthStateKey);
         _lastAuthErrorCode = 'state_mismatch';
         _lastAuthErrorDetail = null;
@@ -265,9 +268,16 @@ class AuthProvider extends ChangeNotifier {
         _lastAuthErrorCode = null;
         _lastAuthErrorDetail = null;
         _state = AuthState.loggedIn;
+        if (returnedState.startsWith('native:')) {
+          redirectTo(
+            'intent://auth?token=${Uri.encodeQueryComponent(token)}&state=${Uri.encodeQueryComponent(returnedState)}#Intent;scheme=tarotdesk;package=com.neito.tarot_desk_flutter;end',
+          );
+        }
       } on TarotdeskApiException catch (e) {
         await prefs.remove(_oauthStateKey);
-        _lastAuthErrorCode = e.code == 'network' ? 'network' : 'exchange_failed';
+        _lastAuthErrorCode = e.code == 'network'
+            ? 'network'
+            : 'exchange_failed';
         _lastAuthErrorDetail = e.message;
         _sessionToken = null;
         _user = null;
@@ -311,6 +321,35 @@ class AuthProvider extends ChangeNotifier {
   /// failure on a non-web platform) the error is stored as
   /// [lastAuthErrorCode] (`'network'`) and the method returns — the
   /// login screen then shows the error instead of navigating away.
+  bool _nativeLinkListenerStarted = false;
+  void _listenForNativeAuthLinks() {
+    if (kIsWeb || _nativeLinkListenerStarted) return;
+    _nativeLinkListenerStarted = true;
+    final appLinks = AppLinks();
+    appLinks.uriLinkStream.listen(_handleNativeAuthLink, onError: (_) {});
+    appLinks.getInitialLink().then((uri) {
+      if (uri != null) _handleNativeAuthLink(uri);
+    });
+  }
+
+  Future<void> _handleNativeAuthLink(Uri uri) async {
+    if (uri.scheme != 'tarotdesk' || uri.host != 'auth') return;
+    final prefs = await SharedPreferences.getInstance();
+    final pending = prefs.getString(_pendingNativeStateKey);
+    final token = uri.queryParameters['token'];
+    final state = uri.queryParameters['state'];
+    if (token == null || token.isEmpty || pending == null || state != pending) {
+      _lastAuthErrorCode = 'state_mismatch';
+      _lastAuthErrorDetail =
+          'Native sign-in link did not match the pending request.';
+      notifyListeners();
+      return;
+    }
+    await prefs.remove(_pendingNativeStateKey);
+    await prefs.setString(_sessionTokenKey, token);
+    await restoreSession();
+  }
+
   Future<void> startGoogleLogin() async {
     try {
       _lastAuthErrorCode = null;
@@ -318,6 +357,7 @@ class AuthProvider extends ChangeNotifier {
       final state = _generateState();
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_oauthStateKey, state);
+      if (!kIsWeb) await prefs.setString(_pendingNativeStateKey, state);
       final authorizeUrl = Uri.https(
         'accounts.google.com',
         '/o/oauth2/v2/auth',
@@ -330,9 +370,25 @@ class AuthProvider extends ChangeNotifier {
           'prompt': 'select_account',
         },
       );
-      redirectTo(authorizeUrl.toString());
+      if (kIsWeb) {
+        redirectTo(authorizeUrl.toString());
+      } else {
+        final launched = await launchUrl(
+          authorizeUrl,
+          mode: LaunchMode.externalApplication,
+        );
+        if (!launched) throw StateError('launch_failed');
+      }
     } catch (_) {
-      _lastAuthErrorCode = 'network';
+      _lastAuthErrorCode = e is UnsupportedError
+          ? 'unsupported'
+          : e.toString().contains('launch_failed')
+          ? 'launch_failed'
+          : (e.runtimeType.toString().contains('Socket') ||
+                e.runtimeType.toString().contains('Client') ||
+                e.runtimeType.toString().contains('Timeout'))
+          ? 'network'
+          : 'unknown';
       _lastAuthErrorDetail = null;
       notifyListeners();
     }
@@ -374,8 +430,7 @@ class AuthProvider extends ChangeNotifier {
   /// A fresh random OAuth `state` (16 random bytes as 32 hex chars),
   /// generated per login attempt.
   String _generateState() {
-    final bytes =
-        List<int>.generate(16, (_) => _secureRandom.nextInt(256));
+    final bytes = List<int>.generate(16, (_) => _secureRandom.nextInt(256));
     return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 

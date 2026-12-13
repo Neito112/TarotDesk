@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/responsive.dart';
 import '../../logic/auth_provider.dart';
 import '../../logic/settings_provider.dart';
@@ -70,8 +71,10 @@ class _LoginScreenState extends State<LoginScreen> {
         child: SingleChildScrollView(
           physics: const BouncingScrollPhysics(),
           child: ResponsiveCenter(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 24.0, vertical: 32.0),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 24.0,
+              vertical: 32.0,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -112,14 +115,14 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 16),
                 ],
                 SizedBox(
-                  height: 56,
+                  height: 50,
                   child: ElevatedButton.icon(
                     onPressed: _isRedirecting ? null : _startLogin,
-                    icon: const Icon(Icons.login, size: 22),
+                    icon: const Icon(Icons.login, size: 20),
                     label: Text(
                       settings.tr('auth.loginButton'),
                       style: const TextStyle(
-                        fontSize: 17,
+                        fontSize: 15.5,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -213,11 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
           borderColor: theme.glassBorderColor,
           child: Column(
             children: [
-              Icon(
-                Icons.error_outline,
-                color: Colors.red.shade300,
-                size: 32,
-              ),
+              Icon(Icons.error_outline, color: Colors.red.shade300, size: 32),
               const SizedBox(height: 12),
               Text(
                 _errorHeadline(errorCode ?? '', settings),
@@ -251,10 +250,7 @@ class _LoginScreenState extends State<LoginScreen> {
             icon: const Icon(Icons.refresh, size: 20),
             label: Text(
               settings.tr('auth.retry'),
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-              ),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: theme.primaryColor,

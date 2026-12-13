@@ -43,6 +43,11 @@ jobs:
             s = s.replace('<application', '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>\n    <application', 1)
           if 'android.permission.REQUEST_INSTALL_PACKAGES' not in s:
             s = s.replace('<application', '<uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>\n    <application', 1)
+          if 'android:scheme="tarotdesk"' not in s:
+              s = s.replace('</activity>', '<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="tarotdesk" android:host="auth"/></intent-filter></activity>', 1)
+          if 'android:scheme="https"' not in s:
+              q = '<intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>'
+              s = s.replace('</queries>', q + '</queries>', 1) if '</queries>' in s else s.replace('</manifest>', '<queries>' + q + '</queries></manifest>', 1)
           p.write_text(s)
           g = Path('android/app/build.gradle.kts')
           if g.exists():
