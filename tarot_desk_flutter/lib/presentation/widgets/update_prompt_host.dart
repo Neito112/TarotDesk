@@ -151,7 +151,7 @@ class _UpdatePromptHostState extends State<UpdatePromptHost>
   @override
   Widget build(BuildContext context) {
 if (!_showChecking) return widget.child;
-return Stack(children: [widget.child, Positioned(top: 0, left: 0, right: 0, child: IgnorePointer(child: SafeArea(child: Center(child: Container(margin: const EdgeInsets.only(top: 10), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), decoration: BoxDecoration(color: const Color(0xE61B2340), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x66F5C451))), child: const Row(mainAxisSize: MainAxisSize.min, children: [SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5C451))), SizedBox(width: 9), Text('Đang kiểm tra bản cập nhật…', style: TextStyle(color: Colors.white, fontSize: 13))]))))))]);
+return Stack(children: [widget.child, Positioned(top: 0, left: 0, right: 0, child: IgnorePointer(child: SafeArea(child: Center(child: Container(margin: const EdgeInsets.fromLTRB(16, 10, 16, 0), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8), decoration: BoxDecoration(color: const Color(0xE61B2340), borderRadius: BorderRadius.circular(999), border: Border.all(color: const Color(0x66F5C451))), child: const Row(mainAxisSize: MainAxisSize.min, children: [SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFFF5C451))), SizedBox(width: 9), Flexible(child: Text('Đang kiểm tra bản cập nhật…', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 13)))]))))))]);
 }
 
   Future<void> _showUpdateDialog(UpdateInfo info) async {
