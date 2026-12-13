@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:app_links/app_links.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,6 +57,7 @@ class AuthProvider extends ChangeNotifier {
 
   static const String _sessionTokenKey = 'tarotdesk_google_session_token';
   static const String _oauthStateKey = 'tarotdesk_oauth_state';
+  static const String _pendingNativeStateKey = 'pending_native_oauth_state';
 
   /// Google email of the admin / server owner.
   static const String adminEmail = 'orenji11299@gmail.com';
