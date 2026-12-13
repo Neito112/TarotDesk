@@ -1668,3 +1668,8 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Kiểm live để yên 0/30/60s + ảnh cận: đọc thành sương mờ loang khắp màn hình, vùng sáng đậm dịch chuyển rõ giữa các mốc, không vệt/sợi/dây, không mảng tĩnh; hai vòng chỉnh mật độ trước đó bị loại vì còn giống màn xám đều.
 - Workflow Flutter Web Deploy #441 (cd903dc) xanh (test + build web + deploy); build native dispatch run #26 từ main. Commits: 0af3ead, widget, 44fca92, 3e2f6ed, aa0ced7, cd903dc, AGENT_LOG §66.
 - Committed directly to main, no branch/PR.
+
+## §67 - Tối ưu tốc độ phản hồi + mượt, build APK test điện thoại (2026-12-13)
+- Baseline VM: trang 0,981s, shared-decks meta 1,642s, store 0,833s. Nguyên nhân gốc phía client: mỗi màn hình tạo TarotdeskApiService mới (mất keep-alive, lặp GET catalogue chậm nhất mỗi lần vào màn hình); precache 7 ảnh lớn trong build() mỗi rebuild; await SQLite chặn frame đầu; assets/images 51MB (22 PNG bàn/khăn/decor 42,1MB).
+- Sửa: TarotdeskApiService mặc định là singleton dùng chung (inject client cho test vẫn tách riêng); cache 45s + gộp request trùng cho GET /shared-decks, /shared-decks?meta=1, /store/books, khóa theo session token, xóa cache sau mọi non-GET thành công; precache chỉ logo + bàn mặc định, một lần sau frame đầu; SQLite warm-up không chặn runApp; Image.network bìa/trang mẫu có cacheWidth; 21 PNG lớn sang WebP q84 (42,1MB -> 2,6MB, assets/images 51MB -> 14MB), giữ nguyên donate_qr.png. Test mới tarotdesk_api_cache_test.dart.
+- Committed directly to main, no branch/PR.

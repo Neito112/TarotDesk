@@ -16,7 +16,7 @@ import 'data/datasources/tarotdesk_api_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Khởi tạo DB (bao gồm cả web init bên trong DatabaseHelper)
-  await DatabaseHelper.instance.database;
+  unawaited(DatabaseHelper.instance.database.then((_) {}, onError: (_) {})); // Warm up SQLite without blocking the first frame; every DB call site already awaits the same cached future.
   runApp(const TarotDeskApp());
 }
 
@@ -28,6 +28,7 @@ final TarotDeskRouterDelegate _routerDelegate =
 final TarotDeskRouteParser _routeParser = TarotDeskRouteParser();
 
 class TarotDeskApp extends StatelessWidget {
+  static bool _precached = false;
   const TarotDeskApp({Key? key}) : super(key: key);
 
   @override
@@ -100,7 +101,20 @@ class TarotDeskApp extends StatelessWidget {
             currentPath: () => _routerDelegate.currentPath,
             routeChanges: _routerDelegate,
             blockingRouteDepth: _routerDelegate.blockingRouteDepth,
-            child: Builder(builder:(context){for(final a in const ['assets/images/tarotdesk_logo_cutout.webp','assets/images/table_bare_wood.png','assets/images/m16.jpg','assets/images/s03.jpg','assets/images/neito-logo-n-transparent.png','assets/images/c09.jpg','assets/images/p02.jpg']){precacheImage(AssetImage(a),context);}return AppSmokeBackground(child: child ?? const SizedBox.shrink());}),
+            child: Builder(builder: (context) {
+            if (!_precached) {
+            _precached = true;
+            // Precache only first-screen art, once, after the first frame.
+            // This used to decode seven large images inside build(), on
+            // every rebuild, competing with startup rendering.
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!context.mounted) return;
+            for (final a in const ['assets/images/tarotdesk_logo_cutout.webp', 'assets/images/table_bare_wood.webp']) {
+            precacheImage(AssetImage(a), context);
+            }
+            });
+            }
+            return AppSmokeBackground(child: child ?? const SizedBox.shrink());}),
           );
         },
             title: 'TarotDesk - Không Gian Giải Nghĩa Bài Tarot',

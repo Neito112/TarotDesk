@@ -81,10 +81,28 @@ class TarotdeskUser {
 /// [TarotdeskApiException] — the app must never crash on a
 /// network/API failure.
 class TarotdeskApiService {
-  TarotdeskApiService({http.Client? client})
-    : _client = client ?? http.Client();
-
+  factory TarotdeskApiService({http.Client? client}) =>
+      client == null ? _shared : TarotdeskApiService._(client);
+  TarotdeskApiService._(this._client);
+  static final TarotdeskApiService _shared = TarotdeskApiService._(
+    http.Client(),
+  );
   final http.Client _client;
+  // One process-wide service: screens used to create a fresh service per
+  // load, throwing away keep-alive connections and repeating the slowest
+  // catalogue GETs (shared-decks meta, store books) on every navigation.
+  // Read-only endpoints below are cached briefly and concurrent identical
+  // GETs are collapsed into one request. Any successful non-GET clears
+  // the cache; keys include the session token so accounts never share.
+  static const _cacheableGetPaths = <String>{
+    '/shared-decks',
+    '/shared-decks?meta=1',
+    '/store/books',
+  };
+  static const _getCacheTtl = Duration(seconds: 45);
+  final _getCache = <String, _CachedApiResponse>{};
+  final _inFlightGets = <String, Future<dynamic>>{};
+  void clearCache() => _getCache.clear();
 
   /// Base URL of the TarotDesk Cloudflare Worker (the only backend).
   static const String baseUrl =
@@ -182,6 +200,44 @@ class TarotdeskApiService {
   /// Perform one Worker request and return the decoded JSON body.
   /// Throws [TarotdeskApiException] on any failure.
   Future<dynamic> _call(
+    String method,
+    String path, {
+    String? sessionToken,
+    Map<String, dynamic>? body,
+  }) {
+    if (method != 'GET' || !_cacheableGetPaths.contains(path)) {
+      return _callUncached(
+        method,
+        path,
+        sessionToken: sessionToken,
+        body: body,
+      ).then((value) {
+        if (method != 'GET') clearCache();
+        return value;
+      });
+    }
+    final key = '$path|${sessionToken ?? ''}';
+    final cached = _getCache[key];
+    if (cached != null &&
+        DateTime.now().difference(cached.fetchedAt) < _getCacheTtl) {
+      return Future.value(cached.value);
+    }
+    return _inFlightGets.putIfAbsent(key, () async {
+      try {
+        final value = await _callUncached(
+          method,
+          path,
+          sessionToken: sessionToken,
+        );
+        _getCache[key] = _CachedApiResponse(value, DateTime.now());
+        return value;
+      } finally {
+        _inFlightGets.remove(key);
+      }
+    });
+  }
+
+  Future<dynamic> _callUncached(
     String method,
     String path, {
     String? sessionToken,
@@ -959,4 +1015,10 @@ class WorkerTranslation {
 
   /// True when served from the Worker's D1 translation cache.
   final bool fromCache;
+}
+
+class _CachedApiResponse {
+  const _CachedApiResponse(this.value, this.fetchedAt);
+  final dynamic value;
+  final DateTime fetchedAt;
 }

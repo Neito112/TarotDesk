@@ -15,7 +15,7 @@ void main() {
         .readAsStringSync();
     // Ngan sach hieu nang khoi: 7 sprite, 300 buoc/120 giay (2.5/giay),
     // transform/opacity/rotation, raster cache, dung khi tab an.
-    expect(mainSource, contains('precacheImage')); for(final a in ['assets/images/tarotdesk_logo_cutout.webp','assets/images/table_bare_wood.png','assets/images/m16.jpg','assets/images/s03.jpg']){expect(File(a).existsSync(),isTrue);} expect(smoke, contains('kSmokeSpriteCount = 18'));
+    expect(mainSource, contains('precacheImage')); for(final a in ['assets/images/tarotdesk_logo_cutout.webp','assets/images/table_bare_wood.webp','assets/images/m16.jpg','assets/images/s03.jpg']){expect(File(a).existsSync(),isTrue);} expect(smoke, contains('kSmokeSpriteCount = 18'));
     expect(smoke, contains('kSmokePhaseSteps = 300'));
     expect(smoke, contains('kSmokeLoopSeconds = 120'));
     expect(smoke, contains('Transform.translate'));
@@ -24,7 +24,7 @@ void main() {
     expect(smoke, contains('RepaintBoundary'));
     expect(smoke, contains('AppLifecycleState.hidden'));
     expect(smoke, contains('Stack(children: [smoke, widget.child])'));
-    expect(smoke, contains('table_bare_wood.png'));
+    expect(smoke, contains('table_bare_wood.webp'));
     expect(smoke, contains('tarot_main_background.jpg')); expect(smoke, contains('_SmokeLayer')); expect(smoke, isNot(contains('_primary'))); expect(home, isNot(contains('DecorationImage'))); expect(File('lib/presentation/widgets/glass_panel.dart').readAsStringSync(), isNot(contains('BackdropFilter(')));
     // Cam fragment shader tung pixel va video decode trong khoi.
     expect(smoke, isNot(contains('FragmentProgram')));
@@ -54,7 +54,7 @@ void main() {
           reason: screen.path);
     }
     // Trang chu: nen go lo, logo co du phong, la dong goi khong den.
-    expect(home, isNot(contains('table_bare_wood.png')));
+    expect(home, isNot(contains('table_bare_wood.webp')));
     expect(home, isNot(contains('withOpacity(isDesktop ? 0.82')));
     expect(home, contains('errorBuilder'));
     expect(card, contains('assets/images/'));

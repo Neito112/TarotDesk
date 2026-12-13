@@ -286,7 +286,7 @@ class _AddDeckScreenState extends State<AddDeckScreen> {
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(10),
                           child: kIsWeb
-                              ? Image.network(_selectedImagePath!,
+                              ? Image.network(_selectedImagePath!, cacheWidth: 720,
                                   fit: BoxFit.contain)
                               : Image.file(File(_selectedImagePath!),
                                   fit: BoxFit.contain),
@@ -469,7 +469,7 @@ class _AddDeckScreenState extends State<AddDeckScreen> {
                       ),
                     )
                   : kIsWeb
-                      ? Image.network(card.imagePath, fit: BoxFit.contain)
+                      ? Image.network(card.imagePath, cacheWidth: 480, fit: BoxFit.contain)
                       : Image.file(File(card.imagePath), fit: BoxFit.contain),
               Positioned(
                 left: 0,

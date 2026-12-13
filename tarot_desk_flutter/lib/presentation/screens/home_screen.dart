@@ -81,7 +81,7 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 48,
               height: 48,
               child: Image.asset(
-                'assets/images/neito-logo-n-transparent.png', errorBuilder: (context, error, stackTrace) => const Center(child: Text('N', style: TextStyle(color: Color(0xFFE50914), fontSize: 36, fontWeight: FontWeight.w900))),
+                'assets/images/neito-logo-n-transparent.webp', errorBuilder: (context, error, stackTrace) => const Center(child: Text('N', style: TextStyle(color: Color(0xFFE50914), fontSize: 36, fontWeight: FontWeight.w900))),
                 width: 48,
                 height: 48,
                 fit: BoxFit.cover,

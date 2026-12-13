@@ -585,7 +585,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
     return Container(
       color: theme.colorScheme.surfaceContainerHighest,
       child: Image.network(
-        url,
+        url, cacheWidth: 900,
         fit: BoxFit.contain,
         errorBuilder: (_, __, ___) => Container(
           color: theme.colorScheme.surfaceContainerHighest,
@@ -619,7 +619,7 @@ class _BookStoreScreenState extends State<BookStoreScreen> {
                     borderRadius: BorderRadius.circular(8),
                     child: Image.network(
                       page[1],
-                      width: 118,
+                      width: 118, cacheWidth: 354,
                       fit: BoxFit.cover,
                       errorBuilder: (_, __, ___) => Container(
                         width: 118,
@@ -669,7 +669,7 @@ void _openPreview(
               child: InteractiveViewer(
                 minScale: 0.8,
                 maxScale: 4,
-                child: Image.network(url, fit: BoxFit.contain),
+                child: Image.network(url, cacheWidth: 900, fit: BoxFit.contain),
               ),
             ),
             const SizedBox(height: 12),

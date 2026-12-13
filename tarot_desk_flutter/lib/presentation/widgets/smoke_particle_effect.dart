@@ -21,7 +21,7 @@ class SmokeParticleEffect extends StatelessWidget { final Widget child; const Sm
     return Stack(fit: StackFit.expand, children: [const ColoredBox(color: Color(0xFF2A1A12)),
       Image.asset(
         isDesktop
-            ? 'assets/images/table_bare_wood.png'
+            ? 'assets/images/table_bare_wood.webp'
             : 'assets/images/tarot_main_background.jpg',
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) =>
