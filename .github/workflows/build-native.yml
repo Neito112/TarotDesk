@@ -69,7 +69,7 @@ jobs:
           from PIL import Image
           from pathlib import Path
           logo = Image.open('tarot_desk_flutter/assets/images/tarotdesk_logo_cutout.webp').convert('RGBA')
-          bbox = logo.getchannel('A').getbbox()
+          bbox = logo.getchannel('A').point(lambda a: 255 if a > 96 else 0).getbbox()
           if bbox: logo = logo.crop(bbox)
           bg = (11, 16, 38, 255)
           def fitted(size, frac, background):
@@ -83,7 +83,7 @@ jobs:
           for d, s in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
            fitted(s, 0.88, bg).save(res / f'mipmap-{d}' / 'ic_launcher.png')
           for d, s in [('mdpi', 108), ('hdpi', 162), ('xhdpi', 216), ('xxhdpi', 324), ('xxxhdpi', 432)]:
-           fitted(s, 0.78, (0, 0, 0, 0)).save(res / f'mipmap-{d}' / 'ic_launcher_foreground.png')
+           fitted(s, 1.0, (0, 0, 0, 0)).save(res / f'mipmap-{d}' / 'ic_launcher_foreground.png')
            Image.new('RGBA', (s, s), bg).save(res / f'mipmap-{d}' / 'ic_launcher_background.png')
           anydpi = res / 'mipmap-anydpi-v26'; anydpi.mkdir(parents=True, exist_ok=True)
           xml = '<?xml version="1.0" encoding="utf-8"?><adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@mipmap/ic_launcher_background"/><foreground android:drawable="@mipmap/ic_launcher_foreground"/></adaptive-icon>'
