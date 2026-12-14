@@ -244,7 +244,7 @@ class AuthProvider extends ChangeNotifier {
         _user = null;
         _state = AuthState.loggedOut;
         _isCompletingOAuthCallback = false;
-        _cleanCallbackUrl();
+        if (!returnedState.startsWith('native:')) _cleanCallbackUrl();
         notifyListeners();
         return true;
       }
@@ -286,7 +286,7 @@ class AuthProvider extends ChangeNotifier {
         _state = AuthState.loggedOut;
       }
       _isCompletingOAuthCallback = false;
-      _cleanCallbackUrl();
+      if (!returnedState.startsWith('native:')) _cleanCallbackUrl();
       notifyListeners();
       // LOGIN trigger: the Google OAuth callback exchanged
       // successfully — run the automatic two-way sync in the
@@ -303,7 +303,7 @@ class AuthProvider extends ChangeNotifier {
       _user = null;
       _state = AuthState.loggedOut;
       _isCompletingOAuthCallback = false;
-      _cleanCallbackUrl();
+      if (!returnedState.startsWith('native:')) _cleanCallbackUrl();
       notifyListeners();
       return true;
     }
@@ -340,7 +340,7 @@ class AuthProvider extends ChangeNotifier {
     final pending = prefs.getString(_pendingNativeStateKey);
     final token = uri.queryParameters['token'];
     final state = uri.queryParameters['state'];
-    if (token == null || token.isEmpty || pending == null || state != pending) {
+    if (token != null && token == _sessionToken && _state == AuthState.loggedIn) return; if (token == null || token.isEmpty || pending == null || state != pending) { if (_state == AuthState.loggedIn) return;
       _lastAuthErrorCode = 'state_mismatch';
       _lastAuthErrorDetail =
           'Native sign-in link did not match the pending request.';
@@ -358,8 +358,8 @@ class AuthProvider extends ChangeNotifier {
       _lastAuthErrorDetail = null;
       final state = _generateState();
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_oauthStateKey, state);
-      if (!kIsWeb) await prefs.setString(_pendingNativeStateKey, state);
+      final nativeState = 'native:$state'; await prefs.setString(_oauthStateKey, kIsWeb ? state : nativeState);
+      if (!kIsWeb) await prefs.setString(_pendingNativeStateKey, nativeState);
       final authorizeUrl = Uri.https(
         'accounts.google.com',
         '/o/oauth2/v2/auth',
@@ -368,7 +368,7 @@ class AuthProvider extends ChangeNotifier {
           'redirect_uri': redirectUri,
           'response_type': 'code',
           'scope': oauthScope,
-          'state': state,
+          'state': kIsWeb ? state : nativeState,
           'prompt': 'select_account',
         },
       );
