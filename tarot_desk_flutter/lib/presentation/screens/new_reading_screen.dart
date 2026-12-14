@@ -2316,7 +2316,7 @@ SizedBox(
                                                                       ),
                                                         backgroundColor: Colors.black.withOpacity(0.55),
                                                         side: BorderSide(color: theme.primaryColor.withOpacity(0.6)),
-                                                        onPressed: () => _reopenRoundToTray(index), onLongPress: () => _showRoundDialog(context, index),
+                                                        onPressed: () => _reopenRoundToTray(index),
                                                       ),
                                         );
                     },
