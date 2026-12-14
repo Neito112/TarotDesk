@@ -1688,3 +1688,11 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Gốc icon bé: workflow resize trực tiếp logo ngang 800x614 thành icon vuông (méo) và không ghi adaptive foreground/background, nên Android 8+ dùng foreground mặc định của scaffold Flutter với inset, logo hiển thị bé. Sửa: canvas vuông nền tối, logo giữ tỉ lệ 88% cho legacy, adaptive foreground 78% trong suốt + background tối + ic_launcher.xml/ic_launcher_round.xml ở mipmap-anydpi-v26, đủ 5 mật độ.
 - Lưu ý: bản cũ trên máy Tiến chứa chính lỗi gate nên không tự hiện update được; cần cài thủ công bản mới một lần qua link release, từ bản này trở đi update hiện ngay ở màn đăng nhập.
 - Committed directly to main, no branch/PR.
+
+## §72 - APK 50 đăng nhập không thành công, icon bé, back sai lớp, lượt cũ/flight khay (2026-12-14)
+- Gốc đăng nhập: native gửi state không tiền tố, web callback chỉ nhận diện native: nên state_mismatch, không exchange/handoff intent. Sửa nativeState=native:<random> cho pending/oauth/authorize, chống trùng deep link, không clean URL sau intent.
+- Icon: foreground adaptive 0.78->1.0, legacy 0.92->0.98, bbox alpha ngưỡng 96 cắt quầng mờ.
+- Back: BackLayers registry; thứ tự dialog/popup -> panel/stage -> trang con -> màn chính cho Android popRoute, web history, ESC, nút back UI.
+- Lượt xáo cũ: chạm chip mở lại bài về khay (lượt hiện tại được lưu thành lượt đóng). Flight: mobile gắn stage key, đích dự phòng container khay.
+- Kiểm live: back thu bài về khay, back đóng panel, chip lượt cũ mở lại về khay. CI web #549 xanh, native build #51 xanh, release android-v51.
+- Committed directly to main, no branch/PR.
