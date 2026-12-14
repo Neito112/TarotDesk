@@ -27,5 +27,5 @@ Future<T?> tarotPush<T>(BuildContext context, String path) {
 /// Pop trang hiện tại (như Navigator.pop).
 void tarotPop<T>(BuildContext context, [T? result]) {
   final delegate = Router.of(context).routerDelegate;
-  (delegate as TarotRouter).pop<T>(result);
+  (delegate as TarotRouter).pop<T>(result); } class BackLayers { BackLayers._(); static final List<bool Function()> _handlers = <bool Function()>[]; static void register(bool Function() handler) { if (!_handlers.contains(handler)) _handlers.add(handler); } static void unregister(bool Function() handler) { _handlers.remove(handler); } static bool closeTop() { for (final handler in List<bool Function()>.of(_handlers).reversed) { if (handler()) return true; } return false; }
 }
