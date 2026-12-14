@@ -6,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../../core/display_labels.dart';
-import '../../core/responsive.dart';
+import '../../core/responsive.dart'; import '../../core/tarot_router_api.dart';
 import '../../core/translation_service.dart';
 import '../../data/models/tarot_card.dart';
 import '../../data/models/tarot_reading.dart';
@@ -147,7 +147,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
   // hiện lại đúng lúc đáp xuống (cùng rect nên không thấy nhảy).
   // Chỉ chạy trên desktop (sân khấu + khay cùng trong body PC);
   // phone giữ trượt xuống + mờ dần như cũ.
-  final GlobalKey _flightLayerKey = GlobalKey();
+  final GlobalKey _flightLayerKey = GlobalKey(); final GlobalKey _trayContainerKey = GlobalKey();
   final GlobalKey _stageRowKey = GlobalKey(); // §70.1: đo rect hàng sân khấu (lá + panel) để chặn tap xấp bài đè lên nó.
   // Key sân khấu theo khóa lá (§63: _cardKey — không dùng id lá:
   // lá bộ chung không có id (null) nên mọi lá chung một key null,
@@ -205,7 +205,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
       if (pendingCard == null || pendingFrom == null) return;
       if (!_isSameCard(pendingCard, outgoing)) return; // Đã có flight mới hơn.
       final trayKey = _trayItemKeys[_cardKey(outgoing)];
-      final to = trayKey == null ? null : _rectInFlightLayer(trayKey);
+      var to = trayKey == null ? null : _rectInFlightLayer(trayKey); if (to == null) { final trayRect = _rectInFlightLayer(_trayContainerKey); if (trayRect != null) { final w = _isDesktop ? 128.0 : 80.0; to = Rect.fromLTWH(trayRect.left + 8, trayRect.top + 8, w, w * 8 / 5); } }
       if (to == null) {
         // Ô khay bị cuộn ra ngoài / không đo được → bỏ flight, lá hiện
         // lại trong khay như cũ (cần 1 setState để bỏ trạng thái ẩn).
@@ -238,7 +238,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     return rect.inflate(4).contains(globalPoint);
   }
   @override
-  void dispose() {
+  void initState() { super.initState(); BackLayers.register(_closeTopLayerForBack); } bool _closeTopLayerForBack() { if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false; if (_showSelectionPanel) { setState(() => _showSelectionPanel = false); return true; } if (_currentStageCard() != null) { _collectStageCard(); return true; } return false; } void _reopenRoundToTray(int roundIndex) { if (roundIndex < 0 || roundIndex >= _closedRounds.length) return; final provider = context.read<ReadingProvider>(); final currentCards = List<TarotCardModel>.of(provider.drawnCards); final currentReversed = List<bool>.of(provider.isReversedStates); final round = _closedRounds[roundIndex]; setState(() { _closedRounds.removeAt(roundIndex); if (currentCards.isNotEmpty) _closedRounds.add(ReadingRound(question: 'Lượt ${_closedRounds.length + 1}', date: DateTime.now(), cards: currentCards, isReversed: currentReversed)); _selectedCardIndex = -1; _showSelectionPanel = false; _collectingCard = null; _trayFlight = null; }); provider.startManualReading(provider.currentReadingTitle); for (var i = 0; i < round.cards.length; i++) { provider.addCardToReading(round.cards[i], isReversed: i < round.isReversed.length && round.isReversed[i]); } } void dispose() { BackLayers.unregister(_closeTopLayerForBack);
     _meaningScrollController.dispose();
     _musicController.close();
     _ytLinkController.dispose();
@@ -2316,7 +2316,7 @@ SizedBox(
                                                                       ),
                                                         backgroundColor: Colors.black.withOpacity(0.55),
                                                         side: BorderSide(color: theme.primaryColor.withOpacity(0.6)),
-                                                        onPressed: () => _showRoundDialog(context, index),
+                                                        onPressed: () => _reopenRoundToTray(index), onLongPress: () => _showRoundDialog(context, index),
                                                       ),
                                         );
                     },
