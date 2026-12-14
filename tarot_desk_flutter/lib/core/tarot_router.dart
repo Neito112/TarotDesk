@@ -158,7 +158,7 @@ class TarotDeskRouterDelegate extends RouterDelegate<String>
   /// Pop trang hiện tại (như Navigator.pop). Kết quả được trả về
   /// cho Future của push(). Không làm gì nếu chỉ còn màn gốc.
   @override
-  void pop<T>([T? result]) {
+  void pop<T>([T? result]) { if (!_observer.topIsPopup && BackLayers.closeTop()) return;
     final nav = navigatorKey.currentState;
     if (nav != null && nav.canPop()) {
       nav.pop<T>(result);
@@ -166,7 +166,7 @@ class TarotDeskRouterDelegate extends RouterDelegate<String>
   }
 
   @override
-  Future<void> setNewRoutePath(String configuration) async {
+  Future<void> setNewRoutePath(String configuration) async { if (configuration != currentPath && (_observer.topIsPopup || BackLayers.closeTop())) { if (_observer.topIsPopup) navigatorKey.currentState?.pop(); notifyListeners(); return; }
     // Trình duyệt Back/Forward hoặc deep link: dựng lại toàn bộ
     // stack từ URL (trang đích + các trang cha của nó). Các trang
     // bị bỏ khỏi stack coi như bị pop không kết quả (để bên gọi
@@ -202,7 +202,7 @@ class TarotDeskRouterDelegate extends RouterDelegate<String>
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent &&
             event.logicalKey == LogicalKeyboardKey.escape) {
-          if (_observer.topIsPopup) {
+          if (_observer.topIsPopup) { return KeyEventResult.ignored; } if (BackLayers.closeTop()) { return KeyEventResult.handled; } if (_observer.topIsPopup && _stack.isEmpty) {
             return KeyEventResult.ignored;
           }
           if (_stack.length > 1) {
@@ -217,7 +217,7 @@ class TarotDeskRouterDelegate extends RouterDelegate<String>
         pages: _stack
             .map(
               (entry) => MaterialPage<dynamic>(
-                key: ValueKey<String>(entry.path),
+                key: ValueKey<String>('${entry.path}#${identityHashCode(entry)}'),
                 name: entry.path,
                 child: _buildPageForPath(entry.path),
               ),
@@ -242,7 +242,7 @@ class TarotDeskRouterDelegate extends RouterDelegate<String>
   }
 
   @override
-  Future<bool> popRoute() {
+  Future<bool> popRoute() { if (_observer.topIsPopup || _stack.length > 1) { pop(); return Future<bool>.value(true); } if (BackLayers.closeTop()) return Future<bool>.value(true);
     // Nút Back hệ thống (Android): pop trang trên cùng nếu còn.
     if (_stack.length > 1) {
       pop();
