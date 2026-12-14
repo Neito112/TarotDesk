@@ -232,7 +232,7 @@ return Stack(children: [widget.child, Positioned(top: 0, left: 0, right: 0, chil
     final progress = ValueNotifier<UpdateDownloadProgress?>(null);
     var progressDialogOpen = true;
     final progressFuture = showDialog<void>(
-      context: context,
+      context: widget.navigatorKey?.currentContext ?? context,
       barrierDismissible: false,
       builder: (dialogContext) {
         return PopScope(
@@ -273,12 +273,12 @@ return Stack(children: [widget.child, Positioned(top: 0, left: 0, right: 0, chil
         onProgress: (value) => progress.value = value,
       );
       if (progressDialogOpen && mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
+        Navigator.of(widget.navigatorKey?.currentContext ?? context, rootNavigator: true).pop();
       }
       return true;
     } catch (error) {
       if (progressDialogOpen && mounted) {
-        Navigator.of(context, rootNavigator: true).pop();
+        Navigator.of(widget.navigatorKey?.currentContext ?? context, rootNavigator: true).pop();
       }
       if (mounted) await _showDownloadError(info, error);
       return false;
@@ -304,7 +304,7 @@ return Stack(children: [widget.child, Positioned(top: 0, left: 0, right: 0, chil
 
   Future<void> _showDownloadError(UpdateInfo info, Object error) async {
     await showDialog<void>(
-      context: context,
+      context: widget.navigatorKey?.currentContext ?? context,
       builder: (dialogContext) {
         return AlertDialog(
           insetPadding:
