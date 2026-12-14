@@ -213,7 +213,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
         return;
       }
       setState(() {
-        _trayFlight = _TrayFlight(card: outgoing, from: pendingFrom, to: to);
+        _trayFlight = _TrayFlight(card: outgoing, from: pendingFrom, to: to!);
       });
     });
   }
