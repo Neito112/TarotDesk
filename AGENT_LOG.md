@@ -1696,3 +1696,10 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Lượt xáo cũ: chạm chip mở lại bài về khay (lượt hiện tại được lưu thành lượt đóng). Flight: mobile gắn stage key, đích dự phòng container khay.
 - Kiểm live: back thu bài về khay, back đóng panel, chip lượt cũ mở lại về khay. CI web #549 xanh, native build #51 xanh, release android-v51.
 - Committed directly to main, no branch/PR.
+
+## §73 - Kiểm nợ live + ẩn nút tải trên native, chuẩn bị build 53 (2026-12-15)
+- Tiến báo build 52 đăng nhập OK, thấy dòng dò phiên bản mới; Android đã cài vẫn hiện nút download thừa.
+- Kiểm live web: Back đóng khay chọn lá (vẫn ở lượt trải), Back thu lá chi tiết xuống khay, Back khi hết lớp phủ mới về trang chủ; Xáo lại tạo chip Lượt 1, chạm chip mở lại The Fool về khay; logo/icon header hiện rõ. Chưa kiểm trên điện thoại thật: back hệ thống Android, flight lá giữa màn hình xuống khay trên máy thật, icon launcher.
+- Sửa gốc nền tảng: thêm lib/core/app_platform.dart làm nơi duy nhất quyết định web/native; chỉ web hiện menu tải Android/Windows, native Android/Windows ẩn menu tải và cập nhật trong app. home_screen gate menu tải theo shouldShowAppDownloadMenu; update_service dùng cùng quy tắc. Rà Icons.download: chỉ menu tải app ở home và tải file đính kèm admin (giữ nguyên).
+- Gate: test/app_platform_test.dart phủ web Android/Windows hiện menu, native Android/Windows/macOS ẩn menu, cập nhật trong app chỉ native Android/Windows; workflow native chạy flutter test trước build.
+- Committed directly to main, no branch/PR.
