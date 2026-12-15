@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import 'app_platform.dart';
 import 'update_installer_stub.dart'
     if (dart.library.io) 'update_installer_io.dart' as update_installer;
 
@@ -142,13 +143,17 @@ UpdateInfo? parseUpdateManifest(String body) {
 /// đều trả về null để không bao giờ làm gián đoạn việc dùng app.
 /// Web không tự cập nhật; chỉ Android/Windows native mới tải và cài trong app.
 bool get supportsInAppUpdate =>
-    !kIsWeb && update_installer.isNativeUpdateSupported;
+    supportsInAppUpdatePlatformFor(
+        isWeb: kIsWeb,
+        platform: defaultTargetPlatform,
+      ) &&
+      update_installer.isNativeUpdateSupported;
 
 bool get isAndroidUpdatePlatform =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+    currentAppRuntimePlatform == AppRuntimePlatform.android;
 
 bool get isWindowsUpdatePlatform =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+    currentAppRuntimePlatform == AppRuntimePlatform.windows;
 
 bool sha256Matches(List<int> bytes, String expectedSha256) =>
     sha256.convert(bytes).toString() == expectedSha256.trim().toLowerCase();
