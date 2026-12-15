@@ -7,7 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/tarot_symbols.dart';
-import '../../core/guide_dialog.dart';
+import '../../core/app_platform.dart';
+ import '../../core/guide_dialog.dart';
 import '../../core/guide_view.dart';
 import '../../core/responsive.dart';
 import '../../core/tarot_router_api.dart';
@@ -833,8 +834,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        _buildDownloadMenu(
+        const SizedBox(width: 4),          if (shouldShowAppDownloadMenu) _buildDownloadMenu(
           theme.primaryColor,
           theme.backgroundColor,
           theme.textColor,
