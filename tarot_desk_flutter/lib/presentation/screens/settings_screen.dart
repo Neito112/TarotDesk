@@ -626,7 +626,7 @@ class SettingsScreen extends StatelessWidget {
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(vertical: 16),
-          child: ResponsiveCenter(
+          child: ResponsiveCenter(maxWidth: 840,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

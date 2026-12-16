@@ -56,11 +56,11 @@ class Responsive {
 
 class ResponsiveCenter extends StatelessWidget {
   final Widget child;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry padding; final double? maxWidth;
   const ResponsiveCenter({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.padding = const EdgeInsets.symmetric(horizontal: 16), this.maxWidth,
   });
 
   @override
@@ -69,7 +69,7 @@ class ResponsiveCenter extends StatelessWidget {
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
         constraints: BoxConstraints(
-          maxWidth: Responsive.maxContentWidth(context),
+          maxWidth: maxWidth ?? Responsive.maxContentWidth(context),
         ),
         child: Padding(padding: padding, child: child),
       ),
