@@ -979,7 +979,7 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
                                       // Ảnh lá hiện trọn (contain) — ảnh gốc 7:12, cover cắt mất tên lá.
                                       child: TarotCardImage(
                                         card: card,
-                                        fit: BoxFit.contain,
+                                        fit: BoxFit.cover,
                                       ),
                                     ),
                                     Container(
@@ -1417,7 +1417,7 @@ class _SharedDeckCard extends StatelessWidget {
                           ? SizedBox.expand(
                               child: TarotCardImage(
                                 card: firstCard,
-                                fit: BoxFit.contain,
+                                fit: BoxFit.cover,
                               ),
                             )
                           : Icon(
