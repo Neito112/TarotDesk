@@ -34,7 +34,7 @@ import '../widgets/glass_panel.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({Key? key}) : super(key: key);
 
-  static const double _sectionGap = 16;
+  static const double _sectionGap = 12; // thẻ cài đặt gọn hơn, bớt dài
 
   Widget _sectionTitle(AppThemeData theme, String title) {
     return Text(
@@ -124,7 +124,7 @@ class SettingsScreen extends StatelessWidget {
   /// bằng chính ngôn ngữ đó, ngôn ngữ đang chọn được tô nổi.
   Widget _languageSection(
       BuildContext context, SettingsProvider settings, AppThemeData theme) {
-    return GlassPanel(
+    return GlassPanel(padding: const EdgeInsets.all(12),
       backgroundColor: theme.cardBackgroundColor,
       borderColor: theme.glassBorderColor,
       child: Column(
@@ -332,7 +332,7 @@ class SettingsScreen extends StatelessWidget {
         ? settings.tr('settings.guestAccount')
         : (user.name.isNotEmpty ? user.name : user.email);
     final email = isGuest ? null : user.email;
-    return GlassPanel(
+    return GlassPanel(padding: const EdgeInsets.all(12),
       backgroundColor: theme.cardBackgroundColor,
       borderColor: theme.glassBorderColor,
       child: Column(
@@ -389,7 +389,7 @@ class SettingsScreen extends StatelessWidget {
   /// gọn, quét nhanh, cùng ngôn ngữ chip với phần bàn/khăn/decor.
   Widget _themeSection(BuildContext context, SettingsProvider settings,
       AppThemeData theme) {
-    return GlassPanel(
+    return GlassPanel(padding: const EdgeInsets.all(12),
       backgroundColor: theme.cardBackgroundColor,
       borderColor: theme.glassBorderColor,
       child: Column(
@@ -431,7 +431,7 @@ class SettingsScreen extends StatelessWidget {
 
   Widget _effectsSection(
       SettingsProvider settings, AppThemeData theme) {
-    return GlassPanel(
+    return GlassPanel(padding: const EdgeInsets.all(12),
       backgroundColor: theme.cardBackgroundColor,
       borderColor: theme.glassBorderColor,
       child: Column(
@@ -470,7 +470,7 @@ class SettingsScreen extends StatelessWidget {
   /// hiện lại pop-up sau khi đã tick "Không hiện nữa" trong dialog
   /// (xem showGuideDialog trong lib/core/guide_dialog.dart).
   Widget _guideSection(SettingsProvider settings, AppThemeData theme) {
-    return GlassPanel(
+    return GlassPanel(padding: const EdgeInsets.all(12),
       backgroundColor: theme.cardBackgroundColor,
       borderColor: theme.glassBorderColor,
       child: Column(
@@ -496,7 +496,7 @@ class SettingsScreen extends StatelessWidget {
   /// dẫn) nên vào từ đây.
   Widget _aboutSection(
       BuildContext context, SettingsProvider settings, AppThemeData theme) {
-    return GlassPanel(
+    return GlassPanel(padding: const EdgeInsets.all(12),
       backgroundColor: theme.cardBackgroundColor,
       borderColor: theme.glassBorderColor,
       child: ListTile(
@@ -577,7 +577,7 @@ class SettingsScreen extends StatelessWidget {
       ],
     );
 
-    return GlassPanel(
+    return GlassPanel(padding: const EdgeInsets.all(12),
       backgroundColor: theme.cardBackgroundColor,
       borderColor: theme.glassBorderColor,
       child: Column(

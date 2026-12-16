@@ -35,7 +35,7 @@ enum AppLanguage {
 }
 
 class AppStrings {
-  static const Map<String, Map<AppLanguage, String>> values = {
+  static const Map<String, Map<AppLanguage, String>> values = { 'history.startReading': {AppLanguage.vi: 'Trải bài mới', AppLanguage.en: 'New reading', AppLanguage.zh: '新的占卜', AppLanguage.ko: '새 리딩', AppLanguage.ja: '新しいリーディング'},
     'about.bankBranch': {
       AppLanguage.vi: "BIDV - CN Hà Nội",
       AppLanguage.en: "BIDV - Hanoi Branch",

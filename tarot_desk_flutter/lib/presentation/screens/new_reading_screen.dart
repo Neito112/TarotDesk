@@ -341,12 +341,12 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
   /// Không làm gì nếu sân khấu đang trống.
   /// §70 mục 5: thu lá = bay chậm về khay (800ms, _beginTrayFlight),
   /// không còn biến mất tức thì như trước.
-  void _collectStageCard() {
+  void _collectStageCard({bool fromClose = false}) {
     // §70.1a: tap rơi lên nút × thì KHÔNG thu lá — để × tự xử lý
     // (tránh × xóa + lá thu cùng chạy khi cả 2 detector cùng trúng).
     final down = _cardTapDownPosition;
     _cardTapDownPosition = null;
-    if (down != null && _isPointOnStageX(down)) return;
+    if (!fromClose && down != null && _isPointOnStageX(down)) return; // X đóng chi tiết (fromClose) thì thu lá về khay, không xóa lá
     final outgoing = _currentStageCard();
     if (outgoing == null) return;
     if (_collectingCard != null) return; // Đang thu dở (mobile) thì bỏ qua.
@@ -1042,7 +1042,7 @@ Positioned(
   right: -10,
   child: GestureDetector(
     key: _stageXKeyFor(activeCard),
-    onTap: () => _deleteStageCard(activeCard),
+    onTap: () => _collectStageCard(fromClose: true), onLongPress: () => _deleteStageCard(activeCard),
       child: Container(
         width: 32,
         height: 32,
@@ -1626,7 +1626,7 @@ Positioned(
   right: -10,
   child: GestureDetector(
     key: _stageXKeyFor(activeCard),
-    onTap: () => _deleteStageCard(activeCard),
+    onTap: () => _collectStageCard(fromClose: true), onLongPress: () => _deleteStageCard(activeCard),
     child: Container(
         width: 32,
         height: 32,

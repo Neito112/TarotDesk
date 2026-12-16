@@ -196,13 +196,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
         child: SafeArea(
           child: ResponsiveCenter(
             child: readings.isEmpty
-                ? Center(
-                    child: Text(
-                      settings.tr('history.empty'),
-                      style:
-                          TextStyle(color: theme.secondaryTextColor),
-                    ),
-                  )
+                ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.history_toggle_off, size: 48), const SizedBox(height: 12), Text(settings.tr('history.empty'), style: TextStyle(color: theme.secondaryTextColor)), const SizedBox(height: 16), FilledButton.icon(onPressed: () => tarotPush(context, '/reading/new'), icon: const Icon(Icons.auto_awesome), label: Text(settings.tr('history.startReading')))]))
                 : GridView.builder(
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(

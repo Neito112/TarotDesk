@@ -1703,3 +1703,12 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Sửa gốc nền tảng: thêm lib/core/app_platform.dart làm nơi duy nhất quyết định web/native; chỉ web hiện menu tải Android/Windows, native Android/Windows ẩn menu tải và cập nhật trong app. home_screen gate menu tải theo shouldShowAppDownloadMenu; update_service dùng cùng quy tắc. Rà Icons.download: chỉ menu tải app ở home và tải file đính kèm admin (giữ nguyên).
 - Gate: test/app_platform_test.dart phủ web Android/Windows hiện menu, native Android/Windows/macOS ẩn menu, cập nhật trong app chỉ native Android/Windows; workflow native chạy flutter test trước build.
 - Committed directly to main, no branch/PR.
+
+## §74 - Sửa lỗi nghiêm trọng đã rà: admin/i18n, X chi tiết, bìa thư viện, lịch sử trống, cài đặt dài (2026-12-16)
+- Admin: bổ sung đủ khóa store.* còn thiếu (addBook/editBook/stock/visible/hidden/orders/noOrders/orderCode/price/coverUrl/previewUrl/description/save) vi/en/zh; StoreStrings không còn trả khóa i18n khi thiếu bản dịch. Cổng quyền: _loadAll và _sessionToken chặn ngay khi không phải admin, không gọi API quản trị trước khi qua cổng.
+- X chi tiết lá: X trên lá đang xem chỉ đóng chi tiết/thu lá về khay (_collectStageCard(fromClose: true)), không xóa lá; giữ lâu (long-press) mới bỏ lá. Đảo quyết định §70 mục 3 theo rà lỗi mới nhất.
+- Bìa thư viện đen trống: TarotCardImage fallback Major Arcana theo tên (Anh/Việt) về assets m00-m21; placeholder lỗi ảnh là gradient tím + icon + tên lá, không còn ô đen trống.
+- Lịch sử trống: thêm icon + nút Trải bài mới (history.startReading, đủ 5 ngôn ngữ) dẫn /reading/new.
+- Cài đặt thẻ dài: maxWidth 1080->840, _sectionGap 16->12, padding thẻ GlassPanel 16->12. Không áp mẫu lưới 2 cột lên trang chủ (chưa duyệt); đã hủy 4 thay đổi cũ lạc hậu 134 commit trong github.dev trước khi đồng bộ.
+- Gate: thêm test nguồn trong widget_test cho cả 5 lỗi. Chờ CI web/native xanh + kiểm live sau build.
+- Committed directly to main, no branch/PR.

@@ -684,10 +684,10 @@ void _openPreview(
 class StoreStrings {
   static String of(SettingsProvider settings, String key) {
     final lang = settings.language;
-    return _all[key]?[lang] ?? _all[key]?['vi'] ?? key;
+    return _all[key]?[lang] ?? _all[key]?['vi'] ?? _all[key]?['en'] ?? '—'; // không bao giờ lộ khóa i18n ra giao diện
   }
 
-  static const _all = <String, Map<String, String>>{
+  static const _all = <String, Map<String, String>>{ 'store.addBook': {'vi': 'Thêm sách', 'en': 'Add book', 'zh': '新增書籍'}, 'store.editBook': {'vi': 'Sửa sách', 'en': 'Edit book', 'zh': '編輯書籍'}, 'store.stock': {'vi': 'Tồn kho', 'en': 'Stock', 'zh': '庫存'}, 'store.visible': {'vi': 'Đang hiển thị', 'en': 'Visible', 'zh': '顯示中'}, 'store.hidden': {'vi': 'Đang ẩn', 'en': 'Hidden', 'zh': '已隱藏'}, 'store.orders': {'vi': 'Đơn đặt sách', 'en': 'Book orders', 'zh': '書籍訂單'}, 'store.noOrders': {'vi': 'Chưa có đơn nào.', 'en': 'No orders yet.', 'zh': '尚無訂單。'}, 'store.orderCode': {'vi': 'Mã đơn', 'en': 'Order code', 'zh': '訂單編號'}, 'store.price': {'vi': 'Giá (VNĐ)', 'en': 'Price (VND)', 'zh': '價格 (VND)'}, 'store.coverUrl': {'vi': 'Ảnh bìa (URL)', 'en': 'Cover image (URL)', 'zh': '封面圖片 (URL)'}, 'store.previewUrl': {'vi': 'Đọc thử (URL)', 'en': 'Preview (URL)', 'zh': '試讀 (URL)'}, 'store.description': {'vi': 'Mô tả', 'en': 'Description', 'zh': '描述'}, 'store.save': {'vi': 'Lưu sách', 'en': 'Save book', 'zh': '儲存書籍'},
     'store.title': {'vi': 'Cửa hàng sách', 'en': 'Book store', 'zh': '书店'}, 'store.headline': {
       'vi': 'Cửa hàng sách',
       'en': 'Book store',

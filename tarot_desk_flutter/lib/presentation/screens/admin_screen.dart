@@ -88,13 +88,13 @@ class _AdminScreenState extends State<AdminScreen> {
 
   String _sessionToken() {
     final token = context.read<AuthProvider>().sessionToken;
-    if (token == null || token.isEmpty) {
+    if (!context.read<AuthProvider>().isAdmin || token == null || token.isEmpty) {
       throw TarotdeskApiException('unauthorized', 'Not logged in');
     }
     return token;
   }
 
-  void _loadAll() {
+  void _loadAll() { if (!context.read<AuthProvider>().isAdmin) return; // cổng quyền: không phải admin thì không gọi API quản trị
     setState(() {
       // A null session token (guest) never reaches this screen as an
       // admin, but the calls below throw a readable unauthorized
@@ -1716,7 +1716,7 @@ class _StoreBookDialogState extends State<_StoreBookDialog> {
     setState(() => _saving = true);
     try {
       final token = context.read<AuthProvider>().sessionToken;
-      if (token == null || token.isEmpty) {
+      if (!context.read<AuthProvider>().isAdmin || token == null || token.isEmpty) {
         throw const TarotdeskApiException('unauthorized', 'Not logged in');
       }
       final id = widget.book == null
