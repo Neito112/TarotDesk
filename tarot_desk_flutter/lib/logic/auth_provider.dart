@@ -7,6 +7,7 @@ import 'package:app_links/app_links.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/loopback_auth.dart';
 import '../core/web_redirect.dart';
 import '../data/datasources/tarotdesk_api_service.dart';
 
@@ -270,7 +271,17 @@ class AuthProvider extends ChangeNotifier {
         _lastAuthErrorCode = null;
         _lastAuthErrorDetail = null;
         _state = AuthState.loggedIn;
-        if (returnedState.startsWith('native:')) {
+        if (returnedState.startsWith('native-win:')) {
+          // Desktop handoff: send the browser to the loopback
+          // receiver inside the running desktop app so the
+          // session lands in the app, not only on the web.
+          final port = int.tryParse(returnedState.split(':')[1]);
+          if (port != null && port > 0 && port < 65536) {
+            redirectTo(
+              'http://127.0.0.1:$port/auth?token=${Uri.encodeQueryComponent(token)}&state=${Uri.encodeQueryComponent(returnedState)}',
+            );
+          }
+        } else if (returnedState.startsWith('native:')) {
           redirectTo(
             'intent://auth?token=${Uri.encodeQueryComponent(token)}&state=${Uri.encodeQueryComponent(returnedState)}#Intent;scheme=tarotdesk;package=com.neito.tarot_desk_flutter;end',
           );
@@ -352,13 +363,54 @@ class AuthProvider extends ChangeNotifier {
     await restoreSession();
   }
 
+  /// Wait for the browser to hand the session back to the desktop
+  /// loopback receiver, verify the pending state, then sign in
+  /// inside the desktop app. Times out after five minutes.
+  Future<void> _awaitLoopbackLogin(
+    LoopbackAuthServer loopback,
+    String expectedState,
+  ) async {
+    try {
+      final handoff = await loopback.result.timeout(
+        const Duration(minutes: 5),
+        onTimeout: () => null,
+      );
+      if (handoff == null) return;
+      final prefs = await SharedPreferences.getInstance();
+      final pending = prefs.getString(_pendingNativeStateKey);
+      if (pending != expectedState || handoff['state'] != expectedState) {
+        if (_state == AuthState.loggedIn) return;
+        _lastAuthErrorCode = 'state_mismatch';
+        _lastAuthErrorDetail =
+            'Desktop sign-in handoff did not match the pending request.';
+        notifyListeners();
+        return;
+      }
+      await prefs.remove(_pendingNativeStateKey);
+      await prefs.setString(_sessionTokenKey, handoff['token']!);
+      await restoreSession();
+    } finally {
+      await loopback.close();
+    }
+  }
+
   Future<void> startGoogleLogin() async {
     try {
       _lastAuthErrorCode = null;
       _lastAuthErrorDetail = null;
       final state = _generateState();
       final prefs = await SharedPreferences.getInstance();
-      final nativeState = 'native:$state'; await prefs.setString(_oauthStateKey, kIsWeb ? state : nativeState);
+      final isDesktop =
+          !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+      LoopbackAuthServer? loopback;
+      var nativeState = 'native:$state';
+      if (isDesktop) {
+        loopback = await startLoopbackAuthServer();
+        if (loopback == null) throw StateError('launch_failed');
+        nativeState = 'native-win:${loopback.port}:$state';
+        unawaited(_awaitLoopbackLogin(loopback, nativeState));
+      }
+      await prefs.setString(_oauthStateKey, kIsWeb ? state : nativeState);
       if (!kIsWeb) await prefs.setString(_pendingNativeStateKey, nativeState);
       final authorizeUrl = Uri.https(
         'accounts.google.com',
@@ -381,7 +433,7 @@ class AuthProvider extends ChangeNotifier {
         );
         if (!launched) throw StateError('launch_failed');
       }
-    } catch (_) {
+    } catch (e) {
       _lastAuthErrorCode = e is UnsupportedError
           ? 'unsupported'
           : e.toString().contains('launch_failed')

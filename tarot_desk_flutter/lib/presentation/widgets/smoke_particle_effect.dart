@@ -17,16 +17,21 @@ class SmokeParticleEffect extends StatelessWidget { final Widget child; const Sm
   const AppSmokeBackground({Key? key, required this.child}) : super(key: key);
   @override
   Widget build(BuildContext context) {
-    final isDesktop = MediaQuery.of(context).size.width >= 900;
+    final width = MediaQuery.of(context).size.width;
+    final isDesktop = width >= 900;
+    // Perf: static table art decoded at display size (not full
+    // 1920px on every desktop) and isolated in its own repaint
+    // boundary so hover/scroll repaints never redraw the table.
     return Stack(fit: StackFit.expand, children: [const ColoredBox(color: Color(0xFF2A1A12)),
-      Image.asset(
+      RepaintBoundary(child: Image.asset(
         isDesktop
             ? 'assets/images/table_bare_wood.webp'
             : 'assets/images/tarot_main_background.jpg',
         fit: BoxFit.cover,
+        cacheWidth: isDesktop ? 1600 : 900,
         errorBuilder: (context, error, stackTrace) =>
             Container(color: const Color(0xFF2A1D16)),
-      ),
+      )),
       Container(
         decoration: const BoxDecoration(
           gradient: LinearGradient(
