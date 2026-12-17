@@ -1615,6 +1615,11 @@ Positioned(
                 },
                 child: RepaintBoundary(
                   child: SizedBox(
+                    // Key sân khấu phone/tablet: thiếu key này thì
+                    // _beginTrayFlight không đo được điểm đi trên
+                    // điện thoại và hủy flight (lá biến mất tại chỗ).
+                    key: _stageCardKeys.putIfAbsent(
+                        _cardKey(activeCard), () => GlobalKey()),
                     width: cardWidth,
                     height: cardHeight,
                     child: _cardFrame(activeCard, theme, cardWidth),
@@ -2189,6 +2194,9 @@ SizedBox(
     }
 
     return Container(
+      // Key khay: điểm đến dự phòng khi ô lá bị cuộn ra ngoài
+      // ListView (chưa build) — thiếu key thì flight bị hủy.
+      key: _trayContainerKey,
       height: trayHeight,
       padding: const EdgeInsets.symmetric(vertical: 4),
       decoration: BoxDecoration(
