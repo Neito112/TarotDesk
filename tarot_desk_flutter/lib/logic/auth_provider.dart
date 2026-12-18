@@ -60,6 +60,18 @@ class AuthProvider extends ChangeNotifier {
   static const String _oauthStateKey = 'tarotdesk_oauth_state';
   static const String _pendingNativeStateKey = 'pending_native_oauth_state';
 
+  /// True when [state] belongs to a native handoff login: Android
+  /// (`native:<random>`, token returns via intent) or Windows desktop
+  /// (`native-win:<port>:<random>`, token returns via loopback).
+  /// The pending state lives in the native app, NOT in the browser
+  /// that receives the Google callback, so the web callback must not
+  /// compare it against browser-saved state. Build 58 only exempted
+  /// `native:` here, so every desktop login died as state_mismatch
+  /// on the web page and never reached the loopback receiver.
+  static bool isNativeHandoffState(String? state) =>
+      state != null &&
+      (state.startsWith('native:') || state.startsWith('native-win:'));
+
   /// Google email of the admin / server owner.
   static const String adminEmail = 'orenji11299@gmail.com';
 
@@ -236,7 +248,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       final savedState = prefs.getString(_oauthStateKey);
-      if (!returnedState.startsWith('native:') &&
+      if (!isNativeHandoffState(returnedState) &&
           (savedState == null || savedState != returnedState)) {
         await prefs.remove(_oauthStateKey);
         _lastAuthErrorCode = 'state_mismatch';
@@ -245,7 +257,7 @@ class AuthProvider extends ChangeNotifier {
         _user = null;
         _state = AuthState.loggedOut;
         _isCompletingOAuthCallback = false;
-        if (!returnedState.startsWith('native:')) _cleanCallbackUrl();
+        if (!isNativeHandoffState(returnedState)) _cleanCallbackUrl();
         notifyListeners();
         return true;
       }
@@ -297,7 +309,7 @@ class AuthProvider extends ChangeNotifier {
         _state = AuthState.loggedOut;
       }
       _isCompletingOAuthCallback = false;
-      if (!returnedState.startsWith('native:')) _cleanCallbackUrl();
+      if (!isNativeHandoffState(returnedState)) _cleanCallbackUrl();
       notifyListeners();
       // LOGIN trigger: the Google OAuth callback exchanged
       // successfully — run the automatic two-way sync in the
@@ -314,7 +326,7 @@ class AuthProvider extends ChangeNotifier {
       _user = null;
       _state = AuthState.loggedOut;
       _isCompletingOAuthCallback = false;
-      if (!returnedState.startsWith('native:')) _cleanCallbackUrl();
+      if (!isNativeHandoffState(returnedState)) _cleanCallbackUrl();
       notifyListeners();
       return true;
     }

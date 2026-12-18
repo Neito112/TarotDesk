@@ -34,16 +34,36 @@ SetupIconFile=..\..\tarot_desk_flutter\windows\runner\resources\app_icon.ico
 #endif
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: checkedonce
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; Remove stale shortcuts so Windows cannot keep showing the cached
+; pre-build-58 squeezed icon after an in-place update.
+Type: files; Name: "{autodesktop}\TarotDesk.lnk"
+Type: files; Name: "{autoprograms}\TarotDesk.lnk"
+
 [Icons]
-Name: "{autoprograms}\TarotDesk"; Filename: "{app}\tarot_desk_flutter.exe"
-Name: "{autodesktop}\TarotDesk"; Filename: "{app}\tarot_desk_flutter.exe"; Tasks: desktopicon
+Name: "{autoprograms}\TarotDesk"; Filename: "{app}\tarot_desk_flutter.exe"; IconFilename: "{app}\tarot_desk_flutter.exe"; IconIndex: 0
+Name: "{autodesktop}\TarotDesk"; Filename: "{app}\tarot_desk_flutter.exe"; IconFilename: "{app}\tarot_desk_flutter.exe"; IconIndex: 0; Tasks: desktopicon
 
 [Run]
 ; Khong dung skipifsilent: cap nhat tu dong trong app chay installer
 ; /VERYSILENT va can mo lai TarotDesk sau khi thay file xong.
 Filename: "{app}\tarot_desk_flutter.exe"; Description: "{cm:LaunchProgram,TarotDesk}"; Flags: nowait postinstall
+
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  ResultCode: Integer;
+begin
+  if CurStep = ssPostInstall then
+  begin
+    { Refresh the Windows icon cache so an updated exe icon replaces
+      the cached old icon on existing shortcuts immediately. }
+    Exec(ExpandConstant('{sys}\ie4uinit.exe'), '-show', '', SW_HIDE,
+      ewNoWait, ResultCode);
+  end;
+end;
