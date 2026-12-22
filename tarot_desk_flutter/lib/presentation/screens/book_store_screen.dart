@@ -839,7 +839,10 @@ num storeNumber(Map<String, dynamic> b, List<String> keys) {
 }
 
 bool storeVisible(Map<String, dynamic> b) {
-  final v = b['visible'] ?? b['is_visible'] ?? b['published'];
+  // Cột thật trong D1 là `active` (0/1); admin GET trả `active` chứ
+  // không có `visible`. Thiếu `active` ở đây thì sách đã ẩn vẫn bị
+  // coi là đang hiện, nút bấm chỉ gửi lệnh ẩn mãi, không hiện lại được.
+  final v = b['visible'] ?? b['is_visible'] ?? b['published'] ?? b['active'];
   if (v == null) return true;
   if (v is bool) return v;
   final t = '$v'.toLowerCase();

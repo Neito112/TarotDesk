@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tarot_desk_flutter/main.dart';
+import 'package:tarot_desk_flutter/presentation/screens/book_store_screen.dart';
 
 void main() {
   test('gate khoi sprite nhe, nen go sau giao dien toan app', () {
@@ -77,5 +78,17 @@ void main() {
     await tester.pumpWidget(const TarotDeskApp());
     await tester.pump(const Duration(milliseconds: 800));
     expect(find.byType(MaterialApp), findsOneWidget);
+  });
+
+  test('storeVisible doc cot active cua D1: an roi hien lai duoc', () {
+    // Admin GET tra active 0/1, khong co visible.
+    expect(storeVisible({'active': 0}), isFalse);
+    expect(storeVisible({'active': 1}), isTrue);
+    expect(storeVisible({'active': false}), isFalse);
+    expect(storeVisible({'visible': false, 'active': 1}), isFalse);
+    expect(storeVisible({}), isTrue);
+    // Toggle an -> hien: trang thai sau khi an phai dao nguoc duoc.
+    final hidden = {'active': 0};
+    expect(!storeVisible(hidden), isTrue);
   });
 }
