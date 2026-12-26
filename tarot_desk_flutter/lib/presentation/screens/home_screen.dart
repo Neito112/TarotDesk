@@ -25,6 +25,7 @@ import '../widgets/localized_card_text.dart';
 import '../widgets/localized_content_text.dart';
 import '../widgets/smoke_particle_effect.dart';
 import '../widgets/tarot_card_image.dart';
+import '../widgets/daily_three_cards.dart';
 import '../widgets/twinkling_title.dart';
 
 /// Màn hình chính TarotDesk (Giao diện Tiếng Việt Tinh gọn)
@@ -930,104 +931,20 @@ class _HomeScreenState extends State<HomeScreen> {
     double? heroWidth,
     double nameFontSize = 18,
   }) {
-    final width = heroWidth ?? Responsive.cardWidth(context);
-    final height = width * 8 / 5;
-
-    return Column(
-      children: [
-        Text(
-          settings.tr('home.dailyCardTitle'),
-          style: TextStyle(
-            color: theme.secondaryTextColor,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.2,
-          ),
-        ),
-        const SizedBox(height: 12),
-        GestureDetector(
-          // Ấn vào lá ngày: hiện NỘI DUNG lá (ảnh + tên + ý nghĩa),
-          // KHÔNG vào trải bài. Muốn trải bài thì bấm nút
-          // "Trải bài mới" (CTA chính) — nút đó mới bắt đầu lượt trải.
-          onTap: dailyCard == null
-              ? null
-              : () => _showDailyCardDetail(context, dailyCard, theme),
-          child: Container(
-            width: width,
-            height: height,
-            decoration: BoxDecoration(
-              // Nền đen: ảnh lá 7:12 hiện trọn (contain) trong khung 5:8.
-              color: theme.cardBackgroundColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: theme.primaryColor, width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.primaryColor.withOpacity(0.35),
-                  blurRadius: 20,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: dailyCard == null
-                  ? Container(
-                      color: theme.cardBackgroundColor,
-                      child: Center(
-                        child: Icon(
-                          Icons.auto_stories,
-                          color: theme.primaryColor,
-                          size: 40,
-                        ),
-                      ),
-                    )
-                  : TarotCardImage(
-                      card: dailyCard,
-                      width: width,
-                      height: height,
-                      fit: BoxFit.cover,
-                    ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        // Tên lá dài (VD "XII. Người Treo Ngược (The Hanged Man)")
-        // cho xuống 2 dòng thay vì cắt "..." — trước đây maxLines 1
-        // nên tên bị cắt ngay cả ở màn hình rộng, càng tệ trên điện thoại.
-        dailyCard == null
-            ? Text(
-                settings.tr('home.noDeckSelected'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: theme.textColor,
-                  fontSize: nameFontSize,
-                  fontWeight: FontWeight.bold,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              )
-            : LocalizedCardName(
-                card: dailyCard,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: theme.textColor,
-                  fontSize: nameFontSize,
-                  fontWeight: FontWeight.bold,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-        if (dailyCard != null && dailyCard.keywordsUp.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            dailyCard.keywordsUp,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: theme.secondaryTextColor, fontSize: 13),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ],
+    // Chốt Tiến 26/12: 3 lá sấp mặt lưng bộ đang chọn, ấn lá lật
+    // hiện to nhất = lá ngẫu nhiên mỗi ngày. Lá lấy từ
+    // currentDeckCards (bộ đang cài), không ép ảnh cố định.
+    final deck = context.watch<DeckProvider>().selectedDeck;
+    return DailyThreeCards(
+      dailyCard: dailyCard,
+      backImageUrl: deck?.backImageUrl,
+      deckName: deck?.name ?? '',
+      title: settings.tr('home.dailyCardTitle'),
+      noDeckText: settings.tr('home.noDeckSelected'),
+      width: (heroWidth ?? Responsive.cardWidth(context)) * 1.9,
+      onOpenDetail: dailyCard == null
+          ? null
+          : () => _showDailyCardDetail(context, dailyCard, theme),
     );
   }
 
