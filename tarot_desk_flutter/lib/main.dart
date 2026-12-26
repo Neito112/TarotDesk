@@ -3,8 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart'; import 'presentation/widgets/smoke_particle_effect.dart';
 import 'package:provider/provider.dart';
 import 'core/tarot_router.dart';
-import 'presentation/widgets/update_prompt_host.dart';
-import 'presentation/widgets/curious_stage.dart'; 
+import 'presentation/widgets/update_prompt_host.dart'; 
 import 'logic/auth_provider.dart';
 import 'logic/deck_provider.dart';
 import 'logic/reading_provider.dart';
@@ -116,7 +115,7 @@ class TarotDeskApp extends StatelessWidget {
             }
             });
             }
-            return AnimatedBuilder(animation: _routerDelegate, builder: (_, __) => CuriousStageShell(currentPath: _routerDelegate.currentPath, child: AppSmokeBackground(child: child ?? const SizedBox.shrink())));}),
+            return AppSmokeBackground(child: child ?? const SizedBox.shrink());}),
           );
         },
             title: 'TarotDesk - Không Gian Giải Nghĩa Bài Tarot',
@@ -175,14 +174,7 @@ class TarotDeskApp extends StatelessWidget {
             minThumbLength: 48.0,
             interactive: true,
           ),
-          fontFamily: 'serif',
-          cardTheme: CardThemeData(color: themeData.cardBackgroundColor, elevation: 6, shadowColor: Colors.black.withOpacity(0.5), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18), side: BorderSide(color: const Color(0xFFC9A227).withOpacity(0.55), width: 1.2))),
-          elevatedButtonTheme: ElevatedButtonThemeData(style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFC9A227), foregroundColor: const Color(0xFF1A1405), elevation: 6, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999), side: const BorderSide(color: Color(0xFFF3E9D2), width: 1)), textStyle: const TextStyle(fontFamily: 'serif', fontSize: 15, fontWeight: FontWeight.w700, letterSpacing: 0.6), padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14))),
-          outlinedButtonTheme: OutlinedButtonThemeData(style: OutlinedButton.styleFrom(foregroundColor: const Color(0xFFF3E9D2), side: const BorderSide(color: Color(0xFFC9A227), width: 1.2), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)), textStyle: const TextStyle(fontFamily: 'serif', fontSize: 14, fontWeight: FontWeight.w600, letterSpacing: 0.5))),
-          inputDecorationTheme: InputDecorationTheme(filled: true, fillColor: Colors.black.withOpacity(0.35), labelStyle: const TextStyle(color: Color(0xFFD8A7B1)), hintStyle: TextStyle(color: const Color(0xFFF3E9D2).withOpacity(0.5)), border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: const Color(0xFFC9A227).withOpacity(0.5))), enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: const Color(0xFFC9A227).withOpacity(0.5))), focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: const BorderSide(color: Color(0xFFC9A227), width: 1.6))),
-          chipTheme: ChipThemeData(backgroundColor: Colors.black.withOpacity(0.35), selectedColor: const Color(0xFFC9A227), labelStyle: const TextStyle(color: Color(0xFFF3E9D2)), side: BorderSide(color: const Color(0xFFC9A227).withOpacity(0.6)), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999))),
-          appBarTheme: const AppBarTheme(backgroundColor: Colors.transparent, elevation: 0, foregroundColor: Color(0xFFF3E9D2), titleTextStyle: TextStyle(fontFamily: 'serif', fontSize: 22, fontWeight: FontWeight.w700, letterSpacing: 1.2, color: Color(0xFFF3E9D2))),
-          textTheme: const TextTheme(displayLarge: TextStyle(fontFamily: 'serif', color: Color(0xFFF3E9D2), fontWeight: FontWeight.w700), headlineMedium: TextStyle(fontFamily: 'serif', color: Color(0xFFF3E9D2), fontWeight: FontWeight.w700, letterSpacing: 0.8), titleLarge: TextStyle(fontFamily: 'serif', color: Color(0xFFF3E9D2), fontWeight: FontWeight.w700), bodyMedium: TextStyle(color: Color(0xFFF3E9D2), height: 1.45)),
+          fontFamily: 'Roboto',
         ),
       );
     },
