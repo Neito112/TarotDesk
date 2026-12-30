@@ -51,6 +51,25 @@ class DeckProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Đọc lại từ DB sau khi đồng bộ hoặc đổi tài khoản. Giữ bộ đang
+  /// chọn nếu tài khoản này vẫn thấy nó, không thì về bộ mới nhất.
+  Future<void> reload() async {
+    _decks = await DatabaseHelper.instance.getDecks();
+    final selected = _selectedDeck;
+    if (selected != null && _selectedSharedKey == null) {
+      _selectedDeck = _decks
+          .cast<TarotDeckModel?>()
+          .firstWhere((d) => d!.id == selected.id, orElse: () => null);
+    }
+    if (_selectedDeck == null) {
+      _currentDeckCards = [];
+      await fetchDecks();
+    } else {
+      await fetchCardsForSelectedDeck();
+      notifyListeners();
+    }
+  }
+
   void selectDeck(TarotDeckModel deck) async {
     _selectedDeck = deck;
     _selectedSharedKey = null;
@@ -261,7 +280,11 @@ class DeckProvider extends ChangeNotifier {
     }
     TarotDeckModel? match;
     for (final d in _decks) {
-      if (d.name == name && d.createdDate.toIso8601String() == createdDate.toIso8601String()) {
+      // Bộ có sẵn được tạo lúc cài app nên mỗi máy một giờ khác nhau.
+      final sameDeck = name == DatabaseHelper.baseDeckName ||
+          DatabaseHelper.dateKey(d.createdDate.toIso8601String()) ==
+              DatabaseHelper.dateKey(createdDate.toIso8601String());
+      if (d.name == name && sameDeck) {
         match = d;
         break;
       }

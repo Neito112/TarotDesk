@@ -93,9 +93,10 @@ class ReadingProvider extends ChangeNotifier {
   }
 
   /// Lưu lượt trải hiện tại vào Lịch sử.
-  /// - Bộ local: deckKey == null → lưu cardIds như cũ (không đổi hành vi).
-  /// - Bộ chung: deckKey != null → deckId = 0, cardIds = [] (không dùng),
-  ///   lưu snapshot đầy đủ tên + nghĩa + ảnh vào cards_json.
+  /// Luôn chụp lại đầy đủ tên + nghĩa + ảnh các lá theo đúng thứ tự rút
+  /// (cards_json), nên sửa hay xóa bộ bài về sau không làm hỏng lịch sử.
+  /// - Bộ local: deckKey == null → lưu thêm cardIds.
+  /// - Bộ chung: deckKey != null → deckId = 0, cardIds = [] (không dùng).
   Future<void> saveCurrentReading({
     int? deckId,
     String? deckKey,
@@ -112,7 +113,7 @@ class ReadingProvider extends ChangeNotifier {
       isReversedList: List.from(_isReversedStates),
       deckKey: isShared ? deckKey : null,
       deckName: deckName,
-      cardsSnapshot: isShared ? List.from(_drawnCards) : const [],
+      cardsSnapshot: List.from(_drawnCards),
       rounds: rounds ?? const [],
     );
     await DatabaseHelper.instance.insertReading(reading);

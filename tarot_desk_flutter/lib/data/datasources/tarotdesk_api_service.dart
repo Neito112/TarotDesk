@@ -163,9 +163,12 @@ class TarotdeskApiService {
   /// an empty map; a non-JSON body yields an empty map as well, so
   /// callers always see [TarotdeskApiException] instead of a crash.
   dynamic _decodeSuccess(http.Response response) {
-    if (response.body.isEmpty) return <String, dynamic>{};
+    if (response.bodyBytes.isEmpty) return <String, dynamic>{};
     try {
-      return jsonDecode(response.body);
+      // JSON is always UTF-8. `response.body` falls back to latin-1 when
+      // the server names no charset, which would garble Vietnamese text
+      // and the sync would then write it back garbled.
+      return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (_) {
       return <String, dynamic>{};
     }

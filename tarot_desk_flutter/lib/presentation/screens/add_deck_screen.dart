@@ -1,9 +1,8 @@
 import 'dart:async';
-import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../../core/card_image_store.dart';
 import '../../core/responsive.dart';
 import '../../core/translation_service.dart';
 import '../../data/datasources/tarotdesk_api_service.dart';
@@ -13,6 +12,7 @@ import '../../logic/deck_provider.dart';
 import '../../logic/settings_provider.dart';
 import '../widgets/glass_panel.dart';
 import '../widgets/localized_card_text.dart';
+import '../widgets/tarot_card_image.dart';
 
 /// Màn hình Tạo Bộ Bài Mới & Nhập Từng Lá Bài Đầy Đủ
 /// Bố cục: tên bộ bài một hàng full-width ở trên cùng; màn rộng
@@ -50,11 +50,15 @@ class _AddDeckScreenState extends State<AddDeckScreen> {
     try {
       final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
       if (image != null) {
+        // Ảnh vào thẳng DB: đường dẫn máy trả về chỉ là tệp tạm.
+        final saved = await CardImageStore.save(await image.readAsBytes());
+        if (!mounted) return;
         setState(() {
-          _selectedImagePath = image.path;
+          _selectedImagePath = saved;
         });
       }
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(settings.tr('addDeck.cannotOpenGallery').replaceAll('{error}', '$e'))),
       );
@@ -285,11 +289,15 @@ class _AddDeckScreenState extends State<AddDeckScreen> {
                   child: _selectedImagePath != null
                       ? ClipRRect(
                           borderRadius: BorderRadius.circular(10),
-                          child: kIsWeb
-                              ? Image.network(_selectedImagePath!, cacheWidth: 720,
-                                  fit: BoxFit.contain)
-                              : Image.file(File(_selectedImagePath!),
-                                  fit: BoxFit.contain),
+                          child: TarotCardImage(
+                            card: TarotCardModel(
+                              deckId: 0,
+                              name: '',
+                              meaning: '',
+                              imagePath: _selectedImagePath!,
+                            ),
+                            fit: BoxFit.contain,
+                          ),
                         )
                       : Column(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -468,9 +476,7 @@ class _AddDeckScreenState extends State<AddDeckScreen> {
                         size: 32,
                       ),
                     )
-                  : kIsWeb
-                      ? Image.network(card.imagePath, cacheWidth: 480, fit: BoxFit.contain)
-                      : Image.file(File(card.imagePath), fit: BoxFit.contain),
+                  : TarotCardImage(card: card, fit: BoxFit.contain),
               Positioned(
                 left: 0,
                 right: 0,

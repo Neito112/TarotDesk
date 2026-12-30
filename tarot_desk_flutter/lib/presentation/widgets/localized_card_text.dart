@@ -96,6 +96,9 @@ class LocalizedCardName extends StatefulWidget {
 class _LocalizedCardNameState extends State<LocalizedCardName> {
   Future<LocalizedCard>? _future;
   int? _cardId;
+  // Lá chụp lại trong lịch sử và lá bộ chung không có id: so thêm tên,
+  // nếu không đổi sang lá khác vẫn hiện chữ của lá trước.
+  String? _cardName;
   String? _targetLang;
 
   @override
@@ -103,8 +106,10 @@ class _LocalizedCardNameState extends State<LocalizedCardName> {
     final targetLang = context.watch<SettingsProvider>().language.code;
     if (_future == null ||
         _cardId != widget.card.id ||
+        _cardName != widget.card.name ||
         _targetLang != targetLang) {
       _cardId = widget.card.id;
+      _cardName = widget.card.name;
       _targetLang = targetLang;
       try {
         _future = context
@@ -149,6 +154,9 @@ class LocalizedCardMeaning extends StatefulWidget {
 class _LocalizedCardMeaningState extends State<LocalizedCardMeaning> {
   Future<LocalizedCard>? _future;
   int? _cardId;
+  // Lá chụp lại trong lịch sử và lá bộ chung không có id: so thêm tên,
+  // nếu không đổi sang lá khác vẫn hiện chữ của lá trước.
+  String? _cardName;
   String? _targetLang;
 
   @override
@@ -156,8 +164,10 @@ class _LocalizedCardMeaningState extends State<LocalizedCardMeaning> {
     final targetLang = context.watch<SettingsProvider>().language.code;
     if (_future == null ||
         _cardId != widget.card.id ||
+        _cardName != widget.card.name ||
         _targetLang != targetLang) {
       _cardId = widget.card.id;
+      _cardName = widget.card.name;
       _targetLang = targetLang;
       try {
         _future = context

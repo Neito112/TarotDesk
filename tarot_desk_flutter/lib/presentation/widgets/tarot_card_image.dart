@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import '../../core/card_image_store.dart';
 import '../../data/models/tarot_card.dart';
 
 /// Anh la bai theo bo dang chon (card.imagePath), nhung khong bao gio de
@@ -22,7 +24,7 @@ class TarotCardImage extends StatelessWidget {
   }) : super(key: key);
 
   String? _assetFromCode() {
-    final byName = _assetFromName(); if (byName != null) return byName; final src = '${card.id} ${card.imagePath}'.toLowerCase();
+    final byName = _assetFromName(); if (byName != null) return byName; if (CardImageStore.isUserImage(card.imagePath)) return null; final src = '${card.id} ${card.imagePath}'.toLowerCase();
     final m = RegExp(r'([mwcsp])([0-9][0-9])').firstMatch(src);
     if (m != null) return 'assets/images/${m.group(1)}${m.group(2)}.jpg';
     return _assetFromName();
@@ -53,8 +55,12 @@ class TarotCardImage extends StatelessWidget {
       return Image.asset(fallback, width: width, height: height, fit: fit, cacheWidth: cacheW,
           errorBuilder: (_, __, ___) => Container(width: width, height: height, decoration: const BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2B1B4D), Color(0xFF120A24)], begin: Alignment.topCenter, end: Alignment.bottomCenter)), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [const Icon(Icons.style, color: Color(0xFFD8B45A), size: 36), const SizedBox(height: 8), Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: Text(card.name, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xFFD8B45A), fontSize: 12)))])));
     }
+    if (CardImageStore.isUserImage(raw)) {
+      final own = _UserCardImage(path: raw, width: width, height: height, fit: fit, fallback: fallbackWidget);
+      return borderRadius == null ? own : ClipRRect(borderRadius: borderRadius!, child: own);
+    }
     Widget imageWidget;
-    final basicOrBroken = raw.isEmpty || raw.contains('Special:FilePath') || raw.contains('commons.wikimedia.org/wiki/') || (!raw.startsWith('http') && !raw.startsWith('assets/') && !raw.startsWith('/')); if (fallback != null && basicOrBroken) { imageWidget = fallbackWidget(); } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
+    final basicOrBroken = raw.isEmpty || raw.contains('Special:FilePath') || raw.contains('commons.wikimedia.org/wiki/') || (!raw.startsWith('http') && !raw.startsWith('assets/') && !raw.startsWith('/') && !(!kIsWeb && raw.contains(':\\'))); if (fallback != null && basicOrBroken) { imageWidget = fallbackWidget(); } else if (raw.startsWith('http://') || raw.startsWith('https://')) {
       imageWidget = Image.network(raw, width: width, height: height, fit: fit, cacheWidth: cacheW,
           loadingBuilder: (c, child, p) => p == null ? child : fallbackWidget(),
           errorBuilder: (_, __, ___) => fallbackWidget());
@@ -73,5 +79,59 @@ class TarotCardImage extends StatelessWidget {
       return ClipRRect(borderRadius: borderRadius!, child: imageWidget);
     }
     return imageWidget;
+  }
+}
+
+/// Ảnh lá người dùng tự thêm, đọc từ DB. Ảnh chưa về máy này (vượt
+/// giới hạn gói đồng bộ) thì hiện [fallback].
+class _UserCardImage extends StatefulWidget {
+  final String path;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final Widget Function() fallback;
+  const _UserCardImage({
+    required this.path,
+    required this.width,
+    required this.height,
+    required this.fit,
+    required this.fallback,
+  });
+
+  @override
+  State<_UserCardImage> createState() => _UserCardImageState();
+}
+
+class _UserCardImageState extends State<_UserCardImage> {
+  late Future<Uint8List?> _bytes = CardImageStore.load(widget.path);
+
+  @override
+  void didUpdateWidget(_UserCardImage old) {
+    super.didUpdateWidget(old);
+    if (old.path != widget.path) _bytes = CardImageStore.load(widget.path);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<Uint8List?>(
+      future: _bytes,
+      initialData: CardImageStore.cached(widget.path),
+      builder: (context, snapshot) {
+        final bytes = snapshot.data;
+        if (bytes == null) {
+          return snapshot.connectionState == ConnectionState.done
+              ? widget.fallback()
+              : SizedBox(width: widget.width, height: widget.height);
+        }
+        return Image.memory(
+          bytes,
+          width: widget.width,
+          height: widget.height,
+          fit: widget.fit,
+          gaplessPlayback: true,
+          errorBuilder: (_, __, ___) => widget.fallback(),
+        );
+      },
+    );
   }
 }

@@ -49,12 +49,14 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
     setState(() => _isLoading = true);
     final reading = widget.reading;
     List<TarotCardModel> loaded;
+    List<bool> reversed;
     if (reading.rounds.isNotEmpty) {
       loaded = List.from(reading.rounds.first.cards);
-    } else if (reading.cardsSnapshot.isNotEmpty) {
-      loaded = List.from(reading.cardsSnapshot);
+      reversed = List.from(reading.rounds.first.isReversed);
     } else {
-      loaded = await DatabaseHelper.instance.getCardsByIds(reading.cardIds);
+      final drawn = await DatabaseHelper.instance.getDrawnCards(reading);
+      loaded = drawn.cards;
+      reversed = drawn.reversed;
     }
     // WIRING (V2 display path): nạp bản dịch vĩnh viễn đã lưu của
     // bộ bài của trải bài này (ngôn ngữ hiện tại) TRƯỚC khi hiện
@@ -85,17 +87,6 @@ class _ReadingDetailScreenState extends State<ReadingDetailScreen> {
         deckName: deck.name,
         cards: fullDeckCards,
       );
-    }
-    List<bool> reversed;
-    if (reading.rounds.isNotEmpty) {
-      reversed = List.from(reading.rounds.first.isReversed);
-    } else if (reading.cardsSnapshot.isNotEmpty) {
-      reversed = List<bool>.filled(loaded.length, false);
-      for (var i = 0; i < loaded.length && i < reading.isReversedList.length; i++) {
-        reversed[i] = reading.isReversedList[i];
-      }
-    } else {
-      reversed = List.from(reading.isReversedList);
     }
     if (mounted) {
       setState(() {
