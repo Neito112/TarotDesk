@@ -274,17 +274,23 @@ class TableScene extends StatelessWidget {
               fit: BoxFit.cover, gaplessPlayback: true)
         else
           const ColoredBox(color: Colors.black87),
-        // Tối nhẹ trên và dưới để chữ đọc được, giữa để nguyên tranh.
-        const DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              stops: [0.0, 0.22, 1.0],
-              colors: [Color(0x990A0512), Color(0x260A0512), Color(0x590A0512)],
+        // Tranh tím đã vẽ tối sẵn. Các cảnh cũ sáng hơn, phủ tối nhẹ trên và
+        // dưới để chữ đọc được, giữa để nguyên tranh.
+        if (show && assetFor(cloth, portrait: portrait).endsWith('.jpg'))
+          const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0.0, 0.22, 1.0],
+                colors: [
+                  Color(0x990A0512),
+                  Color(0x260A0512),
+                  Color(0x590A0512)
+                ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

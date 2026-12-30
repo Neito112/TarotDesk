@@ -1730,5 +1730,6 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Trang chủ: lá ngày giữa hai lá úp, nghĩa, một dòng bộ bài, hàng nút. Kéo ngang trên lá thì đổi bộ bài, qua cả bộ chung (`logic/shared_deck.dart`).
 - Phần vẽ dùng chung nằm ở `presentation/widgets/table_kit.dart` (TableScene, GoldFrame, CardFrame, DeckBack, FadingScroll).
 - Cảnh "Nhung Tím" thêm mới và là mặc định cho người mới; ai đã chọn cảnh thì giữ nguyên. Chữ Noto Serif (OFL) đã rút gọn, có tiếng Việt. Vàng chủ đạo dịu lại.
-- Test: `test/table_layout_test.dart`, 7 cỡ màn; `TAROT_SHOTS=<thư mục>` để xuất ảnh. Chưa bấm thử trên trình duyệt, Android, Windows. Tranh nền hiện là bản tạm, chờ bản nét.
+- Test: `test/table_layout_test.dart`, 7 cỡ màn; `TAROT_SHOTS=<thư mục>` để xuất ảnh. Chưa bấm thử trên trình duyệt, Android, Windows..
+- Tranh nền tím bản nét của Muse (nến, pha lê, quả cầu) đã lắp cho PC và điện thoại; cảnh .jpg cũ vẫn phủ tối nhẹ.
 - Các màn khác (thư viện, lịch sử, cài đặt) chưa làm lại theo v19.
