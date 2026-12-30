@@ -38,6 +38,14 @@ flutter:
   assets:
     - assets/images/
     - assets/i18n/
+  fonts:
+    - family: NotoSerif
+      fonts:
+        - asset: assets/fonts/NotoSerif-Regular.ttf
+        - asset: assets/fonts/NotoSerif-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/NotoSerif-Italic.ttf
+          style: italic
 
 
 dependency_overrides:

@@ -1723,3 +1723,12 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - DB v6 lên v7, chỉ thêm cột và bảng, chạy lại được.
 - Test: `test/user_data_safety_test.dart` (17 bài, hai máy giả và máy chủ giả). Chưa thử với tài khoản Google thật, chưa bấm thử trên trình duyệt, Android, Windows.
 - Còn lại: bộ bài gửi duyệt chưa kèm ảnh tự thêm (máy chủ cần chỗ lưu ảnh riêng).
+
+## §76 - Layout v19: bàn nhung tím, khay bài lớn, trang chủ một cột (2026-12-30)
+- Tiến duyệt layout v19 ("Ưng, làm vào app") và chốt cỡ khay ("Vừa rồi"). Làm trên nhánh, chưa lên web.
+- Trải bài: khay trải hết bề ngang, lá cao gấp khoảng hai lần, kéo ngang khi nhiều lá; Xáo lại và Xóa hết thu nhỏ, nằm trên khay (nút xóa trên thanh đầu bỏ đi). Một bố cục cho mọi cỡ màn.
+- Trang chủ: lá ngày giữa hai lá úp, nghĩa, một dòng bộ bài, hàng nút. Kéo ngang trên lá thì đổi bộ bài, qua cả bộ chung (`logic/shared_deck.dart`).
+- Phần vẽ dùng chung nằm ở `presentation/widgets/table_kit.dart` (TableScene, GoldFrame, CardFrame, DeckBack, FadingScroll).
+- Cảnh "Nhung Tím" thêm mới và là mặc định cho người mới; ai đã chọn cảnh thì giữ nguyên. Chữ Noto Serif (OFL) đã rút gọn, có tiếng Việt. Vàng chủ đạo dịu lại.
+- Test: `test/table_layout_test.dart`, 7 cỡ màn; `TAROT_SHOTS=<thư mục>` để xuất ảnh. Chưa bấm thử trên trình duyệt, Android, Windows. Tranh nền hiện là bản tạm, chờ bản nét.
+- Các màn khác (thư viện, lịch sử, cài đặt) chưa làm lại theo v19.

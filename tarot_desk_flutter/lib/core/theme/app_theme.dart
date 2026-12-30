@@ -30,7 +30,7 @@ class AppThemeData {
       nameVi: 'Tối Obsidian (Mặc định)',
       backgroundColor: Color(0xFF0F0E17),
       cardBackgroundColor: Color(0xE61F1D2B),
-      primaryColor: Color(0xFFFFD700), // Vàng hoàng kim
+      primaryColor: Color(0xFFE2BD72), // Vàng nến (layout v19)
       accentColor: Color(0xFF9D4EDD), // Tím ánh kim
       textColor: Colors.white,
       secondaryTextColor: Color(0xFFA7A9BE),

@@ -20,43 +20,20 @@ import '../widgets/localized_content_text.dart';
 import '../widgets/mystic_music_player.dart';
 import '../widgets/smoke_particle_effect.dart';
 import '../widgets/floating_card.dart';
+import '../widgets/table_kit.dart';
 import '../widgets/tarot_card_image.dart';
 
-/// Màn hình Trải bài Tarot — bố cục mobile-first (Android là chính),
-/// thích ứng cho iPad (tablet) và PC (desktop).
+/// Màn hình Trải bài (layout v19).
 ///
-/// Luồng bố cục (không còn Stack/Positioned chắp vá):
-///   nền bàn + lớp phủ tối (scrim) -> lá bài lớn ở giữa (tỉ lệ 5:8)
-///   -> panel giải nghĩa ở dưới (phone) hoặc bên cạnh (tablet/desktop),
-///   không chồng lên nhau -> khay bài đã rút ở dưới cùng (section riêng).
-/// Panel chọn bài là một section riêng (dạng bottom-sheet) thay thế
-/// vùng chính, không đè lên khay bài.
+/// Từ trên xuống: thanh tiêu đề trong suốt, rồi mặt bàn gồm xấp bài, lá đang
+/// đọc và khung nghĩa, rồi khay các lá đã rút trải hết bề ngang.
+/// - Máy tính, máy tính bảng: ba thứ trên bàn nằm cùng một hàng.
+/// - Điện thoại: xấp bài và lá ở trên, khung nghĩa ở dưới.
+/// - Khay chỉ hiện khi đã rút lá hoặc có lượt xáo cũ.
+/// - Bảng chọn lá thay chỗ mặt bàn khi mở, không đè lên khay.
 ///
-/// PC (desktop): bàn là MỘT ẢNH CẢNH (HyperFrames-style —
-/// tranh vẽ phối cảnh góc nhìn thứ nhất, KHÔNG phải engine 3D thời
-/// gian thực). Mỗi cảnh là một ảnh toàn khung 1920x1280 — bàn gỗ +
-/// khăn + đồ decor + xấp bài vẽ sẵn trong cùng một ảnh, đúng ảnh
-/// đã duyệt (xem _sceneImageAsset). KHÔNG còn lớp gỗ riêng, lớp
-/// khăn cắt riêng, lớp decor riêng — cả ba đã nằm trong ảnh cảnh.
-/// Đổi hình nền là đổi cả ảnh cảnh (BoxFit.cover, toàn bộ viewport).
-/// Xấp bài là vùng chạm vô hình trên xấp vẽ trong cảnh (xem
-/// deckRectForScene + CardStackWidget).
-/// Trên bàn KHÔNG còn lá nào: bàn chỉ là không gian (gỗ, khăn,
-/// phụ kiện, xấp bài ở góc). Lá đang đọc HIỆN TRÊN MÀN HÌNH —
-/// lá lớn 150 rộng + panel giải nghĩa ngay bên cạnh, ở giữa-phía
-/// trước: đó là lá vừa rút hoặc lá được chọn từ khay. Khay dưới
-/// chứa TOÀN BỘ các lá đã rút, cao cố định 176 (PC) kể cả khi
-/// chưa rút lá nào (không co giãn làm bàn nhảy khung hình).
-/// Hoạt ảnh (HyperFrames + nghiên cứu hoạt ảnh mượt 2026-11-20):
-/// rút bài = MỘT tween duy nhất, chỉ transform (dịch + scale),
-/// easeOutCubic 500ms, đáp xuống đứng yên hẳn; đổi lá: lá mới
-/// lên sân từ dưới, lá cũ xuống khay (trượt + mờ, 250ms vào /
-/// 150ms ra); tranh bàn lớn nạp trước + lá bay bọc
-/// RepaintBoundary. Phone/tablet giữ bản đơn giản đã có.
-///
-/// Bám sát mặt bàn: khăn vẽ thẳng trên bàn rồi tách nền (bóng tiếp
-/// xúc vẽ sẵn trong ảnh), phụ kiện là ảnh cắt trong suốt + bóng
-/// tiếp xúc vẽ bằng code. Khay PC: lá 100 rộng, cao 176.
+/// Một lá chỉ ở đúng một nơi: lá đang đọc không có trong khay.
+/// Cỡ lá trong khay ([_trayCardHeight]) là cỡ chủ app đã chốt 30/12/2026.
 class NewReadingScreen extends StatefulWidget {
   const NewReadingScreen({Key? key}) : super(key: key);
 
@@ -64,26 +41,6 @@ class NewReadingScreen extends StatefulWidget {
   State<NewReadingScreen> createState() => _NewReadingScreenState();
 }
 
-/// MÔ HÌNH MÀN HÌNH ĐỌC BÀI (không phải UI giả tạo):
-/// - Trên bàn KHÔNG còn lá nào: bàn chỉ là không gian (gỗ, khăn,
-///   phụ kiện, xấp bài ở góc). Lá đang đọc HIỆN TRÊN MÀN HÌNH —
-///   lá lớn 150 rộng + panel giải nghĩa ngay bên cạnh, ở
-///   giữa-phía trước: đó là lá vừa rút hoặc lá được chọn từ khay.
-/// - Khay dưới chứa TOÀN BỘ các lá đã rút (cùng thứ tự). Chạm vào
-///   một lá trong khay là chọn nó để đọc trên màn hình.
-/// - Hoạt ảnh (HyperFrames + nghiên cứu hoạt ảnh mượt 2026-11-20):
-///   rút bài = MỘT tween duy nhất (dịch + scale, easeOutCubic
-///   500ms — power3.out, bắt đầu nhanh đuôi dài đáp mềm, không
-///   nảy); đổi lá: lá mới LÊN sân từ dưới, lá cũ BAY VỀ KHAY
-///   (về đúng vị trí của nó trong khay, một tween dịch + scale,
-///   easeOutCubic 500ms, liền mạch, tuyệt đối không ngắt cảnh —
-///   lá trong khay ẩn đi trong lúc bay, hiện lại đúng lúc đáp;
-///   nếu đo rect không được thì giữ trượt xuống + mờ dần);
-///   khay cao CỐ ĐỊNH (không co giãn làm bàn nhảy khung hình);
-///   không đo layout khi bay, không hai hoạt ảnh cùng lúc trên
-///   cùng một thuộc tính; tranh bàn lớn nạp trước (precacheImage)
-///   + lá bay bọc RepaintBoundary để không vẽ lại cả bàn theo
-///   từng khung hình.
 class _NewReadingScreenState extends State<NewReadingScreen> {
   // Lá đang được đọc (panel giải nghĩa bên phải hiện nội dung của
   // lá này). -1 = chưa chọn lá nào, chỉ nhìn bàn.
@@ -100,8 +57,6 @@ class _NewReadingScreenState extends State<NewReadingScreen> {
   // trong khay trước khi flight bắt đầu.
   TarotCardModel? _pendingFlightCard;
   Rect? _pendingFlightFrom;
-  TarotCardModel? _collectingCard; // Mobile: lá đang thu xuống (tween 600ms rồi mới dọn sân khấu).
-  Offset? _deckTapDownPosition; // §70.1: vị trí chạm xuống của tap gần nhất lên xấp bài (desktop) — để kiểm có rơi lên sân khấu không.
   /// §70.1a: vị trí tap-down trên lá sân khấu (để _collectStageCard biết
   /// tap đó có rơi lên nút × không — nếu có thì bỏ qua, để × tự xử lý).
   Offset? _cardTapDownPosition;
@@ -148,7 +103,6 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
   // Chỉ chạy trên desktop (sân khấu + khay cùng trong body PC);
   // phone giữ trượt xuống + mờ dần như cũ.
   final GlobalKey _flightLayerKey = GlobalKey(); final GlobalKey _trayContainerKey = GlobalKey();
-  final GlobalKey _stageRowKey = GlobalKey(); // §70.1: đo rect hàng sân khấu (lá + panel) để chặn tap xấp bài đè lên nó.
   // Key sân khấu theo khóa lá (§63: _cardKey — không dùng id lá:
   // lá bộ chung không có id (null) nên mọi lá chung một key null,
   // trùng GlobalKey trong khay. Không dùng một GlobalKey chung:
@@ -205,7 +159,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
       if (pendingCard == null || pendingFrom == null) return;
       if (!_isSameCard(pendingCard, outgoing)) return; // Đã có flight mới hơn.
       final trayKey = _trayItemKeys[_cardKey(outgoing)];
-      var to = trayKey == null ? null : _rectInFlightLayer(trayKey); if (to == null) { final trayRect = _rectInFlightLayer(_trayContainerKey); if (trayRect != null) { final w = _isDesktop ? 128.0 : 80.0; to = Rect.fromLTWH(trayRect.left + 8, trayRect.top + 8, w, w * 8 / 5); } }
+      var to = trayKey == null ? null : _rectInFlightLayer(trayKey); if (to == null) { final trayRect = _rectInFlightLayer(_trayContainerKey); if (trayRect != null) { final h = _trayCardHeight(context); to = Rect.fromLTWH(trayRect.left + 8, trayRect.top + CornerX.inset, h * from.width / from.height, h); } }
       if (to == null) {
         // Ô khay bị cuộn ra ngoài / không đo được → bỏ flight, lá hiện
         // lại trong khay như cũ (cần 1 setState để bỏ trạng thái ẩn).
@@ -216,13 +170,6 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
         _trayFlight = _TrayFlight(card: outgoing, from: pendingFrom, to: to!);
       });
     });
-  }
-
-    bool _isPointOnStage(Offset globalPoint) {
-      final box = _stageRowKey.currentContext?.findRenderObject() as RenderBox?;
-      if (box == null || !box.hasSize) return false;
-      final rect = box.localToGlobal(Offset.zero) & box.size;
-      return rect.inflate(16).contains(globalPoint);
   }
 
   /// §70.1a: điểm chạm (tọa độ global) có rơi lên nút × sân khấu không.
@@ -238,7 +185,7 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     return rect.inflate(4).contains(globalPoint);
   }
   @override
-  void initState() { super.initState(); BackLayers.register(_closeTopLayerForBack); } bool _closeTopLayerForBack() { if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false; if (_showSelectionPanel) { setState(() => _showSelectionPanel = false); return true; } if (_currentStageCard() != null) { _collectStageCard(); return true; } return false; } void _reopenRoundToTray(int roundIndex) { if (roundIndex < 0 || roundIndex >= _closedRounds.length) return; final provider = context.read<ReadingProvider>(); final currentCards = List<TarotCardModel>.of(provider.drawnCards); final currentReversed = List<bool>.of(provider.isReversedStates); final round = _closedRounds[roundIndex]; setState(() { _closedRounds.removeAt(roundIndex); if (currentCards.isNotEmpty) _closedRounds.add(ReadingRound(question: 'Lượt ${_closedRounds.length + 1}', date: DateTime.now(), cards: currentCards, isReversed: currentReversed)); _selectedCardIndex = -1; _showSelectionPanel = false; _collectingCard = null; _trayFlight = null; }); provider.startManualReading(provider.currentReadingTitle); for (var i = 0; i < round.cards.length; i++) { provider.addCardToReading(round.cards[i], isReversed: i < round.isReversed.length && round.isReversed[i]); } } void dispose() { BackLayers.unregister(_closeTopLayerForBack);
+  void initState() { super.initState(); BackLayers.register(_closeTopLayerForBack); } bool _closeTopLayerForBack() { if (!mounted || !(ModalRoute.of(context)?.isCurrent ?? true)) return false; if (_showSelectionPanel) { setState(() => _showSelectionPanel = false); return true; } if (_currentStageCard() != null) { _collectStageCard(); return true; } return false; } void _reopenRoundToTray(int roundIndex) { if (roundIndex < 0 || roundIndex >= _closedRounds.length) return; final provider = context.read<ReadingProvider>(); final currentCards = List<TarotCardModel>.of(provider.drawnCards); final currentReversed = List<bool>.of(provider.isReversedStates); final round = _closedRounds[roundIndex]; setState(() { _closedRounds.removeAt(roundIndex); if (currentCards.isNotEmpty) _closedRounds.add(ReadingRound(question: 'Lượt ${_closedRounds.length + 1}', date: DateTime.now(), cards: currentCards, isReversed: currentReversed)); _selectedCardIndex = -1; _showSelectionPanel = false; _trayFlight = null; }); provider.startManualReading(provider.currentReadingTitle); for (var i = 0; i < round.cards.length; i++) { provider.addCardToReading(round.cards[i], isReversed: i < round.isReversed.length && round.isReversed[i]); } } void dispose() { BackLayers.unregister(_closeTopLayerForBack);
     _meaningScrollController.dispose();
     _musicController.close();
     _ytLinkController.dispose();
@@ -293,16 +240,13 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     }
   }
 
-  // Chiều rộng lá bài đang chọn theo từng loại thiết bị (tỉ lệ 5:8).
-  // PC 4K: 150 (gọn, không phải 240). Tablet ở giữa: 200. Phone giữ 180.
-  double _activeCardWidth(BuildContext context) {
-    if (Responsive.isDesktop(context)) return 150;
-    if (Responsive.isTablet(context)) return 200;
-    return 150;
+  /// Chiều cao một lá trong khay. Cỡ này chủ app đã thử và chốt.
+  double _trayCardHeight(BuildContext context) {
+    final h = MediaQuery.sizeOf(context).height;
+    if (_isDesktop) return (h * 0.196).clamp(120.0, 216.0);
+    // Máy tính bảng, hoặc điện thoại xoay ngang: màn thấp thì khay thấp theo.
+    return min(_isPhone ? 128.0 : 140.0, h * 0.3);
   }
-
-  double _meaningFontSize() => _isDesktop ? 14.0 : (_isPhone ? 13.0 : 15.0);
-  double _cardNameFontSize() => _isDesktop ? 17.0 : (_isPhone ? 17.0 : 19.0);
 
   /// Chọn một lá để đọc: lá hiện trên màn hình (lá lớn + panel
   /// giải nghĩa ngay bên cạnh). Dùng chung cho chạm vào lá trong
@@ -324,7 +268,6 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
       _showSelectionPanel = false;
       _lastDrawnId = null; // Hết trạng thái "vừa rút".
       _lastTraySelectedId = selectedKey;
-      _collectingCard = null;
     });
     // Sau 800ms (hết bay vào), bỏ dấu "vừa chọn từ khay" để lá không
     // chạy lại hoạt ảnh khi màn hình build lại (đổi khăn...).
@@ -349,7 +292,6 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     if (!fromClose && down != null && _isPointOnStageX(down)) return; // X đóng chi tiết (fromClose) thì thu lá về khay, không xóa lá
     final outgoing = _currentStageCard();
     if (outgoing == null) return;
-    if (_collectingCard != null) return; // Đang thu dở (mobile) thì bỏ qua.
     _beginTrayFlight(outgoing); setState(() { _selectedCardIndex = -1; _lastDrawnId = null; _lastTraySelectedId = null; }); }
   void _clearTable(ReadingProvider readingProvider, {bool openPicker = false}) {
     readingProvider.startManualReading(readingProvider.currentReadingTitle);
@@ -447,7 +389,6 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
     setState(() {
       _lastDrawnId = _cardKey(card);
       _selectedCardIndex = readingProvider.drawnCards.length - 1;
-      _collectingCard = null;
     });
     // Sau khi hoạt ảnh rút xong (~800ms), bỏ dấu "vừa rút" để lá
     // không chạy lại hoạt ảnh khi màn hình build lại (đổi khăn...).
@@ -473,8 +414,9 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
 
     return Scaffold(
       backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        toolbarHeight: _isDesktop ? 44 : null,
+        centerTitle: true,
         title: GestureDetector(
           onTap: () => _showEditTitleDialog(context, readingProvider),
           child: Row(
@@ -485,20 +427,22 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
                   name: readingProvider.currentReadingTitle,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: theme.primaryColor,
-                    fontWeight: FontWeight.bold,
-                    fontSize: _isDesktop ? 15 : 16,
+                    color: const Color(0xFFF3EAD9),
+                    fontFamily: kTableFont,
+                    fontWeight: FontWeight.w400,
+                    fontSize: _isPhone ? 19 : 25,
                   ),
                 ),
               ),
               const SizedBox(width: 6),
-              Icon(Icons.edit, size: _isDesktop ? 15 : 18, color: theme.primaryColor),
+              Icon(Icons.edit, size: 15, color: theme.primaryColor),
             ],
           ),
         ),
-        backgroundColor: theme.backgroundColor,
+        backgroundColor: Colors.transparent,
         foregroundColor: theme.primaryColor,
         elevation: 0,
+        scrolledUnderElevation: 0,
         actions: [
           // Nhạc huyền bí: mở panel chọn bài / nhập link YouTube.
           // Nốt nhạc vàng khi đang phát, vàng nhạt khi dừng.
@@ -524,11 +468,6 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
             icon: const Icon(Icons.tune),
             tooltip: settings.tr('reading.changeTable'),
             onPressed: () => _showTableSettingsDialog(context),
-          ),
-          IconButton(
-            icon: const Icon(Icons.delete_sweep),
-            tooltip: settings.tr('reading.clearCards'),
-        onPressed: () => _clearTable(readingProvider),
           ),
           IconButton(
             icon: const Icon(Icons.save),
@@ -561,50 +500,36 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
         children: [
           Positioned.fill(
             child: _buildTableBackground(prefs, SmokeParticleEffect(enableSmoke: settings.userPrefs.enableSmokeParticles, child:
-          // PC 4K: bàn chiếm toàn bộ viewport, KHÔNG bọc ResponsiveCenter
-          // (không giới hạn 1080). Phone/tablet giữ bản đơn giản đã có.
-          _isDesktop ? _buildDesktopBody(deckCards, readingProvider, theme) : SafeArea(
-            child: ResponsiveCenter(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Column(
-                children: [
-                  // Vùng chính: chọn bài hoặc xem lá bài + giải nghĩa.
-                  Expanded(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 300),
-                      transitionBuilder: (child, animation) {
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: Tween<Offset>(
-                              begin: const Offset(0.0, 0.04),
-                              end: Offset.zero,
-                            ).animate(CurvedAnimation(parent: animation, curve: Curves.easeInOut)),
-                            child: child,
-                          ),
-                        );
-                      },
-                      child: _showSelectionPanel
-                          ? _buildSelectionPanelWithEsc(deckCards, readingProvider, theme)
-                          : _buildMainInteractiveLayout(drawnCards, readingProvider, theme),
-                    ),
+          SafeArea(
+            bottom: false,
+            child: Column(
+              children: [
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: _showSelectionPanel
+                        ? Center(
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                  maxWidth: _isDesktop ? 1280 : 720),
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+                                child: _buildSelectionPanelWithEsc(
+                                    deckCards, readingProvider, theme),
+                              ),
+                            ),
+                          )
+                        : _buildTable(theme),
                   ),
-
-                  const SizedBox(height: 12),
-
-                  // Khay bài đã rút ở dưới cùng — section riêng, không
-                  // bị panel giải nghĩa hay lá bài che khuất.
-                  
-                  _buildRoundsStrip(theme),
-                  if (_closedRounds.isNotEmpty) const SizedBox(height: 8),
-                  _buildBottomTray(drawnCards, readingProvider, theme),
-                ],
-              ),
+                ),
+                _buildTray(drawnCards, readingProvider, theme),
+              ],
             ),
           ),
         ),
       ),
     ),
+    Positioned.fill(child: GoldFrame(color: theme.primaryColor)),
     // Player nhạc YouTube: KHÔNG dùng Offstage — trên Flutter web,
     // HtmlElementView (iframe YouTube) nằm trong Offstage không gắn
     // được vào DOM nên widget YoutubePlayer lỗi ngay lúc build,
@@ -628,72 +553,6 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
       ),
     ),
   ],
-      ),
-    );
-  }
-
-  /// Thân màn hình riêng cho PC: bàn trải bài chiếm toàn bộ chiều
-  /// rộng, khay ở dưới cùng. Không ResponsiveCenter.
-  /// Bọc trong Stack (lớp bay) để lá rời sân khấu bay về khay ngay
-  /// trên lớp này — Positioned theo tọa độ của Stack.
-  Widget _buildDesktopBody(List<TarotCardModel> deckCards,
-      ReadingProvider readingProvider, dynamic theme) {
-    final settings = context.watch<SettingsProvider>();
-    final drawnCards = readingProvider.drawnCards;
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: max(12.0, (MediaQuery.of(context).size.width - 1280) / 2), vertical: 8), // 1920: noi dung toi da 1280
-        child: Stack(
-          
-          children: [
-            Column(
-              // §47: stretch — panel/bàn luôn chiếm đủ chiều rộng khả
-              // dụng, không để GridView tính cột theo chiều rộng lớn
-              // hơn vùng hiển thị rồi bị cắt lá ở mép phải khi
-              // toàn màn hình ngang.
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Flexible(
-                        child: Text(
-                          drawnCardsCountText(settings),
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                              color: theme.secondaryTextColor, fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    child: _showSelectionPanel
-                        ? Center(
-                          // §70 mục 2: panel đã ôm khít nội dung (Column min) nên căn
-                          // giữa vùng bàn — nền bàn lộ đều trên/dưới panel thay vì
-                          // panel kéo dài hết vùng bàn với 1 đống trống bên trong.
-                          child: _buildSelectionPanelWithEsc(deckCards, readingProvider, theme),
-                        )
-                        : _buildDesktopTable(drawnCards, readingProvider, theme),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                
-                _buildRoundsStrip(theme),
-                if (_closedRounds.isNotEmpty) const SizedBox(height: 8),
-                _buildBottomTray(drawnCards, readingProvider, theme),
-              ],
-            ),
-            // Lá bay về khay: phủ lên trên, không chặn chạm.
-            
-          ],
-        ),
       ),
     );
   }
@@ -738,7 +597,8 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
             child: SizedBox(
               width: flight.from.width,
               height: flight.from.height,
-              child: _cardFrame(flight.card, theme, flight.from.width),
+              child: CardFrame(
+                  card: flight.card, height: flight.from.height),
             ),
           ),
         ),
@@ -753,423 +613,274 @@ final Map<String, GlobalKey> _stageXKeys = {}; // §70.1a2: key × theo khóa l�
         : settings.tr('reading.drawnCount').replaceAll('{n}', '$n');
   }
 
-  /// Bàn trải bài góc nhìn thứ nhất trên PC (HyperFrames, các lớp
-  /// trong CÙNG Stack này): nền gỗ trống ở dưới, khăn là ảnh cắt
-  /// trong suốt toàn khung (đặt trong _buildTableBackground, khớp
-  /// pixel với nền gỗ) ở giữa, phụ kiện là ảnh cắt
-  /// TRONG SUỐT đặt theo tọa độ cố định trên mép xa của bàn (đổi
-  /// được) với bóng tiếp xúc vẽ bằng code, xấp bài ở góc trên-trái.
-  /// Trên bàn KHÔNG còn lá nào: bàn chỉ là không gian. Lá đang
-  /// đọc HIỆN TRÊN MÀN HÌNH (lá lớn 150 rộng + panel giải nghĩa
-  /// ngay bên cạnh, ở giữa-phía trước) — đó là lá vừa rút hoặc
-  /// lá được chọn từ khay. Khay dưới chứa TOÀN BỘ các lá đã rút.
-  Widget _buildDesktopTable(List<TarotCardModel> drawnCards,
-      ReadingProvider readingProvider, dynamic theme) {
-    final activeCard = drawnCards.isNotEmpty &&
-            _selectedCardIndex >= 0 &&
-            _selectedCardIndex < drawnCards.length
-        ? drawnCards[_selectedCardIndex]
-        : null;
-    final prefs = context.read<SettingsProvider>().userPrefs;
+  /// Mặt bàn: xấp bài, lá đang đọc, khung nghĩa. Chưa có lá đang đọc thì là
+  /// xấp bài to kèm một câu mời rút.
+  Widget _buildTable(dynamic theme) {
+    final settings = context.watch<SettingsProvider>();
+    final active = _currentStageCard();
+    final back = context.watch<DeckProvider>().selectedDeck?.backImageUrl;
+    void openPicker() => setState(() => _showSelectionPanel = true);
 
-    return Stack(
-      children: [
-        // Chưa rút lá nào: gợi ý ở giữa bàn. Đã rút thì bàn chỉ
-        // còn không gian (không còn lá nào nằm trên bàn nữa).
-        if (drawnCards.isEmpty)
-          Positioned.fill(
-            child: _buildDesktopEmptyHint(theme),
-          ),
-        // Đã rút lá nhưng sân khấu đang trống (đã thu hết lá xuống
-        // khay): gợi ý chạm vào lá trong khay để xem lại, hoặc
-        // chạm xấp bài để rút thêm — bàn không trống trơn khó hiểu.
-        if (activeCard == null && drawnCards.isNotEmpty)
-          Positioned.fill(
-            child: _buildDesktopEmptyHint(theme, hasDrawnCards: true),
-          ),
-        // Xấp bài = VÙNG CHẠM VÔ HÌNH (§46): xấp bài đã vẽ sẵn
-        // trong ảnh cảnh (bàn + khăn + decor + xấp trong một ảnh).
-        // CardStackWidget giờ chỉ là một GestureDetector trong suốt
-        // — vị trí + kích cỡ hộp chạm tính ở đây từ deckRectForScene
-        // + phép cover (xem _paintingCoverTransform), khớp đúng xấp
-        // vẽ trong cảnh đang chọn. Chạm vào xấp vẽ thì mở khay chọn
-        // bài để rút. KHÔNG còn khung xấp vẽ bằng code, KHÔNG còn
-        // ảnh mặt lưng riêng, KHÔNG còn nhãn "Xấp bài" (§57). Khi
-        // co kéo màn hình, bàn to ra/nhỏ lại thì vùng chạm cũng to
-        // ra/nhỏ lại theo đúng tỉ lệ đó, vị trí tương quan với bàn
-        // không đổi — như dán cứng lên mặt bàn.
-        Positioned.fill(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final t = _paintingCoverTransform(
-                  constraints.maxWidth, constraints.maxHeight);
-              final rect = deckRectForScene(prefs.clothStyle);
-              final left = rect.left * 1920 * t.scale + t.dx;
-              final top = rect.top * 1280 * t.scale + t.dy;
-              final boxW = rect.width * 1920 * t.scale;
-              final boxH = rect.height * 1280 * t.scale;
-              return Stack(
-                children: [
-                  Positioned(
-                    left: left,
-                    top: top,
-                    child: CardStackWidget(
-
-                      onTapDown: (details) {
-                      _deckTapDownPosition = details.globalPosition;
-                      },
-  onTap: () {
-    final tapPos = _deckTapDownPosition;
-    _deckTapDownPosition = null;
-    // §70.1: tap rơi lên vùng sân khấu (lá/panel/×) thì
-    // KHÔNG mở panel — lá/× tự xử lý tap đó.
-    if (tapPos != null && _isPointOnStage(tapPos)) return;
-    setState(() {
-      _showSelectionPanel = true;
-    });
-    },
-                    theme: theme,
-                    tapSize: Size(boxW, boxH),
-             ),
-                  ),
-                ],
-              );
-            },
-          ),
-        ),
-        // Lá đang đọc HIỆN TRÊN MÀN HÌNH: lá lớn 170 rộng ở
-        // giữa-phía trước, panel giải nghĩa ngay BÊN CẠNH nó.
-        // Đổi lá: lá MỚI lên sân từ dưới, lá CŨ THU XUỐNG KHAY
-        // (trượt xuống + nhỏ dần + mờ dần, liền mạch — xem
-        // _trayFlight; switcher không vẽ lá cũ nữa để không hiện
-        // hai bản). Sân chỉ giữ một lá tại một thời điểm, và lá
-        // trên sân KHÔNG hiện trong khay (bảo toàn số lượng lá).
-        // Ấn vào lá trên sân: thu lá xuống khay (xem
-        // _collectStageCard). Lá vừa rút thì bay từ xấp bài
-        // (tween riêng), không trượt thêm (hai chuyển động cùng
-        // lúc trên cùng một lá = giật). Vào 250ms / ra 150ms
-        // (ra ngắn hơn ~40%). Nếu đo rect để bay về khay không
-        // được (lá trong khay bị cuộn ra ngoài) thì giữ hiệu ứng
-        // cũ: lá cũ trượt xuống + mờ dần.
-        if (activeCard != null)
-          Positioned.fill(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                // Nâng đáy sân khấu lên 10% chiều cao bàn để lá
-                // + panel nằm hẳn trên khăn mà không chạm hàng
-                // decor ở mép xa (14% đã để lá chạm đế quả cầu).
-                return Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: EdgeInsets.only(
-                        bottom: constraints.maxHeight * 0.10),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 250),
-                      reverseDuration:
-                          const Duration(milliseconds: 150),
-                      // Mặc định của AnimatedSwitcher là linear
-                      // (nhìn máy móc) — đặt rõ: vào easeOut, ra
-                      // easeIn, theo nghiên cứu hoạt ảnh mượt.
-                      switchInCurve: Curves.easeOut,
-                      switchOutCurve: Curves.easeIn,
-                      transitionBuilder: (child, animation) {
-                        // Lá ra mà đang bay (hoặc đang chờ bay) về khay: switcher
-                        // KHÔNG vẽ nó nữa (lớp bay vẽ nó rồi) — không hiện hai bản
-                        // của cùng một lá.
-                        final isIncoming = child.key ==
-                              ValueKey('stage-${_cardKey(activeCard)}');
-                    final isOutgoingFlying = (_trayFlight != null &&
-                                                      child.key == ValueKey('stage-${_cardKey(_trayFlight!.card)}')) ||
-                  (_pendingFlightCard != null &&
-                       child.key == ValueKey('stage-${_cardKey(_pendingFlightCard!)}'));
-                if (!isIncoming && isOutgoingFlying) {
-                  return const SizedBox.shrink();
-                }
-                        // Lá vào (animation 0→1): trượt LÊN từ
-                        // dưới (offset 0.25 → 0). Lá ra (animation
-                        // 1→0): CÙNG tween đó chạy ngược nên trượt
-                        // XUỐNG (0 → 0.25) + mờ dần. Lá vừa rút
-                        // (bay từ xấp bài bằng tween riêng) thì
-                        // không trượt thêm, chỉ mờ. Lá ra còn NHỎ
-                        // DẦN (1.0 → 0.55) để đọc rõ là "thu xuống
-                        // khay" chứ không phải biến mất; lá vào giữ
-                        // nguyên cỡ.
-                        // Lá đang bay vào bằng tween riêng (rút từ xấp / chọn từ khay)
-                        // thì switcher chỉ mờ, không trượt thêm — hai chuyển động cùng
-                        // lúc trên cùng một lá = giật.
-                        final isFlyingIn = isIncoming &&
-                              (_cardKey(activeCard) == _lastDrawnId ||
-                                   _cardKey(activeCard) == _lastTraySelectedId);
-                final slide = isFlyingIn
-                      ? Tween<Offset>(begin: Offset.zero, end: Offset.zero)
-                  : Tween<Offset>(
-                    begin: const Offset(0, 0.25),
-                    end: Offset.zero);
-                        final scale = isIncoming
-                            ? Tween<double>(begin: 1.0, end: 1.0)
-                            : Tween<double>(begin: 0.55, end: 1.0);
-                        return FadeTransition(
-                          opacity: animation,
-                          child: SlideTransition(
-                            position: slide.animate(animation),
-                            child: ScaleTransition(
-                              scale: scale.animate(animation),
-                              child: child,
-                            ),
-                          ),
-                        );
-                      },
-                      child: _buildDesktopStage(activeCard, theme),
-                    ),
-                  ),
-                );
-              },
+    return LayoutBuilder(builder: (context, c) {
+      final phone = _isPhone;
+      if (active == null) {
+        final pile = DeckPile(
+          height: min(phone ? 250.0 : 400.0, c.maxHeight * 0.62),
+          imageUrl: back,
+          tooltip: settings.tr('reading.selectCard'),
+          onTap: openPicker,
+        );
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(20),
+            child: Flex(
+              direction: phone ? Axis.vertical : Axis.horizontal,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                pile,
+                SizedBox(width: 44, height: phone ? 28 : 0),
+                _buildInvite(theme, openPicker),
+              ],
             ),
           ),
-      ],
-    );
+        );
+      }
+
+      // Chừa 14px cho nhịp nổi của lá và 10px cho nút × ở góc.
+      final cardH = phone
+          ? (c.maxHeight * 0.47).clamp(130.0, 300.0)
+          : max(
+              110.0,
+              min(min(620.0, c.maxHeight - 38),
+                  c.maxWidth * (_isDesktop ? 0.42 : 0.44)));
+      final pile = DeckPile(
+        height: phone ? cardH * 0.62 : min(400.0, cardH * 0.72),
+        imageUrl: back,
+        tooltip: settings.tr('reading.selectCard'),
+        onTap: openPicker,
+      );
+      final card = _buildStageSwitcher(active, theme, cardH);
+      final panel = _buildMeaningPanel(active, theme);
+
+      if (phone) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 2, 16, 10),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [pile, const SizedBox(width: 26), card],
+              ),
+              const SizedBox(height: 8),
+              Expanded(child: SizedBox(width: double.infinity, child: panel)),
+            ],
+          ),
+        );
+      }
+      final gap = _isDesktop ? 48.0 : 24.0;
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              pile,
+              SizedBox(width: gap),
+              card,
+              SizedBox(width: gap - 12),
+              Flexible(
+                child: ConstrainedBox(
+                  constraints:
+                      BoxConstraints(maxWidth: 560, maxHeight: cardH),
+                  child: panel,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
-  /// Lá đang đọc HIỆN TRÊN MÀN HÌNH (PC): lá lớn 190 rộng + panel
-  /// giải nghĩa ngay bên cạnh (500 rộng — khung văn bản lớn để đọc
-  /// thoải mái, hiện nhiều chữ cùng lúc), căn giữa phía trước bàn. Đây là lá HIỂN THỊ để
-  /// đọc (phần tử màn hình), KHÔNG phải vật nằm trên mặt bàn — nên
-  /// lá đứng thẳng facing màn hình, không nghiêng theo điểm tụ của
-  /// bàn. Trên bàn không còn lá nào. Ấn vào lá: thu lá xuống khay
-  /// (bảo toàn số lượng lá — lá trên sân không hiện trong khay).
-  Widget _buildDesktopStage(TarotCardModel activeCard, dynamic theme) {
-    const stageCardWidth = 190.0;
-    final stageCardHeight = stageCardWidth * 8 / 5;
-    return Center(
-      key: ValueKey('stage-${_cardKey(activeCard)}'),
-      child: Row(
-        key: _stageRowKey,
+  /// Nút vàng và một câu hướng dẫn, đặt cạnh xấp bài khi bàn đang trống.
+  Widget _buildInvite(dynamic theme, VoidCallback onTap) {
+    final settings = context.watch<SettingsProvider>();
+    final hasDrawn = context.watch<ReadingProvider>().drawnCards.isNotEmpty;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 300),
+      child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment:
+            _isPhone ? CrossAxisAlignment.center : CrossAxisAlignment.start,
         children: [
-          _buildDesktopStageCard(activeCard, theme, stageCardWidth),
-          const SizedBox(width: 16),
-          // Panel giải nghĩa ngay bên cạnh lá lớn, cao bằng lá + 24.
           SizedBox(
-            width: 500,
-            height: stageCardHeight + 24,
-            child: _buildDesktopMeaningPanel(activeCard, theme),
+            height: 48,
+            child: ElevatedButton.icon(
+              onPressed: onTap,
+              icon: const Icon(Icons.auto_awesome, size: 17),
+              label: Text(settings.tr('reading.selectCard'),
+                  style: const TextStyle(
+                      fontFamily: kTableFont,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: theme.primaryColor,
+                foregroundColor: const Color(0xFF1C1226),
+                padding: const EdgeInsets.symmetric(horizontal: 26),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24)),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            settings.tr(hasDrawn
+                ? 'reading.emptyHintCollected'
+                : 'reading.emptyHintDesktop'),
+            textAlign: _isPhone ? TextAlign.center : TextAlign.start,
+            style: const TextStyle(
+                color: Color(0xFFE9DFE9),
+                fontFamily: kTableFont,
+                fontSize: 15,
+                height: 1.55,
+                shadows: [Shadow(color: Colors.black, blurRadius: 8)]),
           ),
         ],
       ),
     );
   }
 
-  /// Lá lớn trên màn hình PC: 150 rộng, viền vàng + glow, đứng
-  /// thẳng (lá hiển thị để đọc, không nằm trên bàn). Lá vừa rút
-  /// bay từ xấp bài (góc trên-trái) vào vị trí này trong 500ms:
-  /// MỘT tween duy nhất, chỉ transform (dịch + scale), ease
-  /// easeOutCubic (power3.out — nghiên cứu tổng hợp: bắt đầu
-  /// nhanh, đuôi dài đáp mềm, không nảy) — không còn easeOutBack
-  /// (nảy quá đà = giật) và không đo layout khi bay. Lá bọc
-  /// RepaintBoundary để bàn/khay không vẽ lại theo từng khung
-  /// hình bay. Đáp xuống là đứng yên hẳn, không còn chuyển
-  /// động nào nữa.
-  Widget _buildDesktopStageCard(
-      TarotCardModel activeCard, dynamic theme, double width) {
-    final settings = context.watch<SettingsProvider>();
-    final isNew = _cardKey(activeCard) == _lastDrawnId;
-    final tile = RepaintBoundary(
-      child: SizedBox(
-        // Key riêng theo khóa lá để đo rect lá trên sân khấu (điểm
-        // đi của flight về khay). Dùng key theo khóa lá (không dùng
-        // một key chung) vì lá cũ + lá mới cùng nằm trong cây
-        // trong lúc AnimatedSwitcher chuyển lá.
-        key: _stageCardKeys.putIfAbsent(_cardKey(activeCard), () => GlobalKey()),
-        width: width,
-        height: width * 8 / 5,
-        child: _cardFrame(activeCard, theme, width),
+  /// Đổi lá: lá mới lên bàn, lá cũ bay về khay (lớp bay vẽ nó, xem
+  /// [_buildTrayFlightOverlay]) nên ở đây không vẽ lá cũ nữa.
+  Widget _buildStageSwitcher(
+      TarotCardModel activeCard, dynamic theme, double height) {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 250),
+      reverseDuration: const Duration(milliseconds: 150),
+      switchInCurve: Curves.easeOut,
+      switchOutCurve: Curves.easeIn,
+      transitionBuilder: (child, animation) {
+        final incoming =
+            child.key == ValueKey('stage-${_cardKey(activeCard)}');
+        final flying = _trayFlight?.card ?? _pendingFlightCard;
+        if (!incoming &&
+            flying != null &&
+            child.key == ValueKey('stage-${_cardKey(flying)}')) {
+          return const SizedBox.shrink();
+        }
+        return FadeTransition(opacity: animation, child: child);
+      },
+      child: KeyedSubtree(
+        key: ValueKey('stage-${_cardKey(activeCard)}'),
+        child: _buildStageCard(activeCard, theme, height),
       ),
     );
-    final Widget animated;
+  }
+
+  /// Lá đang đọc. Lá vừa rút bay từ phía xấp bài, lá chọn từ khay bay từ
+  /// dưới lên: một chuyển động duy nhất, 800ms. Chạm vào lá thì thu về khay.
+  Widget _buildStageCard(
+      TarotCardModel activeCard, dynamic theme, double height) {
+    final settings = context.watch<SettingsProvider>();
+    final isNew = _cardKey(activeCard) == _lastDrawnId;
     final isFromTray = _cardKey(activeCard) == _lastTraySelectedId;
-    if (!isNew && !isFromTray) {
-      animated = tile;
-    } else {
-      // Hoạt ảnh bay vào sân khấu — MỘT tween, chỉ transform (dịch +
-      // scale), easeInOutCubic 800ms ("từ từ", xem §0): lá vừa rút bay
-      // từ hướng xấp bài (trên-trái), lá chọn từ khay bay từ dưới lên
-      // (hướng khay). Đáp mềm, không nảy. Không đo layout khi bay.
-      final fromOffset = isNew ? const Offset(-360, -240) : const Offset(0, 280);
-      animated = TweenAnimationBuilder<double>(
+    Widget tile = RepaintBoundary(
+      child: SizedBox(
+        // Khóa riêng theo lá để đo chỗ xuất phát khi lá bay về khay.
+        key: _stageCardKeys.putIfAbsent(_cardKey(activeCard), () => GlobalKey()),
+        child: CardFrame(card: activeCard, height: height),
+      ),
+    );
+    if (isNew || isFromTray) {
+      final from = isNew ? const Offset(-300, -40) : const Offset(0, 260);
+      tile = TweenAnimationBuilder<double>(
         key: ValueKey('flyin-${_cardKey(activeCard)}'),
         tween: Tween<double>(begin: 0.0, end: 1.0),
         duration: const Duration(milliseconds: 800),
         curve: Curves.easeInOutCubic,
-        builder: (context, v, child) {
-          return Transform.translate(
-            offset: Offset(fromOffset.dx * (1 - v), fromOffset.dy * (1 - v)),
-            child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
-            );
-        },
+        builder: (context, v, child) => Transform.translate(
+          offset: from * (1 - v),
+          child: Transform.scale(scale: 0.6 + 0.4 * v, child: child),
+        ),
         child: tile,
-            );
+      );
     }
-    // Ấn vào lá trên sân khấu: thu lá xuống khay (bảo toàn số
-    // lượng lá — một lá chỉ ở đúng một nơi). Tooltip hiện khi
-    // rê chuột qua lá.
-    // §70 mục 3: nút × đỏ HIỆN LUÔN ở góc trên-phải lá sân khấu
-    // (quyết của user — không giấu sau long-press); bấm × thì xóa
-    // lá đó (dùng lại _deleteTrayCard).
-    // §70 mục 4: lá lơ lửng + bụi tiên — FloatingStageCard bọc NGOÀI
-    // cả Stack (lá + ×) để × bay cùng lá, không lệch góc; bọc ngoài
-    // hoạt ảnh rút (animated) — lá mới bay vào chờ 800ms (§0) rồi
-    // mới lơ lửng, lá đã đứng sân từ trước lơ lửng ngay.
     return Tooltip(
       message: settings.tr('reading.tapToCollect'),
       child: GestureDetector(
-        onTapDown: (details) {
-            _cardTapDownPosition = details.globalPosition;
-        },
-          onTap: _collectStageCard,
+        onTapDown: (details) => _cardTapDownPosition = details.globalPosition,
+        onTap: _collectStageCard,
         child: FloatingStageCard(
           key: ValueKey('float-${_cardKey(activeCard)}'),
-          startDelay: (isNew || isFromTray)
-          ? const Duration(milliseconds: 800)
-          : Duration.zero,
-        dustColor: theme.primaryColor,
+          startDelay: isNew || isFromTray
+              ? const Duration(milliseconds: 800)
+              : Duration.zero,
+          dustColor: theme.primaryColor,
           child: Stack(
-            clipBehavior: Clip.none,
             children: [
-              animated,
-Positioned(
-  top: -10,
-  right: -10,
-  child: GestureDetector(
-    key: _stageXKeyFor(activeCard),
-    onTap: () => _collectStageCard(fromClose: true), onLongPress: () => _deleteStageCard(activeCard),
-      child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: Colors.red,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 1.5),
-        ),
-        child: const Icon(Icons.close, color: Colors.white, size: 20),
-      ),
-  ),
-),
-              ],
-            ),
-          ),
-        ),
-      );
-  }
-  
-
-  Widget _buildDesktopEmptyHint(dynamic theme, {bool hasDrawnCards = false}) {
-    final settings = context.watch<SettingsProvider>();
-    // Ô gợi ý đặt ở TÂM TẤM KHĂN (phân số tranh 0.5, 0.55),
-    // không phải tâm màn hình — bám theo tranh khi co kéo
-    // (xem _paintingCoverTransform). Nhờ đó ô nằm giữa khăn,
-    // không đè lên lư hương ở mép xa.
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final w = constraints.maxWidth;
-        final h = constraints.maxHeight;
-        final t = _paintingCoverTransform(w, h);
-        final cx = 0.5 * 1920 * t.scale + t.dx;
-        final cy = 0.55 * 1280 * t.scale + t.dy;
-        final align = Alignment(
-          (cx - w / 2) / (w / 2),
-          (cy - h / 2) / (h / 2),
-        );
-        return Align(
-          alignment: align,
-          child: GlassPanel(
-            backgroundColor: Colors.black.withOpacity(0.55),
-            borderColor: theme.primaryColor.withOpacity(0.3),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 18),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 22),
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    height: 40,
-                    child: ElevatedButton.icon(
-                      onPressed: () {
-                        setState(() {
-                          _showSelectionPanel = true;
-                        });
-                      },
-                      icon: const Icon(Icons.style, size: 18),
-                      label: Text(settings.tr('reading.selectCard'),
-                          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: theme.primaryColor,
-                        foregroundColor: Colors.black87,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    hasDrawnCards
-                        ? settings.tr('reading.emptyHintCollected')
-                        : settings.tr('reading.emptyHintDesktop'),
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                        color: Colors.white, fontSize: 13, height: 1.5),
-                  ),
-                ],
+              Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      0, CornerX.inset, CornerX.inset, 0),
+                  child: tile),
+              Positioned(
+                top: 0,
+                right: 0,
+                child: CornerX(
+                  key: _stageXKeyFor(activeCard),
+                  size: 24,
+                  onTap: () => _collectStageCard(fromClose: true),
+                  onLongPress: () => _deleteStageCard(activeCard),
+                ),
               ),
-            ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  /// Panel giải nghĩa gọn trên PC: tên lá + nội dung. Lá đang
-  /// chọn hiện trên màn hình; panel chỉ hiện nội dung của lá
-  /// đang chọn (xem _buildDesktopTable).
-  Widget _buildDesktopMeaningPanel(TarotCardModel activeCard, dynamic theme) {
+  /// Khung nghĩa: cao theo nội dung, dài quá thì cuộn bên trong, dòng cuối mờ
+  /// dần để thấy là còn nữa.
+  Widget _buildMeaningPanel(TarotCardModel activeCard, dynamic theme) {
     return GlassPanel(
-      backgroundColor: Colors.black.withOpacity(0.72),
-      borderColor: theme.primaryColor.withOpacity(0.5),
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LocalizedCardName(
+      backgroundColor: const Color(0xE8150B22),
+      borderColor: theme.primaryColor.withOpacity(0.28),
+      borderRadius: BorderRadius.circular(10),
+      padding: EdgeInsets.fromLTRB(
+          _isPhone ? 16 : 24, _isPhone ? 12 : 20, 8, 0),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: LocalizedCardName(
               card: activeCard,
-              textAlign: TextAlign.center,
               style: TextStyle(
-                color: theme.primaryColor,
-                fontSize: 17,
-                fontWeight: FontWeight.bold,
+                color: const Color(0xFFF3EAD9),
+                fontFamily: kTableFont,
+                fontSize: _isPhone ? 20 : 24,
+                height: 1.25,
               ),
             ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Scrollbar(
-                controller: _meaningScrollController,
-                child: SingleChildScrollView(
-                  controller: _meaningScrollController,
-                  padding: const EdgeInsets.only(right: 16.0),
-                  child: SelectionArea(
-                    child: LocalizedCardMeaning(
-                      card: activeCard,
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 14, height: 1.6),
-                    ),
-                  ),
+          ),
+          const SizedBox(height: 10),
+          Flexible(
+            child: FadingScroll(
+              controller: _meaningScrollController,
+              child: SelectionArea(
+                child: LocalizedCardMeaning(
+                  card: activeCard,
+                  style: TextStyle(
+                      color: const Color(0xFFEDE4EE),
+                      fontFamily: kTableFont,
+                      fontSize: _isPhone ? 15 : 16,
+                      height: 1.55),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -1415,313 +1126,6 @@ Positioned(
           },
         );
       },
-    );
-  }
-
-  /// Vùng chính: lá bài lớn ở giữa + panel giải nghĩa bên dưới (phone)
-  /// hoặc bên cạnh (tablet/desktop). Kéo một lá từ khay lên đây để xem.
-  Widget _buildMainInteractiveLayout(
-    List<TarotCardModel> drawnCards,
-    ReadingProvider readingProvider,
-    dynamic theme,
-  ) {
-    final activeCard = drawnCards.isNotEmpty &&
-            _selectedCardIndex >= 0 &&
-            _selectedCardIndex < drawnCards.length
-        ? drawnCards[_selectedCardIndex]
-        : null;
-
-    if (activeCard == null) return _buildEmptyTable(theme);
-    final layout = _buildActiveCardLayout(activeCard, theme);
-    // §70 mục 5 (mobile): lá đang thu xuống thì chìm dần về phía khay
-    // (600ms) rồi mới dọn sân khấu — không biến mất tức thì như trước.
-    // Desktop không đi đường này (dùng flight overlay đo rect).
-    if (_collectingCard != null && _isSameCard(_collectingCard!, activeCard)) {
-      final collecting = _collectingCard!;
-      return TweenAnimationBuilder<double>(
-        key: ValueKey('collect-${_cardKey(activeCard)}'),
-        tween: Tween<double>(begin: 0.0, end: 1.0),
-        duration: const Duration(milliseconds: 600),
-        curve: Curves.easeInCubic,
-        onEnd: () {
-          if (mounted &&
-                  _collectingCard != null &&
-              _isSameCard(_collectingCard!, collecting)) {
-        setState(() {
-          _selectedCardIndex = -1;
-          _lastDrawnId = null;
-          _lastTraySelectedId = null;
-          _collectingCard = null;
-        });
-          }
-        },
-        builder: (context, v, child) => Opacity(
-          opacity: 1.0 - v,
-          child: Transform.translate(
-            offset: Offset(0, 100 * v),
-            child: Transform.scale(
-              scale: 1.0 - 0.3 * v,
-              child: child,
-            ),
-          ),
-        ),
-        child: layout,
-      );
-    }
-    return layout;
-  }
-
-  /// Khi chưa chọn lá bài nào: xấp bài ở giữa, nút chọn rõ ràng,
-  /// hướng dẫn ngắn gọn — không còn lá bài bay đè lên khung chữ.
-  Widget _buildEmptyTable(dynamic theme) {
-    final settings = context.watch<SettingsProvider>();
-    return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CardStackWidget(
-              onTap: () {
-                setState(() {
-                  _showSelectionPanel = true;
-                });
-              },
-              theme: theme,
-            ),
-            const SizedBox(height: 20),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  setState(() {
-                    _showSelectionPanel = true;
-                  });
-                },
-                icon: const Icon(Icons.style, size: 20),
-                label: Text(
-                  settings.tr('reading.selectCard'),
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primaryColor,
-                  foregroundColor: Colors.black87,
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 20),
-            GlassPanel(
-              backgroundColor: Colors.black.withOpacity(0.55),
-              borderColor: theme.primaryColor.withOpacity(0.3),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 20.0, horizontal: 16.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 28),
-                    const SizedBox(height: 12),
-                    Text(
-                      settings.tr('reading.emptyHintPhone'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        height: 1.6,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// Lá bài lớn + panel giải nghĩa. Phone: xếp dọc. Tablet/desktop:
-  /// lá bài bên trái, giải nghĩa bên phải, cùng một chiều cao.
-  Widget _buildActiveCardLayout(TarotCardModel activeCard, dynamic theme) {
-    final cardWidth = _activeCardWidth(context);
-    final cardHeight = cardWidth * 8 / 5; // Tỉ lệ lá Tarot 5:8.
-    final cardWidget = _buildActiveCard(activeCard, theme, cardWidth);
-    final meaningPanel = _buildMeaningPanel(activeCard, theme);
-
-    if (Responsive.isPhone(context)) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(child: cardWidget),
-          const SizedBox(height: 16),
-          Expanded(child: meaningPanel),
-        ],
-      );
-    }
-
-    return SizedBox(
-      height: cardHeight,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          cardWidget,
-          const SizedBox(width: 24),
-          Expanded(child: meaningPanel),
-        ],
-      ),
-    );
-  }
-
-  /// Lá bài đang chọn (phone/tablet): vào bằng animation bay lên.
-  /// Ấn vào lá: thu lá xuống khay (bảo toàn số lượng lá — lá trên
-  /// sân không hiện trong khay). Ấn vào lá trong khay: lá đó lên sân.
-  Widget _buildActiveCard(TarotCardModel activeCard, dynamic theme, double cardWidth) {
-    final settings = context.watch<SettingsProvider>();
-    final cardHeight = cardWidth * 8 / 5;
-    // Ấn vào lá trên sân khấu: thu lá xuống khay (bảo toàn số
-    // lượng lá — một lá chỉ ở đúng một nơi).
-    // §70 mục 3: nút × đỏ HIỆN LUÔN ở góc trên-phải lá sân khấu.
-    // §70 mục 4: lơ lửng + bụi tiên (bọc ngoài cả Stack để × bay cùng lá).
-    return Tooltip(
-      message: settings.tr('reading.tapToCollect'),
-      child: GestureDetector(
-        onTapDown: (details) {
-            _cardTapDownPosition = details.globalPosition;
-        },
-          onTap: _collectStageCard,
-        child: FloatingStageCard(
-          key: ValueKey('float-${_cardKey(activeCard)}'),
-          // Mobile: mọi lần đổi lá đều chạy lại animation bay lên
-          // 800ms nên luôn chờ 800ms rồi mới lơ lửng.
-          startDelay: const Duration(milliseconds: 800),
-          dustColor: theme.primaryColor,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              TweenAnimationBuilder<double>(
-                key: ValueKey(_cardKey(activeCard)),
-                tween: Tween<double>(begin: 0.0, end: 1.0),
-                duration: const Duration(milliseconds: 800),
-                curve: Curves.easeInOutCubic,
-                builder: (context, animValue, child) {
-                  return Transform.translate(
-                    offset: Offset(0, 120 * (1.0 - animValue)),
-                    child: Transform.scale(
-                      scale: 0.6 + (0.4 * animValue),
-                      child: child,
-                      ),
-                    );
-                },
-                child: RepaintBoundary(
-                  child: SizedBox(
-                    // Key sân khấu phone/tablet: thiếu key này thì
-                    // _beginTrayFlight không đo được điểm đi trên
-                    // điện thoại và hủy flight (lá biến mất tại chỗ).
-                    key: _stageCardKeys.putIfAbsent(
-                        _cardKey(activeCard), () => GlobalKey()),
-                    width: cardWidth,
-                    height: cardHeight,
-                    child: _cardFrame(activeCard, theme, cardWidth),
-                    ),
-                  ),
-                ),
-Positioned(
-  top: -10,
-  right: -10,
-  child: GestureDetector(
-    key: _stageXKeyFor(activeCard),
-    onTap: () => _collectStageCard(fromClose: true), onLongPress: () => _deleteStageCard(activeCard),
-    child: Container(
-        width: 32,
-        height: 32,
-        decoration: BoxDecoration(
-          color: Colors.red,
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 1.5),
-        ),
-        child: const Icon(Icons.close, color: Colors.white, size: 20),
-      ),
-    ),
-),
-              ],
-            ),
-          ),
-        ),
-      );
-  }
-  
-  /// (BoxFit.contain, nền đen) vì ảnh gốc 7:12 hẹp hơn khung 5:8
-  /// — cover cắt mất đầu/cuối tranh và chữ tên lá ở chân lá.
-  Widget _cardFrame(TarotCardModel card, dynamic theme, double cardWidth) {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: theme.primaryColor, width: 2),
-        boxShadow: [
-          // Bóng đổ xuống-phải lên mặt khăn (ánh sáng từ trên-trái):
-          // lá bài "nằm" trên bàn thay vì lơ lửng phát sáng.
-          BoxShadow(
-            color: Colors.black.withOpacity(0.55),
-            blurRadius: 14,
-            spreadRadius: 1,
-            offset: const Offset(8, 14),
-          ),
-          BoxShadow(
-            color: theme.primaryColor.withOpacity(0.6),
-            blurRadius: 16,
-            spreadRadius: 2,
-          )
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: TarotCardImage(card: card, fit: BoxFit.contain),
-      ),
-    );
-  }
-
-  /// Panel giải nghĩa: tên lá bài + nội dung cuộn được. Lá đang
-  /// đọc hiện trên sân khấu (không nằm trong khay — bảo toàn số
-  /// lượng lá) — panel chỉ hiện nội dung của lá đó.
-  /// PC: chữ 14pt, tên 17pt. Phone giữ 15pt / 20pt như cũ.
-  Widget _buildMeaningPanel(TarotCardModel activeCard, dynamic theme) {
-    return GlassPanel(
-      backgroundColor: Colors.black.withOpacity(0.65),
-      borderColor: theme.primaryColor.withOpacity(0.5),
-      child: Padding(
-        padding: EdgeInsets.all(_isDesktop ? 12.0 : 16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            LocalizedCardName(
-              card: activeCard,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: theme.primaryColor,
-                fontSize: _cardNameFontSize(),
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Expanded(
-              child: SingleChildScrollView(
-                child: SelectionArea(
-                  child: LocalizedCardMeaning(
-                    card: activeCard,
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: _meaningFontSize(),
-                      height: 1.6,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -2150,403 +1554,209 @@ SizedBox(
           );
   }
 
-  /// Khay bài đã rút ở dưới cùng — section riêng, cao CỐ ĐỊNH
-  /// 124dp phone, 104dp tablet, 176dp PC 4K (kể cả khi chưa rút
-  /// lá nào: khay là vật cố định trên bàn, không co giãn — co
-  /// giãn khay làm cả bàn nhảy lên/xuống một khung hình = giật).
-  /// Lá trong khay TO gần bằng lá trên màn hình: PC 100 rộng,
-  /// tỉ lệ 5:8, xem rõ mặt lá. Khay chứa TOÀN BỘ các lá đã rút
-  /// (cùng thứ tự rút); chạm vào một lá trong khay là chọn nó
-  /// để đọc trên màn hình. Kéo thả một lá từ khay chọn bài
-  /// xuống đây là rút lá đó.
-  /// Khay bài đã rút — BẢO TOÀN SỐ LƯỢNG LÁ: lá đang trên sân khấu
-  /// KHÔNG hiện trong khay (một lá chỉ ở đúng một nơi tại một thời
-  /// điểm). Khay chỉ hiện các lá đã rút mà không đang trên sân khấu.
-  /// Ấn vào lá trong khay: lá đó lên sân khấu (rời khay), lá đang
-  /// trên sân khấu (nếu có) thu xuống khay. Ấn vào lá trên sân khấu:
-  /// lá đó thu xuống khay (xem _collectStageCard).
-  Widget _buildBottomTray(List<TarotCardModel> drawnCards, ReadingProvider readingProvider, dynamic theme) {
+  /// Khay các lá đã rút: một dải trải hết bề ngang ở đáy màn. Hàng mỏng phía
+  /// trên có số lá, các lượt xáo cũ và hai nút phụ; dưới là dãy lá kéo ngang.
+  /// Chưa có gì thì không hiện khay.
+  Widget _buildTray(List<TarotCardModel> drawnCards,
+      ReadingProvider readingProvider, dynamic theme) {
+    final hasCards = drawnCards.isNotEmpty;
+    if (!hasCards && _closedRounds.isEmpty) return const SizedBox.shrink();
     final settings = context.watch<SettingsProvider>();
-    // Cao cố định — không đổi theo số lá (xem doc ở trên).
-    final trayHeight = _isDesktop ? 216.0 : (_isPhone ? 156.0 : 132.0);
-    final trayThumbWidth = _isDesktop ? 128.0 : 80.0;
-    if (drawnCards.isEmpty) {
-      return Container(
-        height: trayHeight,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          // Nền tối riêng của khay: lá trong khay không còn nổi
-          // lơ lửng trên viền gỗ — khay là một vật riêng, nhìn rõ.
-          color: Colors.black.withOpacity(0.55),
-          border: Border(top: BorderSide(color: theme.glassBorderColor, width: 0.5)),
-        ),
-        child: Text(
-          settings.tr('reading.trayEmpty'),
-          style: TextStyle(color: theme.secondaryTextColor, fontSize: _isDesktop ? 12 : 13),
-        ),
-      );
-    }
-
-    // Chỉ các lá KHÔNG trên sân khấu mới hiện trong khay.
-    final trayIndices = <int>[];
-    for (var i = 0; i < drawnCards.length; i++) {
-      if (i != _selectedCardIndex) trayIndices.add(i);
-    }
+    final media = MediaQuery.of(context);
+    final side = max(_isPhone ? 16.0 : 28.0, (media.size.width - 1360) / 2);
+    final cardHeight = _trayCardHeight(context);
+    // Lá đang đọc nằm trên bàn, không lặp lại trong khay.
+    final inTray = [
+      for (var i = 0; i < drawnCards.length; i++)
+        if (i != _selectedCardIndex) i
+    ];
+    final rounds = _closedRounds.isEmpty ? null : _buildRoundsStrip(theme);
 
     return Container(
-      // Key khay: điểm đến dự phòng khi ô lá bị cuộn ra ngoài
-      // ListView (chưa build) — thiếu key thì flight bị hủy.
-      key: _trayContainerKey,
-      height: trayHeight,
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.only(bottom: max(14.0, media.padding.bottom + 6)),
       decoration: BoxDecoration(
-        color: Colors.black.withOpacity(0.55),
-        border: Border(top: BorderSide(color: theme.glassBorderColor, width: 0.5)),
-      ),
-    child: Row(children: [Expanded(child: DragTarget<TarotCardModel>(
-        onWillAccept: (data) => data != null,
-        onAccept: (data) {
-          // Kéo thả 1 lá bài mới từ khay chọn bài xuống: rút lá đó
-          // (lên sân khấu — không hiện trong khay khi đang đọc).
-          _drawCardModel(data);
-        },
-        builder: (context, candidateData, rejectedData) {
-          final isHovered = candidateData.isNotEmpty;
-          return Container(
-            color: isHovered ? theme.primaryColor.withOpacity(0.08) : Colors.transparent,
-            child: ScrollConfiguration(
-              behavior: MouseDragScrollBehavior(), // Hỗ trợ kéo chuột để trượt ngang mượt mà
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                physics: const AlwaysScrollableScrollPhysics(),
-                itemCount: trayIndices.length,
-          itemBuilder: (context, index) {
-            final drawnIndex = trayIndices[index];
-            final card = drawnCards[drawnIndex];
-            return GestureDetector(
-              onTap: () => _selectCard(drawnIndex),
-              child: _buildBottomTrayItem(card, theme, trayThumbWidth, drawnIndex),
-              );
-          },
-              ),
-            ),
-          );
-        },
-    ),
-                                   ),
-                          _buildTrayActions(theme, readingProvider),
-                          ],
-               ),
-    );
-  }
-
-  Widget _buildTrayActions(dynamic theme, ReadingProvider readingProvider) {
-    final settings = context.read<SettingsProvider>();
-    return Container(
-      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x990C0615), Color(0xE60C0615)],
+        ),
         border: Border(
-          left: BorderSide(color: theme.glassBorderColor, width: 0.5),
-          ),
-        ),
-      padding: const EdgeInsets.symmetric(horizontal:  8),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _buildTrayActionButton(
-            theme,
-            icon: Icons.delete_sweep,
-            label: settings.tr('reading.clearAllCards'),
-            onPressed: () => _clearTable(readingProvider),
-            ),
-          const SizedBox(height: 8),
-          _buildTrayActionButton(
-            theme,
-            icon: Icons.shuffle,
-            label: settings.tr('reading.reshuffle'),
-            onPressed: () => _reshuffle(readingProvider),
-            ),
-          ],
-        ),
-      );
-  }
-
-  Widget _buildTrayActionButton(
-    dynamic theme, {
-      required IconData icon,
-      required String label,
-      required VoidCallback onPressed,
-    }) {
-    return SizedBox(
-      width: 116,
-      height: _isDesktop ? 48 : 40,
-      child: OutlinedButton.icon(
-        onPressed: onPressed,
-        icon: Icon(icon, size: 18, color: theme.primaryColor),
-        label: Text(
-          label,
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: _isDesktop ? 13 : 12,
-            ),
-          overflow: TextOverflow.ellipsis,
-          ),
-        style: OutlinedButton.styleFrom(
-          side: BorderSide(color: theme.primaryColor.withOpacity(0.6)),
-          backgroundColor: Colors.black.withOpacity(0.45),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(8),
-            ),
-          ),
-        ),
-      );
-  }
-
-/// Khay phụ: dải chip các lượt đã lưu, nằm ngay trên khay (chỉ hiện khi có lượt đã lưu).
-  /// Bấm 1 chip → dialog xem lại lượt đó (các lá + xuôi/ngược).
-  Widget _buildRoundsStrip(dynamic theme) { if (_closedRounds.isEmpty) return const Padding(padding: EdgeInsets.only(bottom: 8), child: Text('Lượt xáo cũ: chưa có — rút bài rồi bấm Xáo lại để lưu lượt', style: TextStyle(color: Colors.white70, fontSize: 13)));
-      final settings = context.watch<SettingsProvider>();
-      return SizedBox(
-            height: 36,
-            child: ListView.builder(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _closedRounds.length,
-                    itemBuilder: (context, index) {
-                              final round = _closedRounds[index];
-                              final label = round.question.isNotEmpty
-                                            ? round.question
-                                            : '${settings.tr('reading.roundDefault')} ${index + 1}';
-                              return Padding(
-                                          padding: const EdgeInsets.only(right: 8),
-                                          child: ActionChip(
-                                                        label: Text(
-                                                                        '$label • ${round.cards.length} ${settings.tr('reading.cardUnit')}',
-                                                                        style: const TextStyle(color: Colors.white, fontSize: 12),
-                                                                      ),
-                                                        backgroundColor: Colors.black.withOpacity(0.55),
-                                                        side: BorderSide(color: theme.primaryColor.withOpacity(0.6)),
-                                                        onPressed: () => _reopenRoundToTray(index),
-                                                      ),
-                                        );
-                    },
-                  ),
-          );
-  }
-
-  /// Xem lại 1 lượt đã lưu: dialog liệt kê các lá của lượt đó (ảnh + tên + xuôi/ngược).
-  /// §70 mục 1: dialog ôm khít nội dung — rộng cố định 440px (không dùng
-  /// double.maxFinite: nó kéo dialog rộng bằng cả màn hình), cao ôm nội
-  /// dung nhờ shrinkWrap, lượt nhiều lá thì cuộn trong cap 62% màn hình.
-  void _showRoundDialog(BuildContext context, int roundIndex) {
-      if (roundIndex < 0 || roundIndex >= _closedRounds.length) return;
-      final round = _closedRounds[roundIndex];
-      final settings = context.read<SettingsProvider>();
-      final theme = settings.currentThemeData;
-      final label = round.question.isNotEmpty
-              ? round.question
-              : '${settings.tr('reading.roundDefault')} ${roundIndex + 1}';
-      showDialog(
-            context: context,
-            builder: (context) {
-              final dialogWidth =
-                min(440.0, MediaQuery.of(context).size.width - 96);
-                    return AlertDialog(
-                              backgroundColor: theme.backgroundColor,
-                              title: Text(label, style: TextStyle(color: theme.textColor)),
-                              content: SizedBox(
-                                width: dialogWidth,
-                                child: ConstrainedBox(
-                                          constraints: BoxConstraints(
-                                          maxHeight: MediaQuery.of(context).size.height * 0.62,
-                                            ),
-                                  child: ListView.builder(
-                                                        shrinkWrap: true,
-                                                        itemCount: round.cards.length,
-                                                        itemBuilder: (context, i) {
-                                                                        final card = round.cards[i];
-                                                                        final reversed =
-                                                                                            i < round.isReversed.length && round.isReversed[i];
-                                                                        return ListTile(
-                                                                                          leading: SizedBox(
-                                                                                                              width: 36,
-                                                                                                              height: 58,
-                                                                                                              child: TarotCardImage(card: card, fit: BoxFit.contain),
-                                                                                                            ),
-                                                                                          title: Text(card.name,
-                                                                                                                          style: TextStyle(color: theme.textColor)),
-                                                                                          subtitle: reversed
-                                                                                              ? Text(settings.tr('reading.reversed'),
-                                                                                                                             style: TextStyle(color: theme.primaryColor))
-                                                                                              : null,
-                                                                                        );
-                                                        },
-                                                      ),
-                                        ),
-                              ),
-                              actions: [
-                                          TextButton(
-                                                        onPressed: () => Navigator.pop(context),
-                                                        child: Text(settings.tr('common.close'),
-                                                                                    style: TextStyle(color: theme.primaryColor))
-                                                      ),
-                                        ],
-                            );
-            },
-          );
-  }
-  
-                                /// Thumbnail lá bài trong khay: PC 100 rộng (gần bằng lá trên
-  /// bàn), phone/tablet 64 rộng, tỉ lệ 5:8. Ảnh lá hiện TRỌN
-  /// (contain, nền đen) — ảnh gốc 7:12, cover cắt mất tên lá.
-  /// Mỗi ô có key riêng (theo id lá) để đo rect làm điểm đến của
-/// flight về khay; ô đang bay về thì ẩn đi, hiện lại đúng lúc
-  /// lá đáp xuống (cùng rect nên không thấy ngắt cảnh). Khay KHÔNG
-  /// có lá nào được chọn (lá trên sân khấu không nằm trong khay) nên
-  /// mọi ô đều dùng viền thường, không viền vàng.
-  Widget _buildBottomTrayItem(
-      TarotCardModel card, dynamic theme, double width, int drawnIndex) {
-    // Mỗi lá trong khay có display list riêng: đổi lá chọn /
-    // cuộn khay không vẽ lại các lá còn lại.
-    final isFlyingToTray = (_trayFlight != null && _isSameCard(_trayFlight!.card, card)) ||
-          (_pendingFlightCard != null && _isSameCard(_pendingFlightCard!, card));
-    final settings = context.read<SettingsProvider>();
-    return RepaintBoundary(
-      key: _trayItemKeys.putIfAbsent(_cardKey(card), () => GlobalKey()),
-      child: Opacity(
-        opacity: isFlyingToTray ? 0.0 : 1.0,
-        child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: width,
-        margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-        decoration: BoxDecoration(
-          // Nền đen cho contain: hai viền đen mỏng hai bên lá.
-          // §47: bo góc 8/6→4/4 như lưới chọn bài — góc bo không
-          // cắt mất chữ ở góc ảnh (vd chữ J của JUSTICE).
-          color: Colors.black,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(
-            color: theme.glassBorderColor,
-            width: 1,
-          ),
-        ),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(4),
-          child: AspectRatio(
-            aspectRatio: 5 / 8,
-            child: TarotCardImage(card: card, fit: BoxFit.contain),
-          ),
-        ),
-          // §70 mục 3: nút × HIỆN LUÔN ở góc trên-phải mỗi lá trong
-            // khay (quyết của user 2026-12-06 — không giấu sau long-press).
-            // Bấm × thì xóa lá đó; bấm thường vào lá vẫn chọn lên sân khấu.
-            Positioned(
-              top: -8,
-              right: -8,
-              child: GestureDetector(
-                onTap: () => _deleteTrayCard(drawnIndex),
-                child: Tooltip(
-                  message: settings.tr('reading.deleteCard'),
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: Colors.red,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 1.5),
-                      ),
-                    child: const Icon(Icons.close, size: 18, color: Colors.white),
-                    ),
-                  ),
-                ),
-              ),
-        ],
-          ),
-        ),
+            top: BorderSide(
+                color: theme.primaryColor.withOpacity(0.3), width: 0.8)),
       ),
-    );
-  }
-
-  /// Nền bàn là MỘT ẢNH CẢNH (§46, "hệ chọn hình nền"): mỗi cảnh
-  /// là một ảnh toàn khung 1920x1280 — bàn gỗ + khăn + đồ decor +
-  /// xấp bài vẽ sẵn trong cùng một ảnh, đúng ảnh đã duyệt (xem
-  /// _sceneImageAsset). KHÔNG còn lớp gỗ riêng, lớp khăn cắt riêng,
-  /// lớp decor riêng — cả ba đã nằm trong ảnh cảnh. Trên bàn không
-  /// còn lá nào — lá đang đọc hiện trên màn hình (xem
-  /// _buildDesktopStage). Chỉ một vệt tối nhẹ sát mép dưới (sau khay
-  /// bài). Tắt "Hiện mặt bàn" thì tranh tắt, nền đen. Đổi cảnh thì
-  /// cross-fade ngay (AnimatedSwitcher, chỉ mờ, không scale).
-  /// `clothStyle` trong prefs giờ CHỌN CẢNH (giữ nguyên tên key và
-  /// giá trị đã lưu — 5 cảnh trùng tên 5 khăn cũ).
-  Widget _buildTableBackground(UserPreferencesModel prefs, Widget child) {
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: prefs.showTable
-          ? BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage(_sceneImageAsset(prefs.clothStyle)),
-                fit: BoxFit.cover,
-              ),
-            )
-          : const BoxDecoration(
-              color: Colors.black87, // Hiển thị màu đen tối giản nếu tắt lớp Mặt Bàn
-            ),
-      child: Stack(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Đổi cảnh: cross-fade giữa hai ảnh cảnh (chỉ mờ, không
-          // scale — scale sẽ làm lệch khớp với xấp bài trong lúc
-          // chuyển). Ảnh cảnh là DecorationImage của Container nên
-          // không AnimatedSwitcher được trực tiếp; đổi cảnh làm
-          // Container vẽ lại ảnh mới — hiệu ứng mờ dần do Image
-          // tự fade khi asset đổi (gaplessPlayback giữ ảnh cũ tới
-          // khi ảnh mới sẵn sàng, không nhấp nháy).
-          // Lớp phủ tối: KHÔNG làm tối cả bức tranh — chỉ một vệt
-          // tối nhẹ ở sát mép dưới (phía sau khay bài), cho MỌI
-          // thiết bị. Tranh giữ nguyên độ sáng và màu. Panel giải
-          // nghĩa đã có nền đen 0.72 riêng.
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0.0, 0.78, 1.0],
-                colors: [
-                  Color(0x00000000),
-                  Color(0x00000000),
-                  Color(0x66000000),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: side),
+            child: SizedBox(
+              height: _isDesktop ? 36 : 44,
+              child: Row(
+                children: [
+                  if (hasCards)
+                    Text(
+                      settings
+                          .tr('reading.drawnCount')
+                          .replaceAll('{n}', '${drawnCards.length}'),
+                      style: const TextStyle(
+                          color: Color(0xFFF3EAD9),
+                          fontFamily: kTableFont,
+                          fontSize: 14),
+                    ),
+                  const SizedBox(width: 18),
+                  Expanded(
+                      child: _isPhone && hasCards
+                          ? const SizedBox.shrink()
+                          : rounds ?? const SizedBox.shrink()),
+                  if (hasCards) ...[
+                    _trayAction(Icons.shuffle, settings.tr('reading.reshuffle'),
+                        () => _reshuffle(readingProvider)),
+                    _trayAction(
+                        Icons.delete_outline,
+                        settings.tr('reading.clearAllCards'),
+                        () => _clearTable(readingProvider)),
+                  ],
                 ],
               ),
             ),
           ),
-
-          // Nội dung của ứng dụng
-          child,
+          // Điện thoại hẹp: các lượt cũ xuống một hàng riêng.
+          if (_isPhone && hasCards && rounds != null)
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: side),
+              child: SizedBox(height: 34, child: rounds),
+            ),
+          if (hasCards)
+            DragTarget<TarotCardModel>(
+              onAcceptWithDetails: (details) => _drawCardModel(details.data),
+              builder: (context, candidates, _) => Container(
+                // Điểm đến dự phòng khi ô của lá đang bị cuộn ra ngoài.
+                key: _trayContainerKey,
+                height: cardHeight + CornerX.inset + 12,
+                color: candidates.isEmpty
+                    ? null
+                    : theme.primaryColor.withOpacity(0.08),
+                child: ScrollConfiguration(
+                  behavior: MouseDragScrollBehavior(),
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.only(left: side, right: side - 10),
+                    itemCount: inTray.length,
+                    itemBuilder: (context, i) => _buildTrayItem(
+                        drawnCards[inTray[i]], inTray[i], cardHeight),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  /// Ảnh cảnh (hình nền) theo kiểu đã chọn (§46): MỘT ảnh toàn
-  /// khung 1920x1280 cho mỗi cảnh — bàn gỗ + khăn + đồ decor +
-  /// xấp bài vẽ sẵn trong cùng một ảnh, đúng ảnh đã duyệt.
-  String _sceneImageAsset(String clothStyle) {
-    switch (clothStyle) {
-      case 'Nhung Xanh Rừng':
-        return 'assets/images/scene_green.jpg';
-      case 'Linen Be':
-        return 'assets/images/scene_beige.jpg';
-      case 'Nhung Đỏ Rượu':
-        return 'assets/images/scene_burgundy.jpg';
-      case 'Nhung Xanh Đêm':
-        return 'assets/images/scene_blue.jpg';
-      case 'Nhung Xanh Ngọc':
-      default:
-        return 'assets/images/scene_teal.jpg';
-    }
+  /// Nút phụ trong khay: chỉ biểu tượng và chữ nhạt, không viền không nền,
+  /// để mắt thấy lá trước. Vùng bấm vẫn cao hết hàng.
+  Widget _trayAction(IconData icon, String label, VoidCallback onPressed) {
+    const color = Color(0xFFC9BACF);
+    return TextButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 16, color: color),
+      label: Text(label,
+          style: const TextStyle(
+              color: color,
+              fontFamily: kTableFont,
+              fontSize: 13,
+              fontWeight: FontWeight.w400)),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        minimumSize: const Size(0, 44),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+    );
   }
 
+  /// Các lượt đã xáo: chữ vàng kéo ngang, bấm một lượt thì các lá của lượt đó
+  /// mở lại vào khay.
+  Widget _buildRoundsStrip(dynamic theme) {
+    final settings = context.watch<SettingsProvider>();
+    return ScrollConfiguration(
+      behavior: MouseDragScrollBehavior(),
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: _closedRounds.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 6),
+        itemBuilder: (context, index) {
+          final round = _closedRounds[index];
+          final label = round.question.isNotEmpty
+              ? round.question
+              : '${settings.tr('reading.roundDefault')} ${index + 1}';
+          return TextButton(
+            onPressed: () => _reopenRoundToTray(index),
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              minimumSize: const Size(0, 34),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              '$label • ${round.cards.length} ${settings.tr('reading.cardUnit')}',
+              style: TextStyle(
+                  color: theme.primaryColor,
+                  fontFamily: kTableFont,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w400),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  /// Một lá trong khay. Chạm vào lá thì lá lên bàn; nút × luôn hiện ở góc
+  /// (quyết của chủ app 06/12/2026) thì bỏ hẳn lá đó.
+  Widget _buildTrayItem(TarotCardModel card, int drawnIndex, double height) {
+    // Lá đang bay về đây thì ẩn tới lúc đáp, để không thấy hai bản.
+    final flying = _trayFlight?.card ?? _pendingFlightCard;
+    final hidden = flying != null && _isSameCard(flying, card);
+    return Opacity(
+      opacity: hidden ? 0 : 1,
+      child: Stack(
+        children: [
+          Padding(
+            padding:
+                const EdgeInsets.fromLTRB(0, CornerX.inset, CornerX.inset, 12),
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: GestureDetector(
+                onTap: () => _selectCard(drawnIndex),
+                child: RepaintBoundary(
+                  key: _trayItemKeys.putIfAbsent(
+                      _cardKey(card), () => GlobalKey()),
+                  child: CardFrame(card: card, height: height, small: true),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: 0,
+            right: 0,
+            child: CornerX(
+              tooltip: context.read<SettingsProvider>().tr('reading.deleteCard'),
+              onTap: () => _deleteTrayCard(drawnIndex),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTableBackground(UserPreferencesModel prefs, Widget child) =>
+      Stack(
+        fit: StackFit.expand,
+        children: [
+          TableScene(cloth: prefs.clothStyle, show: prefs.showTable),
+          child,
+        ],
+      );
 
   void _showEditTitleDialog(BuildContext context, ReadingProvider readingProvider) {
     final controller = TextEditingController(text: readingProvider.currentReadingTitle);
@@ -2587,49 +1797,6 @@ SizedBox(
 }
 
 /// Widget mô phỏng Xấp bài Tarot úp rực rỡ (tỉ lệ 5:8, theo breakpoint).
-/// Phép biến đổi BoxFit.cover của tranh cảnh gốc (1920x1280)
-/// trong một khung w x h — ĐÚNG phép mà nền cảnh (DecorationImage)
-/// đang dùng. Trả về tỉ lệ scale và độ dời (dx, dy) để đổi một
-/// điểm phân số của tranh sang tọa độ widget:
-/// x = fx*1920*scale + dx, y = fy*1280*scale + dy.
-/// Dùng phép này thì xấp bài + ô gợi ý luôn bám đúng mặt bàn khi
-/// co kéo màn hình (tỉ lệ khung hình đổi → tranh bị cắt khác đi,
-/// vật dời theo đúng tỉ lệ đó), thay vì neo cứng vào góc/khung
-/// màn hình rồi rơi ra ngoài bàn.
-/// Hàm top-level (§46) để CardStackWidget (StatelessWidget riêng)
-/// cũng gọi được.
-({double scale, double dx, double dy}) _paintingCoverTransform(
-    double w, double h) {
-  const pw = 1920.0;
-  const ph = 1280.0;
-  final scale = w / pw > h / ph ? w / pw : h / ph;
-  final dx = (w - pw * scale) / 2;
-  final dy = (h - ph * scale) / 2;
-  return (scale: scale, dx: dx, dy: dy);
-}
-
-/// Vùng chạm của xấp bài vẽ trong cảnh (§46): hộp bao quanh xấp
-/// bài (lá trên cùng + mép giấy kem) trong từng cảnh, đo bằng mắt
-/// từ đúng ảnh cảnh đã duyệt (1920x1280) rồi đổi sang phân số
-/// tranh — xem DECK_RECTS.md. Chạm vào vùng này = rút bài.
-/// Mép dưới của hộp teal cắt ngắn 10px so với đáy xấp thật để
-/// hộp không đè lên đầu cụm thạch anh.
-Rect deckRectForScene(String clothStyle) {
-  switch (clothStyle) {
-    case 'Nhung Xanh Rừng':
-      return const Rect.fromLTWH(0.2917, 0.2734, 0.1771, 0.2305);
-    case 'Linen Be':
-      return const Rect.fromLTWH(0.2760, 0.2852, 0.2318, 0.2031);
-    case 'Nhung Đỏ Rượu':
-      return const Rect.fromLTWH(0.2396, 0.2617, 0.2578, 0.2422);
-    case 'Nhung Xanh Đêm':
-      return const Rect.fromLTWH(0.2370, 0.2773, 0.2813, 0.2266);
-    case 'Nhung Xanh Ngọc':
-    default:
-      return const Rect.fromLTWH(0.2396, 0.2500, 0.2031, 0.2422);
-  }
-}
-
 /// Một chuyến bay về khay: lá nào, bay từ rect nào (sân khấu) về
 /// rect nào (ô của nó trong khay). Rect tính theo tọa độ của lớp
 /// bay (Stack bọc body desktop).
@@ -2638,57 +1805,6 @@ class _TrayFlight {
   final Rect from;
   final Rect to;
   const _TrayFlight({required this.card, required this.from, required this.to});
-}
-
-/// Xấp bài đã vẽ sẵn trong ảnh cảnh (bàn + khăn + decor + xấp
-/// trong một ảnh) nên widget này KHÔNG vẽ gì cả: nó chỉ là một
-/// GestureDetector trong suốt đúng vị trí + kích cỡ của xấp vẽ
-/// trong cảnh đang chọn (xem deckRectForScene). Chạm vào xấp vẽ
-/// = rút bài (onTap mở khay chọn bài, giữ nguyên logic rút bài
-/// cũ). KHÔNG còn khung xấp vẽ bằng code, KHÔNG còn ảnh mặt lưng
-/// riêng, KHÔNG còn nhãn "Xấp bài" (§57: chữ thừa trên mặt bàn).
-/// Dùng trong hai chỗ: _buildDesktopTable (đặt trên bàn, neo theo
-/// phép cover của tranh) và _buildEmptyTable (phone, đặt giữa màn
-/// hình — hộp chạm vẫn theo đúng tỉ lệ cảnh, chỉ không neo vị trí).
-class CardStackWidget extends StatelessWidget {
-  final VoidCallback onTap;
-  /// §70.1: báo vị trí chạm xuống (tọa độ toàn màn hình) cho bên gọi,
-  /// để bên gọi kiểm tap có rơi lên sân khấu không. Null = không cần.
-  final ValueChanged<TapDownDetails>? onTapDown;
-  final dynamic theme;
-
-  /// Kích cỡ hộp chạm (px widget). Desktop: _buildDesktopTable tính
-  /// từ deckRectForScene + phép cover rồi truyền vào — hộp chạm
-  /// khớp đúng xấp vẽ trong cảnh. Null: dùng cỡ mặc định theo
-  /// thiết bị (phone: _buildEmptyTable, hộp chạm ở giữa màn hình).
-  final Size? tapSize;
-
-  const CardStackWidget({Key? key, required this.onTap, required this.theme, this.tapSize, this.onTapDown})
-      : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    // Cỡ hộp chạm mặc định = cỡ xấp bài cũ (rộng × 8/5): PC 96,
-    // tablet 108, phone 84. Chỉ dùng khi không truyền tapSize.
-    final size = tapSize ??
-        (Responsive.isDesktop(context)
-            ? const Size(96, 153.6)
-            : Responsive.isTablet(context)
-                ? const Size(108, 172.8)
-                : const Size(84, 134.4));
-    // Chỉ còn hộp chạm trong suốt đúng vị trí + cỡ xấp vẽ trong
-    // cảnh. Không vẽ gì — xấp bài đã nằm trong ảnh cảnh phía dưới.
-    // Nhãn "Xấp bài" đã bỏ (§57): chữ thừa trên mặt bàn.
-    return GestureDetector(
-        onTapDown: onTapDown,
-      onTap: onTap,
-      child: Container(
-        width: size.width,
-        height: size.height,
-        color: Colors.transparent,
-      ),
-    );
-  }
 }
 
 /// Custom ScrollBehavior hỗ trợ kéo cuộn bằng chuột trên Web & Desktop
