@@ -125,10 +125,7 @@ class AuthProvider extends ChangeNotifier {
   /// callback exchange in [handleOAuthCallback]) and after a saved
   /// session is validated on app start (page reload) in
   /// [restoreSession]. Wired by `main.dart` to run the automatic
-  /// cloud sync ([CloudSyncService.syncAfterLogin] — the two-way
-  /// login policy: download when the cloud has data this device
-  /// lacks, upload when this device has user data the cloud lacks,
-  /// never overwrite when both sides have data).
+  /// cloud sync ([CloudSyncService.syncContent], both ways).
   ///
   /// This is a plain callback because AuthProvider cannot import
   /// the sync service (that would be a circular import — the sync

@@ -6,39 +6,30 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/constants/tarot_symbols.dart';
 import '../../core/app_platform.dart';
- import '../../core/guide_dialog.dart';
-import '../../core/guide_view.dart';
+import '../../core/guide_dialog.dart';
 import '../../core/responsive.dart';
 import '../../core/tarot_router_api.dart';
 import '../../data/datasources/preferences_service.dart';
+import '../../data/datasources/tarotdesk_api_service.dart';
 import '../../data/models/tarot_card.dart';
 import '../../logic/auth_provider.dart';
 import '../../logic/deck_provider.dart';
 import '../../logic/reading_provider.dart';
 import '../../logic/settings_provider.dart';
+import '../../logic/shared_deck.dart';
 import 'book_service_screen.dart';
 import 'book_store_screen.dart';
-import '../widgets/glass_panel.dart';
 import '../widgets/localized_card_text.dart';
 import '../widgets/localized_content_text.dart';
 import '../widgets/smoke_particle_effect.dart';
+import '../widgets/table_kit.dart';
 import '../widgets/tarot_card_image.dart';
 import '../widgets/twinkling_title.dart';
 
-/// Màn hình chính TarotDesk (Giao diện Tiếng Việt Tinh gọn)
-///
-/// Bố cục mobile-first, Android là chính:
-/// - Điện thoại (<600dp): 1 cột, lá bài hero lớn ở trên, 1 CTA chính,
-///   2 action phụ, thẻ bộ bài, footer lịch sử gọn.
-/// - iPad / tablet (600–1024dp): 2 cột — hero bên trái, bộ bài + CTA +
-///   action phụ bên phải, căn giữa tối đa 720dp.
-/// - PC / desktop (>1024dp): KHÔNG còn cột 1080 căn giữa. Dùng trọn chiều
-///   rộng màn hình: hero gọn bên trái, bộ bài + CTA + action phụ bên phải,
-///   nền bàn gỗ (cùng thế giới bàn trải bài góc nhìn thứ nhất), chữ và lá
-///   bài thu nhỏ cho gọn ở 4K. Hero desktop 160 rộng (bằng cỡ lá bài trên
-///   bàn), tiêu đề 24, CTA cao 40.
+/// Trang chủ (layout v19): một cột giữa bàn, từ trên xuống là lá bài hôm nay
+/// mở sẵn giữa hai lá úp, tên và nghĩa lá, bộ bài đang dùng, hàng nút. Kéo
+/// ngang trên lá để đổi bộ bài. Mọi cỡ màn dùng chung bố cục này.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
 
@@ -57,7 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
   /// của HomeScreen: bật ngay khi [_maybeShowGuidePopup] chạy lần
   /// đầu, dù cờ cài đặt có cho hiện hay không.
   bool _guidePopupShown = false;
-  
+  final ScrollController _meaningScroll = ScrollController();
+
   Future<void> _openDownloadLink(String url) async {
     final uri = Uri.parse(url);
     await launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -82,7 +74,13 @@ class _HomeScreenState extends State<HomeScreen> {
               width: 48,
               height: 48,
               child: Image.asset(
-                'assets/images/neito-logo-n-transparent.webp', errorBuilder: (context, error, stackTrace) => const Center(child: Text('N', style: TextStyle(color: Color(0xFFE50914), fontSize: 36, fontWeight: FontWeight.w900))),
+                'assets/images/neito-logo-n-transparent.webp',
+                errorBuilder: (context, error, stackTrace) => const Center(
+                    child: Text('N',
+                        style: TextStyle(
+                            color: Color(0xFFE50914),
+                            fontSize: 36,
+                            fontWeight: FontWeight.w900))),
                 width: 48,
                 height: 48,
                 fit: BoxFit.cover,
@@ -300,97 +298,101 @@ class _HomeScreenState extends State<HomeScreen> {
       width: compact ? 40 : 48,
       height: 48,
       child: PopupMenuButton<String>(
-      tooltip: 'Tải app',
-      position: PopupMenuPosition.under,
-      color: backgroundColor,
-      surfaceTintColor: Colors.transparent,
-      elevation: 8,
-      shadowColor: Colors.black.withOpacity(0.45),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: primaryColor.withOpacity(0.35)),
-      ),
-      constraints: const BoxConstraints(minWidth: 240, maxWidth: 280),
-      icon: Icon(Icons.download_rounded, color: primaryColor, size: 24),
-      onSelected: (url) => _openDownloadLink(url),
-      itemBuilder: (context) => [
-        PopupMenuItem<String>(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          mouseCursor: SystemMouseCursors.click,
-          value: 'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
-          child: SizedBox(
-            width: 252,
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: primaryColor.withOpacity(0.15),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: primaryColor.withOpacity(0.3)),
+        tooltip: 'Tải app',
+        position: PopupMenuPosition.under,
+        color: backgroundColor,
+        surfaceTintColor: Colors.transparent,
+        elevation: 8,
+        shadowColor: Colors.black.withOpacity(0.45),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: primaryColor.withOpacity(0.35)),
+        ),
+        constraints: const BoxConstraints(minWidth: 240, maxWidth: 280),
+        icon: Icon(Icons.download_rounded, color: primaryColor, size: 24),
+        onSelected: (url) => _openDownloadLink(url),
+        itemBuilder: (context) => [
+          PopupMenuItem<String>(
+            height: 56,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            mouseCursor: SystemMouseCursors.click,
+            value:
+                'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Android.apk',
+            child: SizedBox(
+              width: 252,
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: primaryColor.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: primaryColor.withOpacity(0.3)),
+                    ),
+                    child: Icon(Icons.android, color: primaryColor, size: 20),
                   ),
-                  child: Icon(Icons.android, color: primaryColor, size: 20),
-                ),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    'Android — APK',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      'Android — APK',
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
-              ],
+                  const SizedBox(width: 8),
+                  Icon(Icons.chevron_right,
+                      color: secondaryTextColor, size: 18),
+                ],
+              ),
             ),
           ),
-        ),
-        PopupMenuItem<String>(
-          height: 56,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          mouseCursor: SystemMouseCursors.click,
-          value: 'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe',
-          child: SizedBox(
-            width: 252,
-            child: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: primaryColor.withOpacity(0.15),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: primaryColor.withOpacity(0.3)),
-                  ),
-                  child: Icon(
-                    Icons.desktop_windows,
-                    color: primaryColor,
-                    size: 20,
-                  ),
-                ),
-                SizedBox(width: 14),
-                Expanded(
-                  child: Text(
-                    'Windows — File cài đặt EXE',
-                    style: TextStyle(
-                      color: textColor,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+          PopupMenuItem<String>(
+            height: 56,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+            mouseCursor: SystemMouseCursors.click,
+            value:
+                'https://github.com/Neito112/TarotDesk/releases/latest/download/TarotDesk-Windows-Setup.exe',
+            child: SizedBox(
+              width: 252,
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: primaryColor.withOpacity(0.15),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: primaryColor.withOpacity(0.3)),
+                    ),
+                    child: Icon(
+                      Icons.desktop_windows,
+                      color: primaryColor,
+                      size: 20,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Icon(Icons.chevron_right, color: secondaryTextColor, size: 18),
-              ],
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Text(
+                      'Windows — File cài đặt EXE',
+                      style: TextStyle(
+                        color: textColor,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(Icons.chevron_right,
+                      color: secondaryTextColor, size: 18),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
       ),
     );
   }
@@ -427,6 +429,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     _dayRolloverTimer?.cancel();
+    _meaningScroll.dispose();
     super.dispose();
   }
 
@@ -626,76 +629,248 @@ class _HomeScreenState extends State<HomeScreen> {
       deckProvider.currentDeckCards,
       _dailyCardSeed(context.watch<AuthProvider>()),
     );
-    final isDesktop = Responsive.isDesktop(context);
+    final prefs = settings.userPrefs;
+    final phone = Responsive.isPhone(context);
 
     return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        child: Container(
-          // Lớp tối để chữ đọc được trên nền gỗ; đậm hơn ở trên cùng.
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                theme.backgroundColor.withOpacity(isDesktop ? 0.10 : 0.38),
-                theme.backgroundColor.withOpacity(isDesktop ? 0.22 : 0.48),
-              ],
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          TableScene(cloth: prefs.clothStyle, show: prefs.showTable),
+          SmokeParticleEffect(
+            enableSmoke: prefs.enableSmokeParticles,
+            child: SafeArea(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1200),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                        phone ? 18 : 28, phone ? 12 : 18, phone ? 18 : 28, 14),
+                    child: Column(
+                      children: [
+                        _buildHeader(context, theme, settings, compact: !phone),
+                        Expanded(
+                          child: LayoutBuilder(
+                            builder: (context, c) => SingleChildScrollView(
+                              child: ConstrainedBox(
+                                constraints:
+                                    BoxConstraints(minHeight: c.maxHeight),
+                                child: _buildCentre(context, theme, settings,
+                                    deckProvider, readingProvider, dailyCard),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
-          child: SmokeParticleEffect(
-            enableSmoke: settings.userPrefs.enableSmokeParticles,
-            child: SafeArea(
-              child: isDesktop
-                  ? _buildDesktopBody(
-                      context,
-                      theme,
-                      settings,
-                      deckProvider,
-                      readingProvider,
-                      dailyCard,
-                    )
-                  : ResponsiveCenter(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16.0,
-                        vertical: 12.0,
-                      ),
-                      child: SingleChildScrollView(
-                        physics: const BouncingScrollPhysics(),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            _buildHeader(context, theme, settings),
-                            const SizedBox(height: 20),
-                            if (Responsive.isPhone(context))
-                              _buildPhoneLayout(
-                                context,
-                                theme,
-                                settings,
-                                deckProvider,
-                                dailyCard,
-                              )
-                            else
-                              _buildWideLayout(
-                                context,
-                                theme,
-                                settings,
-                                deckProvider,
-                                dailyCard,
-                              ),
-                            const SizedBox(height: 16),
-                            _buildHistoryFooter(
-                              context,
-                              theme,
-                              settings,
-                              readingProvider,
-                            ),
-                            const SizedBox(height: 8),
-                          ],
-                        ),
+          GoldFrame(color: theme.primaryColor),
+        ],
+      ),
+    );
+  }
+
+  /// Cột giữa: lá ngày, nghĩa, bộ bài đang dùng, hàng nút, lượt gần nhất.
+  Widget _buildCentre(
+    BuildContext context,
+    dynamic theme,
+    SettingsProvider settings,
+    DeckProvider deckProvider,
+    ReadingProvider readingProvider,
+    TarotCardModel? card,
+  ) {
+    final phone = Responsive.isPhone(context);
+    final screen = MediaQuery.sizeOf(context);
+    final cardH =
+        (screen.height * (phone ? 0.34 : 0.43) - (screen.height < 720 ? 50 : 0))
+            .clamp(160.0, 500.0)
+            .toDouble();
+    return Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        ArcText(
+          settings.tr('home.dailyCardTitle'),
+          style: TextStyle(
+              fontFamily: kTableFont, fontSize: 14, color: theme.primaryColor),
+        ),
+        _buildFan(context, theme, settings, deckProvider, card, cardH),
+        SizedBox(height: phone ? 12 : 16),
+        card == null
+            ? Text(settings.tr('home.noDeckSelected'),
+                textAlign: TextAlign.center, style: _nameStyle(phone))
+            : LocalizedCardName(
+                card: card,
+                textAlign: TextAlign.center,
+                style: _nameStyle(phone),
+                maxLines: 2,
+              ),
+        if (card != null) ...[
+          const SizedBox(height: 8),
+          _buildDailyMeaning(context, theme, card, phone),
+        ],
+        SizedBox(height: phone ? 6 : 8),
+        _buildDeckLine(context, theme, settings, deckProvider),
+        SizedBox(height: phone ? 6 : 8),
+        _buildActions(context, theme, settings, phone),
+        if (readingProvider.readingsHistory.isNotEmpty)
+          _buildHistoryLine(context, theme, settings, readingProvider),
+      ],
+    );
+  }
+
+  TextStyle _nameStyle(bool phone) => TextStyle(
+      fontFamily: kTableFont,
+      color: const Color(0xFFF3EAD9),
+      fontSize: phone ? 21 : 25,
+      height: 1.25,
+      shadows: const [Shadow(color: Colors.black, blurRadius: 10)]);
+
+  /// Lá ngày mở sẵn giữa hai lá úp. Chạm vào lá thì xem đủ nghĩa, kéo ngang
+  /// thì đổi bộ bài.
+  Widget _buildFan(
+    BuildContext context,
+    dynamic theme,
+    SettingsProvider settings,
+    DeckProvider deckProvider,
+    TarotCardModel? card,
+    double height,
+  ) {
+    final backH = height * 0.84;
+    // Lá úp giữ màu thật, chỉ phủ bóng về phía sau lá chính.
+    Widget back(int side) => Transform.translate(
+          offset: Offset(side * height * 0.4, height * 0.02),
+          child: Transform.rotate(
+            angle: side * 0.09,
+            child: CardShell(
+              height: backH,
+              child: Container(
+                foregroundDecoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8),
+                  border:
+                      Border.all(color: const Color(0x66A99BC4), width: 0.8),
+                  gradient: LinearGradient(
+                    begin:
+                        side < 0 ? Alignment.centerLeft : Alignment.centerRight,
+                    end:
+                        side < 0 ? Alignment.centerRight : Alignment.centerLeft,
+                    colors: [
+                      side < 0
+                          ? const Color(0x1FFFB45A)
+                          : const Color(0x265A7BFF),
+                      const Color(0xA6000000),
+                    ],
+                  ),
+                ),
+                child: DeckBack(
+                    imageUrl: deckProvider.selectedDeck?.backImageUrl,
+                    height: backH),
+              ),
+            ),
+          ),
+        );
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onHorizontalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v.abs() > 80) _swipeDeck(v < 0 ? 1 : -1);
+      },
+      child: SizedBox(
+        width: double.infinity,
+        height: height + 8,
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            back(-1),
+            back(1),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              child: card == null
+                  ? CardShell(
+                      key: const ValueKey('trong'),
+                      height: height,
+                      child: DeckBack(height: height))
+                  : MouseRegion(
+                      key: ValueKey('${card.name}|${card.imagePath}'),
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () => _showDailyCardDetail(context, card, theme),
+                        child: CardFrame(card: card, height: height),
                       ),
                     ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  bool _swiping = false;
+
+  /// Đổi sang bộ kế bên. Không tải được bộ chung thì vẫn xoay trong các bộ
+  /// có sẵn trong máy.
+  Future<void> _swipeDeck(int step) async {
+    if (_swiping) return;
+    _swiping = true;
+    final provider = context.read<DeckProvider>();
+    final token = context.read<AuthProvider>().sessionToken;
+    try {
+      var shared = <Map<String, dynamic>>[];
+      try {
+        shared = await TarotdeskApiService().listSharedDecks(token);
+      } catch (_) {}
+      await selectNeighbourDeck(provider, shared, step);
+    } catch (_) {
+      // Bộ chung hỏng dữ liệu: giữ nguyên bộ đang dùng.
+    } finally {
+      _swiping = false;
+    }
+  }
+
+  Widget _buildDailyMeaning(
+      BuildContext context, dynamic theme, TarotCardModel card, bool phone) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 600),
+      child: GestureDetector(
+        onTap: () => _showDailyCardDetail(context, card, theme),
+        child: Container(
+          height: MediaQuery.sizeOf(context).height < 720
+              ? 96
+              : (phone ? 142 : 124),
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(20, 12, 4, 0),
+          decoration: BoxDecoration(
+            color: const Color(0xD9150B22),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: theme.primaryColor.withOpacity(0.28)),
+          ),
+          child: FadingScroll(
+            controller: _meaningScroll,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (card.keywordsUp.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(card.keywordsUp,
+                        style: TextStyle(
+                            fontFamily: kTableFont,
+                            color: theme.primaryColor,
+                            fontSize: 15)),
+                  ),
+                LocalizedCardMeaning(
+                  card: card,
+                  style: TextStyle(
+                      fontFamily: kTableFont,
+                      color: const Color(0xFFEDE4EE),
+                      fontSize: phone ? 15 : 16,
+                      height: 1.5),
+                ),
+              ],
             ),
           ),
         ),
@@ -703,67 +878,142 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Thân trang desktop: dùng trọn chiều rộng, không bọc ResponsiveCenter.
-  Widget _buildDesktopBody(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings,
-    DeckProvider deckProvider,
-    ReadingProvider readingProvider,
-    TarotCardModel? dailyCard,
-  ) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: max(56.0, (MediaQuery.sizeOf(context).width - 1120) / 2), vertical: max(20.0, (MediaQuery.sizeOf(context).height - 540) / 2)), // 1920: noi dung toi da 1120, can doc
-      child: SingleChildScrollView(
-        physics: const BouncingScrollPhysics(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// Bộ bài đang dùng, một dòng chữ không khung. Chạm vào thì mở kho.
+  Widget _buildDeckLine(BuildContext context, dynamic theme,
+      SettingsProvider settings, DeckProvider deckProvider) {
+    const soft = TextStyle(
+        fontFamily: kTableFont,
+        color: Color(0xFFCDBFD2),
+        fontSize: 13.5,
+        shadows: [Shadow(color: Colors.black, blurRadius: 8)]);
+    final deck = deckProvider.selectedDeck;
+    final name = TextStyle(
+        fontFamily: kTableFont,
+        fontStyle: FontStyle.italic,
+        color: theme.primaryColor,
+        fontSize: 18,
+        shadows: const [Shadow(color: Colors.black, blurRadius: 8)]);
+    final count = deckProvider.currentDeckCards.length;
+    final phone = Responsive.isPhone(context);
+    final current = InkWell(
+      onTap: () => tarotPush(context, '/library'),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            _buildHeader(context, theme, settings, compact: true),
-            const SizedBox(height: 28),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Hero gọn bên trái, cố định chiều rộng.
-                SizedBox(
-                  width: 300,
-                  child: _buildHeroCard(
-                    context,
-                    theme,
-                    settings,
-                    dailyCard,
-                    heroWidth: 160,
-                    nameFontSize: 16,
-                  ),
-                ),
-                const SizedBox(width: 48),
-                // Bộ bài + CTA + action phụ bên phải, dùng hết chiều rộng.
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _buildDeckCard(context, theme, settings, deckProvider),
-                      const SizedBox(height: 14),
-                      _buildPrimaryCta(context, theme, settings, compact: true),
-                      const SizedBox(height: 12),
-                      _buildSecondaryActions(
-                        context,
-                        theme,
-                        settings,
-                        horizontal: true,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            // Vạch vàng mảnh ngăn với footer lịch sử.
-            Container(height: 1, color: theme.primaryColor.withOpacity(0.25)),
-            const SizedBox(height: 12),
-            _buildHistoryFooter(context, theme, settings, readingProvider),
-            const SizedBox(height: 8),
+            if (!phone) ...[
+              Text(settings.tr('home.currentDeck'), style: soft),
+              const SizedBox(width: 8),
+            ],
+            deck == null
+                ? Text(settings.tr('home.noDeckSelected'), style: name)
+                : LocalizedDeckName(deck: deck, style: name, maxLines: 1),
+            if (count > 0) ...[
+              const SizedBox(width: 8),
+              Text(settings.tr('home.cardCount').replaceAll('{n}', '$count'),
+                  style: soft),
+            ],
           ],
+        ),
+      ),
+    );
+    final hint = Text('‹  ${settings.tr('home.swipeDeck')}  ›', style: soft);
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: phone
+          ? Column(children: [current, hint])
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [current, const SizedBox(width: 14), hint]),
+    );
+  }
+
+  Widget _buildActions(BuildContext context, dynamic theme,
+      SettingsProvider settings, bool phone) {
+    TextStyle label(FontWeight w) =>
+        TextStyle(fontFamily: kTableFont, fontSize: 15, fontWeight: w);
+    Widget quiet(String key, IconData icon, String route) => SizedBox(
+          height: 48,
+          child: OutlinedButton.icon(
+            onPressed: () => tarotPush(context, route),
+            icon: Icon(icon, size: 17, color: theme.primaryColor),
+            label: Text(settings.tr(key),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: label(FontWeight.w400)),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: const Color(0xFFF3EAD9),
+              backgroundColor: const Color(0xCC150B22),
+              side: BorderSide(color: theme.primaryColor.withOpacity(0.42)),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(24)),
+            ),
+          ),
+        );
+    final library = quiet('home.deckLibrary', Icons.style_outlined, '/library');
+    final past = quiet('home.pastReadings', Icons.history, '/history');
+    final start = SizedBox(
+      height: 48,
+      child: ElevatedButton.icon(
+        onPressed: () => _startNewReading(context),
+        icon: const Icon(Icons.auto_awesome, size: 17),
+        label:
+            Text(settings.tr('home.newReading'), style: label(FontWeight.w600)),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: theme.primaryColor,
+          foregroundColor: const Color(0xFF1C1226),
+          elevation: 6,
+          padding: const EdgeInsets.symmetric(horizontal: 28),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        ),
+      ),
+    );
+    if (phone) {
+      return Column(children: [
+        Row(children: [
+          Expanded(child: library),
+          const SizedBox(width: 10),
+          Expanded(child: past),
+        ]),
+        const SizedBox(height: 10),
+        SizedBox(width: double.infinity, child: start),
+      ]);
+    }
+    return Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        alignment: WrapAlignment.center,
+        children: [library, past, start]);
+  }
+
+  Widget _buildHistoryLine(BuildContext context, dynamic theme,
+      SettingsProvider settings, ReadingProvider readingProvider) {
+    const style = TextStyle(
+        fontFamily: kTableFont, color: Color(0xFFCDBFD2), fontSize: 13);
+    final history = readingProvider.readingsHistory;
+    return InkWell(
+      onTap: () => tarotPush(context, '/history'),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Text.rich(
+          TextSpan(
+            children: templateWithLocalizedName(
+              template: settings
+                  .tr('home.historyFooter')
+                  .replaceAll('{count}', '${history.length}'),
+              placeholder: '{name}',
+              nameWidget:
+                  LocalizedReadingName(name: history.first.name, style: style),
+              style: style,
+            ),
+          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
         ),
       ),
     );
@@ -810,7 +1060,11 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Image.asset(
-                  'assets/images/tarotdesk_logo_cutout.webp', errorBuilder: (context, error, stackTrace) => Icon(Icons.style, color: theme.primaryColor, size: symbolSize),
+                  'assets/images/tarotdesk_logo_cutout.webp',
+                  errorBuilder: (context, error, stackTrace) => Icon(
+                      Icons.style,
+                      color: theme.primaryColor,
+                      size: symbolSize),
                   width: symbolSize,
                   height: symbolSize,
                   fit: BoxFit.contain,
@@ -818,29 +1072,24 @@ class _HomeScreenState extends State<HomeScreen> {
                 SizedBox(width: phone ? 6 : 8),
                 settings.userPrefs.enableTwinklingText
                     ? TwinklingTitle(
-                        text: 'TarotDesk',
                         fontSize: titleSize,
                         primaryColor: theme.primaryColor,
                       )
-                    : Text(
-                        'TarotDesk',
-                        style: TextStyle(
-                          fontSize: titleSize,
-                          fontWeight: FontWeight.bold,
-                          color: theme.primaryColor,
-                        ),
-                      ),
+                    : Text.rich(
+                        tarotDeskWordmark(theme.primaryColor, titleSize)),
               ],
             ),
           ),
         ),
-        const SizedBox(width: 4),          if (shouldShowAppDownloadMenu) _buildDownloadMenu(
-          theme.primaryColor,
-          theme.backgroundColor,
-          theme.textColor,
-          theme.secondaryTextColor,
-          compact: phone,
-        ),
+        const SizedBox(width: 4),
+        if (shouldShowAppDownloadMenu)
+          _buildDownloadMenu(
+            theme.primaryColor,
+            theme.backgroundColor,
+            theme.textColor,
+            theme.secondaryTextColor,
+            compact: phone,
+          ),
         iconButton(
           icon: Icons.info_outline,
           tooltip: settings.tr('home.guideTooltip'),
@@ -866,446 +1115,6 @@ class _HomeScreenState extends State<HomeScreen> {
         SizedBox(width: phone ? 2 : 8),
         _buildBookServiceLogo(context, settings),
       ],
-    );
-  }
-
-  Widget _buildPhoneLayout(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings,
-    DeckProvider deckProvider,
-    TarotCardModel? dailyCard,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _buildHeroCard(context, theme, settings, dailyCard),
-        const SizedBox(height: 20),
-        _buildPrimaryCta(context, theme, settings),
-        const SizedBox(height: 12),
-        _buildDeckCard(context, theme, settings, deckProvider),
-        const SizedBox(height: 12),
-        _buildSecondaryActions(context, theme, settings),
-      ],
-    );
-  }
-
-  Widget _buildWideLayout(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings,
-    DeckProvider deckProvider,
-    TarotCardModel? dailyCard,
-  ) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          flex: 5,
-          child: _buildHeroCard(context, theme, settings, dailyCard),
-        ),
-        const SizedBox(width: 24),
-        Expanded(
-          flex: 6,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildDeckCard(context, theme, settings, deckProvider),
-              const SizedBox(height: 16),
-              _buildPrimaryCta(context, theme, settings),
-              const SizedBox(height: 12),
-              _buildSecondaryActions(context, theme, settings),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHeroCard(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings,
-    TarotCardModel? dailyCard, {
-    double? heroWidth,
-    double nameFontSize = 18,
-  }) {
-    final width = heroWidth ?? Responsive.cardWidth(context);
-    final height = width * 8 / 5;
-
-    return Column(
-      children: [
-        Text(
-          settings.tr('home.dailyCardTitle'),
-          style: TextStyle(
-            color: theme.secondaryTextColor,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.2,
-          ),
-        ),
-        const SizedBox(height: 12),
-        GestureDetector(
-          // Ấn vào lá ngày: hiện NỘI DUNG lá (ảnh + tên + ý nghĩa),
-          // KHÔNG vào trải bài. Muốn trải bài thì bấm nút
-          // "Trải bài mới" (CTA chính) — nút đó mới bắt đầu lượt trải.
-          onTap: dailyCard == null
-              ? null
-              : () => _showDailyCardDetail(context, dailyCard, theme),
-          child: Container(
-            width: width,
-            height: height,
-            decoration: BoxDecoration(
-              // Nền đen: ảnh lá 7:12 hiện trọn (contain) trong khung 5:8.
-              color: theme.cardBackgroundColor,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: theme.primaryColor, width: 2),
-              boxShadow: [
-                BoxShadow(
-                  color: theme.primaryColor.withOpacity(0.35),
-                  blurRadius: 20,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: dailyCard == null
-                  ? Container(
-                      color: theme.cardBackgroundColor,
-                      child: Center(
-                        child: Icon(
-                          Icons.auto_stories,
-                          color: theme.primaryColor,
-                          size: 40,
-                        ),
-                      ),
-                    )
-                  : TarotCardImage(
-                      card: dailyCard,
-                      width: width,
-                      height: height,
-                      fit: BoxFit.cover,
-                    ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        // Tên lá dài (VD "XII. Người Treo Ngược (The Hanged Man)")
-        // cho xuống 2 dòng thay vì cắt "..." — trước đây maxLines 1
-        // nên tên bị cắt ngay cả ở màn hình rộng, càng tệ trên điện thoại.
-        dailyCard == null
-            ? Text(
-                settings.tr('home.noDeckSelected'),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: theme.textColor,
-                  fontSize: nameFontSize,
-                  fontWeight: FontWeight.bold,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              )
-            : LocalizedCardName(
-                card: dailyCard,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: theme.textColor,
-                  fontSize: nameFontSize,
-                  fontWeight: FontWeight.bold,
-                ),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-        if (dailyCard != null && dailyCard.keywordsUp.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(
-            dailyCard.keywordsUp,
-            textAlign: TextAlign.center,
-            style: TextStyle(color: theme.secondaryTextColor, fontSize: 13),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildPrimaryCta(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings, {
-    bool compact = false,
-  }) {
-    // PC gọn: nút cao 40 thay vì 48, chữ 14, icon 20.
-    final height = compact ? 40.0 : 56.0;
-    return SizedBox(
-      height: height,
-      child: ElevatedButton.icon(
-        onPressed: () => _startNewReading(context),
-        icon: Icon(Icons.auto_awesome, size: compact ? 20 : 22),
-        label: Text(
-          settings.tr('home.newReading'),
-          style: TextStyle(
-            fontSize: compact ? 14 : 17,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: theme.primaryColor,
-          // Chữ tối trên nền vàng: dùng màu nền của theme đang chọn.
-          foregroundColor: theme.backgroundColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSecondaryActions(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings, {
-    bool horizontal = false,
-  }) {
-    final khoBoBai = _buildMenuCard(
-      context,
-      title: settings.tr('home.deckLibrary'),
-      icon: Icons.auto_stories,
-      color: theme.accentColor,
-      onTap: () {
-        tarotPush(context, '/library');
-      },
-    );
-    final traiBaiCu = _buildMenuCard(
-      context,
-      title: settings.tr('home.pastReadings'),
-      icon: Icons.history_edu,
-      color: theme.primaryColor,
-      onTap: () {
-        tarotPush(context, '/history');
-      },
-    );
-    if (horizontal) {
-      return Row(
-        children: [
-          Expanded(child: khoBoBai),
-          const SizedBox(width: 12),
-          Expanded(child: traiBaiCu),
-        ],
-      );
-    }
-    return Column(children: [khoBoBai, const SizedBox(height: 12), traiBaiCu]);
-  }
-
-  Widget _buildDeckCard(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings,
-    DeckProvider deckProvider,
-  ) {
-    final cardCount = deckProvider.currentDeckCards.length;
-    return GestureDetector(
-      onTap: () {
-        // §61: "Bộ bài hiện tại": mở kho để ĐỔI bộ bài. Trước đây
-        // mở chi tiết bộ ở chế độ xem bằng route
-        // /deck/detail/${deck.id}/view — nhưng bộ chung (§59)
-        // không có id local nên route thành /deck/detail/null/view,
-        // router không khớp, bấm không có tác dụng gì. Mở kho thì
-        // đổi được cả bộ local lẫn bộ chung.
-        tarotPush(context, '/library');
-      },
-      child: GlassPanel(
-        blurAmount: settings.userPrefs.enableGlassmorphism ? 12 : 0,
-        backgroundColor: theme.cardBackgroundColor,
-        borderColor: theme.glassBorderColor,
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        child: Row(
-          children: [
-            Icon(Icons.auto_stories, color: theme.primaryColor, size: 30),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    settings.tr('home.currentDeck'),
-                    style: TextStyle(
-                      color: theme.secondaryTextColor,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  deckProvider.selectedDeck == null
-                      ? Text(
-                          settings.tr('home.noDeckSelected'),
-                          style: TextStyle(
-                            color: theme.textColor,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        )
-                      : LocalizedDeckName(
-                          deck: deckProvider.selectedDeck!,
-                          style: TextStyle(
-                            color: theme.textColor,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                  if (cardCount > 0) ...[
-                    const SizedBox(height: 2),
-                    Text(
-                      settings
-                          .tr('home.cardCount')
-                          .replaceAll('{n}', '$cardCount'),
-                      style: TextStyle(
-                        color: theme.secondaryTextColor,
-                        fontSize: 11,
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: theme.secondaryTextColor,
-              size: 18,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHistoryFooter(
-    BuildContext context,
-    dynamic theme,
-    SettingsProvider settings,
-    ReadingProvider readingProvider,
-  ) {
-    if (readingProvider.readingsHistory.isEmpty) {
-      return const SizedBox.shrink();
-    }
-    final count = readingProvider.readingsHistory.length;
-    return GestureDetector(
-      onTap: () {
-        tarotPush(context, '/history');
-      },
-      child: GlassPanel(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        backgroundColor: theme.cardBackgroundColor,
-        borderColor: theme.glassBorderColor,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(
-              child: Row(
-                children: [
-                  Icon(
-                    Icons.bookmark_added,
-                    color: theme.accentColor,
-                    size: 18,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        children: templateWithLocalizedName(
-                          template: settings
-                              .tr('home.historyFooter')
-                              .replaceAll('{count}', '$count'),
-                          placeholder: '{name}',
-                          nameWidget: LocalizedReadingName(
-                            name: readingProvider.readingsHistory.first.name,
-                            style: TextStyle(
-                              color: theme.secondaryTextColor,
-                              fontSize: 12,
-                            ),
-                          ),
-                          style: TextStyle(
-                            color: theme.secondaryTextColor,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              Icons.chevron_right,
-              color: theme.secondaryTextColor,
-              size: 18,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMenuCard(
-    BuildContext context, {
-    required String title,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    final settings = context.watch<SettingsProvider>();
-    final theme = settings.currentThemeData;
-    // PC gọn: đệm dọc 12 thay vì 16, icon 20, chữ 14.
-    final isDesktop = Responsive.isDesktop(context);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: GlassPanel(
-        blurAmount: settings.userPrefs.enableGlassmorphism ? 10 : 0,
-        backgroundColor: theme.cardBackgroundColor,
-        borderColor: theme.glassBorderColor,
-        padding: EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: isDesktop ? 12 : 16,
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: EdgeInsets.all(isDesktop ? 8 : 10),
-              decoration: BoxDecoration(
-                color: color.withOpacity(0.15),
-                shape: BoxShape.circle,
-                border: Border.all(color: color.withOpacity(0.3)),
-              ),
-              child: Icon(icon, color: color, size: isDesktop ? 20 : 22),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Text(
-                title,
-                style: TextStyle(
-                  color: theme.textColor,
-                  fontSize: isDesktop ? 14 : 15,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            Icon(
-              Icons.arrow_forward_ios,
-              color: theme.secondaryTextColor,
-              size: 14,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

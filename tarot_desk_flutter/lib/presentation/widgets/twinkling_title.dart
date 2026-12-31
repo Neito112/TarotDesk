@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
+import 'table_kit.dart';
 
 /// Widget TwinklingTitle hiển thị tiêu đề phát sáng lấp lánh phong cách huyền bí
 class TwinklingTitle extends StatefulWidget {
-  final String text;
   final double fontSize;
   final Color primaryColor;
 
   const TwinklingTitle({
     Key? key,
-    required this.text,
     this.fontSize = 24.0,
     this.primaryColor = const Color(0xFFFFD700),
   }) : super(key: key);
@@ -42,20 +41,9 @@ class _TwinklingTitleState extends State<TwinklingTitle> with SingleTickerProvid
     return AnimatedBuilder(
       animation: _animation,
       builder: (context, child) {
-        return Text(
-          widget.text,
-          style: TextStyle(
-            fontSize: widget.fontSize,
-            fontWeight: FontWeight.bold,
-            color: widget.primaryColor.withOpacity(_animation.value),
-            shadows: [
-              Shadow(
-                blurRadius: 10.0 * _animation.value,
-                color: widget.primaryColor.withOpacity(0.8),
-                offset: const Offset(0, 0),
-              ),
-            ],
-          ),
+        return Opacity(
+          opacity: 0.72 + 0.28 * _animation.value,
+          child: Text.rich(tarotDeskWordmark(widget.primaryColor, widget.fontSize)),
         );
       },
     );

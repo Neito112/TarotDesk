@@ -1712,3 +1712,24 @@ rule, no "no author name" rule, and no banned-word rule of its own.
 - Cài đặt thẻ dài: maxWidth 1080->840, _sectionGap 16->12, padding thẻ GlassPanel 16->12. Không áp mẫu lưới 2 cột lên trang chủ (chưa duyệt); đã hủy 4 thay đổi cũ lạc hậu 134 commit trong github.dev trước khi đồng bộ.
 - Gate: thêm test nguồn trong widget_test cho cả 5 lỗi. Chờ CI web/native xanh + kiểm live sau build.
 - Committed directly to main, no branch/PR.
+
+## §75 - Giữ dữ liệu người dùng: đồng bộ hai chiều, thứ tự lá trong lịch sử, ảnh lá tự thêm (2026-12-30)
+- Đồng bộ: trước đây chỉ gửi lên một lần, khi hai bên đều có dữ liệu thì dừng. Nay mỗi lần đăng nhập, mở lại app và sau mỗi thay đổi (gom 2 giây, lỗi thì thử lại) đều ghép hai chiều (`data/datasources/cloud_content.dart`, `logic/auto_sync.dart`). Không bao giờ xóa dữ liệu trong máy: mục xóa ở máy này rời tài khoản và không tải về lại, máy khác đang giữ thì vẫn giữ.
+- Bộ bài và lá bài sửa ở hai nơi: bản sửa sau thắng (`updated_at`). Lá nhận nhau bằng `sync_id`, bộ bằng lúc tạo, nên đổi tên không nhân đôi.
+- Gói tài khoản v2: thêm `texts` (nghĩa lá dùng chung), `images`, `deleted`; app bản cũ vẫn đọc được. Máy chủ không đổi. Trần gói 1,8 MB, thiếu chỗ thì bớt ảnh, không bớt chữ.
+- Hai tài khoản trên một máy: cột `owner`. Đã đăng nhập thì chỉ thấy dữ liệu của mình; khách thấy tất cả như trước.
+- Lịch sử: `getCardsByIds` trả đúng thứ tự rút; lượt mới luôn chụp lại các lá, xóa bộ bài thì chụp lại các lượt cũ trước khi xóa.
+- Ảnh lá tự thêm: lưu vào DB (`core/card_image_store.dart`, thêm gói `image` để nén JPEG), lá giữ `userimg:<mã>`. App cài tự cứu ảnh kiểu cũ khi tệp còn; trên web ảnh cũ đã mất từ trước, phải thêm lại.
+- DB v6 lên v7, chỉ thêm cột và bảng, chạy lại được.
+- Test: `test/user_data_safety_test.dart` (17 bài, hai máy giả và máy chủ giả). Chưa thử với tài khoản Google thật, chưa bấm thử trên trình duyệt, Android, Windows.
+- Còn lại: bộ bài gửi duyệt chưa kèm ảnh tự thêm (máy chủ cần chỗ lưu ảnh riêng).
+
+## §76 - Layout v19: bàn nhung tím, khay bài lớn, trang chủ một cột (2026-12-30)
+- Tiến duyệt layout v19 ("Ưng, làm vào app") và chốt cỡ khay ("Vừa rồi"). Làm trên nhánh, chưa lên web.
+- Trải bài: khay trải hết bề ngang, lá cao gấp khoảng hai lần, kéo ngang khi nhiều lá; Xáo lại và Xóa hết thu nhỏ, nằm trên khay (nút xóa trên thanh đầu bỏ đi). Một bố cục cho mọi cỡ màn.
+- Trang chủ: lá ngày giữa hai lá úp, nghĩa, một dòng bộ bài, hàng nút. Kéo ngang trên lá thì đổi bộ bài, qua cả bộ chung (`logic/shared_deck.dart`).
+- Phần vẽ dùng chung nằm ở `presentation/widgets/table_kit.dart` (TableScene, GoldFrame, CardFrame, DeckBack, FadingScroll).
+- Cảnh "Nhung Tím" thêm mới và là mặc định cho người mới; ai đã chọn cảnh thì giữ nguyên. Chữ Noto Serif (OFL) đã rút gọn, có tiếng Việt. Vàng chủ đạo dịu lại.
+- Test: `test/table_layout_test.dart`, 7 cỡ màn; `TAROT_SHOTS=<thư mục>` để xuất ảnh. Chưa bấm thử trên trình duyệt, Android, Windows..
+- Tranh nền tím bản nét của Muse (nến, pha lê, quả cầu) đã lắp cho PC và điện thoại; cảnh .jpg cũ vẫn phủ tối nhẹ.
+- Các màn khác (thư viện, lịch sử, cài đặt) chưa làm lại theo v19.

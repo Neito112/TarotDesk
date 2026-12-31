@@ -45,9 +45,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
   Future<TarotCardModel?> _firstCard(TarotReadingModel reading) async {
     final snap = reading.firstCard;
     if (snap != null) return snap;
-    if (reading.cardIds.isEmpty) return null;
     final cards =
-        await DatabaseHelper.instance.getCardsByIds([reading.cardIds.first]);
+        await DatabaseHelper.instance.getCardsByIds(reading.cardIds);
     return cards.isEmpty ? null : cards.first;
   }
 

@@ -1295,6 +1295,13 @@ class AppStrings {
       AppLanguage.ko: "리딩을 시작하기 전에 카드를 선택하거나 추가해 주세요!",
       AppLanguage.ja: "リーディングを始める前に、カードを選ぶか追加してください！",
     },
+    'home.swipeDeck': {
+      AppLanguage.vi: "Kéo ngang để đổi bộ bài",
+      AppLanguage.en: "Swipe to change deck",
+      AppLanguage.zh: "左右滑动更换牌组",
+      AppLanguage.ko: "옆으로 밀어 덱 바꾸기",
+      AppLanguage.ja: "横にスワイプでデッキ変更",
+    },
     'home.settingsTooltip': {
       AppLanguage.vi: "Cài đặt giao diện",
       AppLanguage.en: "Interface settings",

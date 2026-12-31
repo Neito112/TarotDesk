@@ -4,7 +4,9 @@ import 'package:flutter/material.dart'; import 'presentation/widgets/smoke_parti
 import 'package:provider/provider.dart';
 import 'core/tarot_router.dart';
 import 'presentation/widgets/update_prompt_host.dart'; 
+import 'core/card_image_store.dart';
 import 'logic/auth_provider.dart';
+import 'logic/auto_sync.dart';
 import 'logic/deck_provider.dart';
 import 'logic/reading_provider.dart';
 import 'logic/settings_provider.dart';
@@ -16,7 +18,8 @@ import 'data/datasources/tarotdesk_api_service.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Khởi tạo DB (bao gồm cả web init bên trong DatabaseHelper)
-  unawaited(DatabaseHelper.instance.database.then((_) {}, onError: (_) {})); // Warm up SQLite without blocking the first frame; every DB call site already awaits the same cached future.
+  // Mở DB xong thì đưa ảnh lá kiểu cũ (tệp tạm trên máy) vào DB khi tệp còn.
+  unawaited(DatabaseHelper.instance.database.then((_) => CardImageStore.rescueFileImages(), onError: (_) {})); // Warm up SQLite without blocking the first frame; every DB call site already awaits the same cached future.
   runApp(const TarotDeskApp());
 }
 
@@ -41,21 +44,19 @@ class TarotDeskApp extends StatelessWidget {
         // warm-up.
         ChangeNotifierProvider(create: (_) => SettingsProvider()..initSettings()),
         ChangeNotifierProvider(create: (_) => DeckProvider()),
+        ChangeNotifierProvider(create: (_) => ReadingProvider()),
         ChangeNotifierProvider(create: (context) {
           final settings = context.read<SettingsProvider>();
           final deck = context.read<DeckProvider>();
           final auth = AuthProvider();
-          // AUTOMATIC SYNC (no manual button): after a successful
-          // Google login AND after a saved session is validated on
-          // app start (page reload), sync the cloud data in the
-          // background via the two-way login policy
-          // (CloudSyncService.syncAfterLogin — download when the
-          // cloud has data this device lacks, upload when this
-          // device has user data the cloud lacks, never overwrite
-          // when both sides have data). Best-effort: a failure
-          // never breaks the login or the Home screen; the next
-          // login / reload retries. Guests never trigger it
-          // (AuthProvider only fires the hook on loggedIn).
+          // AUTOMATIC SYNC (no manual button): after a login or a
+          // validated saved session, and after every change the user
+          // makes to decks, cards or history, merge with the account
+          // in the background (CloudSyncService.syncContent, both
+          // ways, never deletes local data). A failure never breaks
+          // the login or a screen: AutoSync retries, and the next
+          // sync always starts from the full local database. Guests
+          // never sync.
           Future<void> uploadUsageState() async {
             final prefsMap = settings.userPrefs.toMap();
             final selMap = await deck.currentSelectionMap();
@@ -64,15 +65,39 @@ class TarotDeskApp extends StatelessWidget {
           }
           settings.onPreferencesChanged = uploadUsageState;
           deck.onSelectionChanged = uploadUsageState;
+          final reading = context.read<ReadingProvider>();
+          final database = DatabaseHelper.instance;
+          Future<void> reloadContent() async {
+            await deck.reload();
+            await reading.fetchReadingsHistory();
+          }
+          final autoSync = AutoSync(
+            canSync: () => auth.isLoggedIn,
+            sync: () async {
+              final service = CloudSyncService(auth, targetLanguageCode: () => settings.language.code);
+              final result = await service.syncContent();
+              if (result.localChanged) await reloadContent();
+            },
+          );
+          database.onUserDataChanged = autoSync.requestSoon;
+          // Đổi người dùng: chỉ hiện dữ liệu của tài khoản đó.
+          void applyOwner() {
+            final sub = auth.user?.sub;
+            if (database.ownerSub == sub) return;
+            database.ownerSub = sub;
+            unawaited(reloadContent().catchError((_) {}));
+          }
+          auth.addListener(applyOwner);
           auth.onLoggedIn = () async {
-            try {
-              await CloudSyncService(auth, targetLanguageCode: () => settings.language.code).syncAfterLogin(settings: settings, deck: deck);
-            } catch (_) {}
+            applyOwner();
+            await autoSync.syncNow();
+            await CloudSyncService(auth, targetLanguageCode: () => settings.language.code).syncUsageState(settings: settings, deck: deck);
           };
+          // Quay lại app sau một lúc: lấy những gì máy khác vừa thêm.
+          AppLifecycleListener(onResume: autoSync.syncIfStale);
           unawaited(auth.restoreSession());
           return auth;
         }),
-        ChangeNotifierProvider(create: (_) => ReadingProvider()),
         ProxyProvider2<AuthProvider, SettingsProvider, TranslationService>(
           update: (_, auth, settings, previous) => previous ?? TranslationService(
             TarotdeskApiService(),

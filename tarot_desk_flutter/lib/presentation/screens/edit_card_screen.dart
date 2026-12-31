@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import '../../core/card_image_store.dart';
 import '../../core/responsive.dart';
 import '../../core/translation_service.dart';
 import '../../data/datasources/tarotdesk_api_service.dart';
@@ -59,11 +60,15 @@ class _EditCardScreenState extends State<EditCardScreen> {
     try {
       final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
       if (image != null) {
+        // Ảnh vào thẳng DB: đường dẫn máy trả về chỉ là tệp tạm.
+        final saved = await CardImageStore.save(await image.readAsBytes());
+        if (!mounted) return;
         setState(() {
-          _selectedImagePath = image.path;
+          _selectedImagePath = saved;
         });
       }
     } catch (e) {
+      if (!mounted) return;
       final settings = context.read<SettingsProvider>();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

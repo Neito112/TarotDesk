@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../logic/shared_deck.dart';
 import '../../core/responsive.dart';
 import '../../core/tarot_router_api.dart';
 import '../../core/translation_service.dart';
@@ -599,8 +600,8 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
         );
         return;
       }
-      final deck = _parseSharedDeck(fullEntry);
-      final cards = _parseSharedCards(fullEntry);
+      final deck = parseSharedDeck(fullEntry);
+      final cards = parseSharedCards(fullEntry);
       if (!mounted) return;
       // WIRING (V2 display path): nạp bản dịch vĩnh viễn đã lưu
       // của bộ bài chung này (ngôn ngữ hiện tại) TRƯỚC khi hiện
@@ -628,55 +629,6 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
         ),
       );
     }
-  }
-
-  TarotDeckModel _parseSharedDeck(Map<String, dynamic> entry) {
-    final deckRaw = entry['deck'];
-    if (deckRaw is! Map) {
-      throw TarotdeskApiException('server', 'Shared deck has the wrong shape');
-    }
-    try {
-      return TarotDeckModel.fromMap(Map<String, dynamic>.from(deckRaw));
-    } catch (_) {
-      throw TarotdeskApiException('server', 'Shared deck has an invalid deck');
-    }
-  }
-
-  List<TarotCardModel> _parseSharedCards(Map<String, dynamic> entry) {
-    final cardsRaw = entry['cards'];
-    if (cardsRaw is! List) {
-      throw TarotdeskApiException('server', 'Shared deck has the wrong shape');
-    }
-    final cards = <TarotCardModel>[];
-    for (final rawCard in cardsRaw) {
-      if (rawCard is! Map) {
-        throw TarotdeskApiException(
-          'server',
-          'Shared deck has an invalid card',
-        );
-      }
-      final cardMap = Map<String, dynamic>.from(rawCard);
-      // Shared decks must not carry local ids; the caller re-assigns
-      // deck_id on insert, so it is 0 here by definition.
-      cardMap.remove('id');
-      cardMap['deck_id'] = 0;
-      try {
-        cards.add(TarotCardModel.fromMap(cardMap));
-      } catch (_) {
-        throw TarotdeskApiException(
-          'server',
-          'Shared deck has an invalid card',
-        );
-      }
-    }
-    return cards;
-  }
-
-  /// Khóa server của một bộ chung (entry['id'] = submission id =
-  /// deck_key) — dùng để so khớp bộ chung đang chọn (§59).
-  String _entryDeckKey(Map<String, dynamic> entry) {
-    final id = entry['id'];
-    return id?.toString() ?? '';
   }
 
   /// Tên bộ chung trong một entry server (để hiện trong hộp xác
@@ -721,9 +673,9 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
         );
         return;
       }
-      final deck = _parseSharedDeck(fullEntry);
-      final cards = _parseSharedCards(fullEntry);
-      final deckKey = _entryDeckKey(fullEntry);
+      final deck = parseSharedDeck(fullEntry);
+      final cards = parseSharedCards(fullEntry);
+      final deckKey = sharedDeckKey(fullEntry);
       if (deckKey.isEmpty) {
         throw TarotdeskApiException('server', 'Shared deck has no id');
       }
@@ -799,7 +751,7 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    final id = _entryDeckKey(entry);
+    final id = sharedDeckKey(entry);
     if (id.isEmpty) return;
     final token = context.read<AuthProvider>().sessionToken;
     if (token == null || token.isEmpty) {
@@ -1265,7 +1217,7 @@ class _SharedDecksSectionState extends State<_SharedDecksSection> {
               // khóa, không so bằng tên nữa — tên có thể trùng với
               // bản sao cũ trong kho).
               final isSelected =
-                  deckProvider.selectedSharedKey == _entryDeckKey(info);
+                  deckProvider.selectedSharedKey == sharedDeckKey(info);
               return _SharedDeckCard(
                 entry: info,
                 theme: theme,
