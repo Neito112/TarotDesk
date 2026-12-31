@@ -1,3 +1,5 @@
+import 'dart:math';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import '../../data/models/tarot_card.dart';
 import 'tarot_card_image.dart';
@@ -239,7 +241,7 @@ class GoldFrame extends StatelessWidget {
 /// Tranh bàn theo cảnh người dùng chọn. `cloth` là chuỗi đã lưu trong máy
 /// người dùng nên không đổi chuỗi cũ, chỉ thêm mới. Cảnh tím có tranh dọc
 /// riêng cho điện thoại.
-class TableScene extends StatelessWidget {
+class TableScene extends StatefulWidget {
   final String cloth;
   final bool show;
   const TableScene({super.key, required this.cloth, this.show = true});
@@ -264,34 +266,101 @@ class TableScene extends StatelessWidget {
   }
 
   @override
+  State<TableScene> createState() => _TableSceneState();
+}
+
+class _TableSceneState extends State<TableScene>
+    with SingleTickerProviderStateMixin {
+  Offset _target = Offset.zero;
+  late final AnimationController _flicker;
+
+  @override
+  void initState() {
+    super.initState();
+    _flicker = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 2400));
+    if (widget.show) _flicker.repeat(reverse: true);
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
+  }
+
+  @override
+  void _onPointer(PointerEvent e) {
+    if (!mounted || e is! PointerHoverEvent) return;
+    final size = MediaQuery.sizeOf(context);
+    if (size.isEmpty) return;
+    final nx = (e.position.dx / size.width - 0.5) * 2;
+    final ny = (e.position.dy / size.height - 0.5) * 2;
+    setState(() => _target = Offset(-nx * 10, -ny * 7));
+  }
+
+  void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
+    _flicker.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final portrait = MediaQuery.sizeOf(context).aspectRatio < 0.8;
+    final size = MediaQuery.sizeOf(context);
+    final portrait = size.aspectRatio < 0.8;
+    final asset = TableScene.assetFor(widget.cloth, portrait: portrait);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Stack(
-      fit: StackFit.expand,
-      children: [
-        if (show)
-          Image.asset(assetFor(cloth, portrait: portrait),
-              fit: BoxFit.cover, gaplessPlayback: true)
-        else
-          const ColoredBox(color: Colors.black87),
-        // Tranh tím đã vẽ tối sẵn. Các cảnh cũ sáng hơn, phủ tối nhẹ trên và
-        // dưới để chữ đọc được, giữa để nguyên tranh.
-        if (show && assetFor(cloth, portrait: portrait).endsWith('.jpg'))
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0.0, 0.22, 1.0],
-                colors: [
-                  Color(0x990A0512),
-                  Color(0x260A0512),
-                  Color(0x590A0512)
-                ],
+        fit: StackFit.expand,
+        children: [
+          if (widget.show)
+            TweenAnimationBuilder<Offset>(
+              tween: Tween(end: _target),
+              duration: const Duration(milliseconds: 450),
+              curve: Curves.easeOutCubic,
+              builder: (context, offset, child) => Transform.translate(
+                offset: offset,
+                child: Transform.scale(scale: 1.04, child: child),
+              ),
+              child: Image.asset(asset,
+                  fit: BoxFit.cover, gaplessPlayback: true),
+            )
+          else
+            const ColoredBox(color: Colors.black87),
+          if (widget.show && asset.endsWith('.jpg'))
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.0, 0.22, 1.0],
+                  colors: [
+                    Color(0x990A0512),
+                    Color(0x260A0512),
+                    Color(0x590A0512)
+                  ],
+                ),
               ),
             ),
-          ),
-      ],
+          // Ánh nến nhấp nháy rất nhẹ ở góc trái trên, nơi nến trong tranh.
+          if (widget.show && !reduceMotion)
+            IgnorePointer(
+              child: AnimatedBuilder(
+                animation: _flicker,
+                builder: (context, _) {
+                  final t = _flicker.value;
+                  final glow = 0.10 + 0.05 * sin(t * pi * 3) + 0.03 * t;
+                  return DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: RadialGradient(
+                        center: const Alignment(-0.85, -0.75),
+                        radius: 0.9,
+                        colors: [
+                          Color.fromRGBO(255, 180, 90, glow.clamp(0.0, 0.22)),
+                          const Color(0x00000000),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
     );
   }
 }
