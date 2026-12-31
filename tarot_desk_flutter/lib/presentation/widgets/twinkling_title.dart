@@ -43,7 +43,13 @@ class _TwinklingTitleState extends State<TwinklingTitle> with SingleTickerProvid
       builder: (context, child) {
         return Opacity(
           opacity: 0.72 + 0.28 * _animation.value,
-          child: Text.rich(tarotDeskWordmark(widget.primaryColor, widget.fontSize)),
+          child: Text.rich(
+            tarotDeskWordmark(widget.primaryColor, widget.fontSize),
+            style: TextStyle(shadows: [
+              Shadow(color: widget.primaryColor.withOpacity(0.55 * _animation.value), blurRadius: 18),
+              Shadow(color: widget.primaryColor.withOpacity(0.35 * _animation.value), blurRadius: 6),
+            ]),
+          ),
         );
       },
     );

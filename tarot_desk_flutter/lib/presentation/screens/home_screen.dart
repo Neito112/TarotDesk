@@ -37,7 +37,11 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateMixin {
+  double _dragX = 0;
+  late final AnimationController _spring = AnimationController(vsync: this, duration: const Duration(milliseconds: 420));
+  Animation<double>? _springAnim;
+  void _onSpringTick() { if (mounted && _springAnim != null) setState(() => _dragX = _springAnim!.value); }
   // Lá ngày đổi theo ngày: nếu app mở xuyên đêm qua 0h thì lá phải
   // đổi theo ngày mới mà không cần tải lại trang — hẹn giờ kiểm tra
   // mỗi phút, ngày đổi thì build lại (tính lại _dailyCard).
@@ -411,6 +415,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _spring.addListener(_onSpringTick);
     _dailyCardDay = _dayIndex(DateTime.now());
     _ensureGuestSeed();
     _dayRolloverTimer = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -428,6 +433,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _spring.removeListener(_onSpringTick);
+    _spring.dispose();
     _dayRolloverTimer?.cancel();
     _meaningScroll.dispose();
     super.dispose();
@@ -774,10 +781,24 @@ class _HomeScreenState extends State<HomeScreen> {
         );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
+      onHorizontalDragStart: (_) => _spring.stop(),
+      onHorizontalDragUpdate: (d) =>
+          setState(() => _dragX = (_dragX + d.delta.dx).clamp(-220.0, 220.0)),
       onHorizontalDragEnd: (d) {
         final v = d.primaryVelocity ?? 0;
-        if (v.abs() > 80) _swipeDeck(v < 0 ? 1 : -1);
+        final step = _dragX < -64 || v < -320
+            ? 1
+            : (_dragX > 64 || v > 320 ? -1 : 0);
+        if (step != 0) _swipeDeck(step);
+        final from = _dragX;
+        _springAnim = Tween<double>(begin: from, end: 0).animate(
+            CurvedAnimation(parent: _spring, curve: Curves.elasticOut));
+        _spring
+          ..reset()
+          ..forward();
+
       },
+      onHorizontalDragCancel: () => setState(() => _dragX = 0),
       child: SizedBox(
         width: double.infinity,
         height: height + 8,
@@ -787,8 +808,25 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             back(-1),
             back(1),
-            AnimatedSwitcher(
+            Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0012)
+                ..translate(_dragX, 0.0)
+                ..rotateY((_dragX / 220).clamp(-1.0, 1.0) * 0.55),
+              child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 350),
+              transitionBuilder: (child, anim) => AnimatedBuilder(
+                animation: anim,
+                builder: (context, c) => Transform(
+                  alignment: Alignment.center,
+                  transform: Matrix4.identity()
+                    ..setEntry(3, 2, 0.0012)
+                    ..rotateY((1 - anim.value) * 1.35),
+                  child: Opacity(opacity: anim.value.clamp(0.0, 1.0), child: c),
+                ),
+                child: child,
+              ),
               child: card == null
                   ? CardShell(
                       key: const ValueKey('trong'),
@@ -802,6 +840,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: CardFrame(card: card, height: height),
                       ),
                     ),
+              ),
             ),
           ],
         ),

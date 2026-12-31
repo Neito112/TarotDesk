@@ -12,7 +12,14 @@ const int kSmokeLoopSeconds = 120;
 const int kSmokeSpriteCount = 18;
 const int kSmokePhaseSteps = 300;
 
-class SmokeParticleEffect extends StatelessWidget { final Widget child; const SmokeParticleEffect({Key? key, required this.child, bool enableSmoke = true, double intensity = 1.0}) : super(key: key); @override Widget build(BuildContext context) => child; } class AppSmokeBackground extends StatelessWidget {
+class SmokeParticleEffect extends StatelessWidget {
+  final Widget child;
+  final bool enableSmoke;
+  final double intensity;
+  const SmokeParticleEffect({Key? key, required this.child, this.enableSmoke = true, this.intensity = 1.0}) : super(key: key);
+  @override
+  Widget build(BuildContext context) => _SmokeLayer(enableSmoke: enableSmoke, intensity: intensity, child: child);
+} class AppSmokeBackground extends StatelessWidget {
   final Widget child;
   const AppSmokeBackground({Key? key, required this.child}) : super(key: key);
   @override
@@ -92,8 +99,8 @@ class __SmokeLayerState extends State<_SmokeLayer>
       vsync: this,
       duration: const Duration(seconds: kSmokeLoopSeconds),
     )
-      ..addListener(_onTick)
-      ..repeat();
+      ..addListener(_onTick);
+    if (widget.enableSmoke) _controller.repeat();
   }
   void _onTick() {
     final next = (_controller.value * kSmokePhaseSteps).floor();
@@ -107,8 +114,17 @@ class __SmokeLayerState extends State<_SmokeLayer>
         state == AppLifecycleState.paused ||
         state == AppLifecycleState.inactive) {
       _controller.stop();
-    } else if (state == AppLifecycleState.resumed) {
+    } else if (state == AppLifecycleState.resumed && widget.enableSmoke) {
       _controller.repeat();
+    }
+  }
+  @override
+  void didUpdateWidget(_SmokeLayer old) {
+    super.didUpdateWidget(old);
+    if (widget.enableSmoke && !_controller.isAnimating) {
+      _controller.repeat();
+    } else if (!widget.enableSmoke) {
+      _controller.stop();
     }
   }
   @override
